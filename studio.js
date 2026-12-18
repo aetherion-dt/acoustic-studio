@@ -1,0 +1,527 @@
+const $ = (id) => document.getElementById(id);
+let data,
+  seat,
+  ctx,
+  node,
+  gain,
+  epoch,
+  playing = false,
+  ticket = 0;
+async function audio() {
+  const id = ++ticket;
+  $("play").textContent = playing ? "Ⅱ　정지" : "▶　재생";
+  if (!playing) {
+    node?.stop();
+    node = null;
+    return;
+  }
+  if (!ctx) {
+    ctx = new AudioContext();
+    epoch = ctx.currentTime;
+  }
+  await ctx.resume();
+  if (edited && !preview) return;
+  const buf = await ctx.decodeAudioData(
+    await (
+      await fetch(
+        edited
+          ? "data:audio/wav;base64," + preview.audio
+          : "output/" + $("sound").value + seat + ".wav",
+      )
+    ).arrayBuffer(),
+  );
+  if (id !== ticket) return;
+  const t = ctx.currentTime;
+  if (node) {
+    gain.gain.cancelAndHoldAtTime(t);
+    gain.gain.linearRampToValueAtTime(0, t + 0.025);
+    node.stop(t + 0.026);
+  }
+  node = ctx.createBufferSource();
+  node.buffer = buf;
+  node.loop = true;
+  gain = ctx.createGain();
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(1, t + 0.025);
+  node.connect(gain).connect(ctx.destination);
+  node.start(t, (t - epoch) % 4);
+}
+$("play").onclick = () => {
+  playing = !playing;
+  audio();
+};
+$("sound").onchange = () => (edited ? update() : audio());
+let pins,
+  iso = true,
+  targets = [],
+  cursor = 94;
+let mint = "#82f2d5",
+  gold = "#ffc277",
+  gray = "#9eafc8";
+function frame(id) {
+  const c = $(id),
+    w = c.clientWidth,
+    h = c.clientHeight,
+    d = devicePixelRatio;
+  c.width = w * d;
+  c.height = h * d;
+  const g = c.getContext("2d");
+  g.scale(d, d);
+  function path(pts, color, fill = false, width = 1, dash = []) {
+    g.beginPath();
+    pts.forEach(([x, y]) => g.lineTo(x, y));
+    g.setLineDash(dash);
+    g.lineWidth = width;
+    if (fill) {
+      g.fillStyle = color;
+      g.fill();
+    } else {
+      g.strokeStyle = color;
+      g.stroke();
+    }
+  }
+  function text(str, x, y, color = gray, align = "center") {
+    g.fillStyle = color;
+    g.font = "11px monospace";
+    g.textAlign = align;
+    g.fillText(str, x, y);
+  }
+  return { w, h, g, path, text };
+}
+function geometry(i) {
+  const { cfg, rows } = data,
+    p = [...rows[i].slice(0, 2), cfg.ear],
+    s = cfg.speaker;
+  const dist = Math.hypot(...s.map((v, j) => v - p[j]));
+  let paths = [];
+  cfg.size.forEach((length, j) => {
+    for (const wall of [0, length]) {
+      const image = [...s];
+      image[j] = 2 * wall - s[j];
+      const u = (wall - p[j]) / (image[j] - p[j]);
+      const bounce = p.map((v, k) => v + u * (image[k] - v));
+      const m = Math.hypot(...p.map((v, k) => v - image[k]));
+      const alpha = cfg.alpha[2 * j + Number(!!wall)];
+      paths.push({
+        j,
+        bounce,
+        m,
+        name: ["왼쪽 벽", "오른쪽 벽", "뒤쪽 벽", "앞쪽 벽", "바닥", "천장"][
+          2 * j + Number(!!wall)
+        ],
+        delay: ((m - dist) * 1000) / 343,
+        db: 10 * Math.log10((1 - alpha) * (dist / m) ** 2),
+      });
+    }
+  });
+  return { p, s, dist, paths: paths.sort((a, b) => a.delay - b.delay) };
+}
+function chart() {
+  const { w, h, g, path, text } = frame("chart"),
+    { spectra, freqs } = data;
+  if ([...pins, seat].some((i) => !spectra[i])) {
+    $("read").textContent = "계산 중…";
+    return;
+  }
+  const X = (k) => 36 + ((w - 54) * k) / 180,
+    Y = (v) => 14 + ((h - 39) * (24 - v)) / 48;
+  for (let v = -24; v <= 24; v += 6) {
+    path(
+      [
+        [36, Y(v)],
+        [w - 18, Y(v)],
+      ],
+      v ? (light ? "#dce5ef" : "#293348") : "#52637b",
+    );
+    text(v, 25, Y(v) + 4);
+  }
+  for (const f of [100, 250, 500, 1000, 2000, 5000, 10000]) {
+    const x = X((180 * Math.log(f / 80)) / Math.log(125));
+    path(
+      [
+        [x, 14],
+        [x, h - 25],
+      ],
+      light ? "#dce5ef" : "#293348",
+    );
+    text(f < 1000 ? f : f / 1000 + "k", x, h - 6);
+  }
+  g.save();
+  g.beginPath();
+  g.rect(36, 14, w - 54, h - 39);
+  g.clip();
+  [...pins, seat].forEach((i, j) => {
+    if (j === 2 && pins.includes(i)) return;
+    path(
+      spectra[i].map((v, k) => [X(k), Y(v)]),
+      [mint, gold, light ? "#1e2c45" : "white"][j],
+      false,
+      1.8,
+      j === 2 ? [3, 3] : [],
+    );
+  });
+  g.restore();
+  path(
+    [
+      [X(cursor), 14],
+      [X(cursor), h - 25],
+    ],
+    light ? "#475569" : "#ffffff88",
+    false,
+    1,
+    [3, 3],
+  );
+  $("read").textContent =
+    Math.round(freqs[cursor]) +
+    " Hz　" +
+    [...pins, seat]
+      .map(
+        (i, j) => ["A", "B", "현재"][j] + " " + spectra[i][cursor].toFixed(1),
+      )
+      .join("　") +
+    " dB";
+}
+function show(i) {
+  const changed = seat !== i;
+  seat = i;
+  const { p, dist, paths } = geometry(i),
+    { rows } = data;
+  $("pos").textContent =
+    p
+      .slice(0, 2)
+      .map((v) => v.toFixed(1))
+      .join(" , ") + " m";
+  Object.entries({
+    ratio: rows[i][2],
+    delay: rows[i][3],
+    distance: dist,
+    arrival: (dist * 1000) / 343,
+  }).forEach(([k, v]) => ($(k).textContent = v.toFixed(2)));
+  $("paths").innerHTML = paths
+    .map(
+      (r) =>
+        "<tr><td>" +
+        r.name +
+        "</td>" +
+        [r.m, r.delay, r.db]
+          .map((v) => "<td>" + v.toFixed(2) + "</td>")
+          .join("") +
+        "</tr>",
+    )
+    .join("");
+  $("ir").href = "output/ir" + i + ".wav";
+  pins.forEach((idx, j) => {
+    const el = $(j ? "b" : "a"),
+      [x, y, v] = rows[idx];
+    el.innerHTML =
+      "<b>" +
+      (j ? "B" : "A") +
+      "</b><code>" +
+      x.toFixed(1) +
+      ", " +
+      y.toFixed(1) +
+      " m</code><code>" +
+      v.toFixed(2) +
+      " dB</code>";
+    el.classList.toggle("on", i === idx);
+  });
+  $("compare").textContent =
+    "반사 비율 차이  A − B　" +
+    (rows[pins[0]][2] - rows[pins[1]][2]).toFixed(2) +
+    " dB";
+  mapView();
+  chart();
+  if (edited) update();
+  else if (changed && playing) audio();
+}
+function pick(e) {
+  const m = $("map"),
+    r = m.getBoundingClientRect();
+  let best = Infinity,
+    i;
+  targets.forEach(([x, y], k) => {
+    const d = Math.hypot(e.clientX - r.left - x, e.clientY - r.top - y);
+    if (d < best) {
+      best = d;
+      i = k;
+    }
+  });
+  if (i !== seat) show(i);
+}
+function summary(d) {
+  $("room").textContent =
+    d.cfg.size.join(" × ") +
+    " m　 /　" +
+    d.rows.length +
+    " 좌석　 /　20 cm 격자";
+  $("legend").innerHTML =
+    d.rows[d.ab[1]][2].toFixed(1) +
+    "<i></i>" +
+    d.rows[d.ab[0]][2].toFixed(1) +
+    " dB";
+}
+function init(d) {
+  data = d;
+  const c = d.cfg;
+  c.alpha = [c.walls, c.walls, c.walls, c.walls, c.floor, c.ceiling];
+  pins = d.ab.slice();
+  summary(d);
+  controls();
+  ["a", "b"].forEach((k, j) => {
+    $(k).onclick = () => show(pins[j]);
+    $("save" + k.toUpperCase()).onclick = () => {
+      pins[j] = seat;
+      show(seat);
+    };
+  });
+  $("reset").onclick = () => {
+    pins = data.ab.slice();
+    show(pins[0]);
+  };
+  for (const k of ["iso", "plan"])
+    $(k).onclick = () => {
+      iso = k === "iso";
+      $("iso").classList.toggle("on", iso);
+      $("plan").classList.toggle("on", !iso);
+      mapView();
+    };
+  $("rays").onchange = () => mapView();
+  let run = 0;
+  $("pulse").onclick = () => {
+    const id = ++run,
+      start = performance.now();
+    function step(now) {
+      if (id !== run) return;
+      const ms = Math.max(0, now - start) / 90;
+      if (ms < 35) {
+        mapView(ms);
+        requestAnimationFrame(step);
+      } else mapView();
+    }
+    requestAnimationFrame(step);
+  };
+  $("map").onkeydown = (e) => {
+    const delta = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    const i = data.rows.findIndex((r) =>
+      delta.every((v, j) => Math.round((r[j] - data.rows[seat][j]) * 5) === v),
+    );
+    if (i >= 0) show(i);
+  };
+  $("chart").onpointermove = $("chart").onpointerdown = (e) => {
+    cursor = Math.max(
+      0,
+      Math.min(
+        180,
+        Math.round(((e.offsetX - 36) * 180) / ($("chart").clientWidth - 54)),
+      ),
+    );
+    chart();
+  };
+  $("csv").onclick = async () => {
+    const d = data;
+    if (edited) {
+      $("csv").disabled = true;
+      $("csv").textContent = "계산 중";
+      try {
+        d.spectra = (
+          await request(
+            d.rows.map((_, i) => i),
+            true,
+          )
+        ).spectra;
+      } catch (e) {
+        $("error").textContent = "CSV 계산 실패";
+        return;
+      } finally {
+        $("csv").disabled = false;
+        $("csv").textContent = "CSV ↓";
+      }
+    }
+    const rows = [
+      [
+        "seat",
+        "x_m",
+        "y_m",
+        "reflection_dB",
+        "delay_ms",
+        ...d.freqs.map((f) => f.toFixed(2) + "Hz_dB"),
+      ],
+      ...d.rows.map((r, i) => [i, ...r, ...d.spectra[i]]),
+    ];
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(
+      new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" }),
+    );
+    a.download = "aetherion-seats.csv";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  show(pins[0]);
+  window.onresize = () => {
+    mapView();
+    chart();
+  };
+}
+(typeof offlineData === "undefined"
+  ? fetch("output/map.json")
+  : Promise.resolve({ json: () => offlineData })
+)
+  .then((r) => r.json())
+  .then(init)
+  .catch((e) => {
+    console.error(e);
+    $("error").textContent = typeof offlineData !== "undefined" ? offlineHelp : "simulate.py 실행 후 로컬 서버에서 열어 주세요.";
+  });
+
+// Translate static labels and newly rendered values without resetting playback.
+const labels = {
+  [offlineHelp]: "Open the saved HTML in desktop Chrome with Web Workers enabled.",
+  "합성 실험": "Simulation",
+  라이트: "Light",
+  다크: "Dark",
+  "공간 음향 스튜디오": "Acoustic Studio",
+  "합성 음원": "Source",
+  "기타 현": "Guitar",
+  박수: "Clap",
+  재생: "Play",
+  정지: "Stop",
+  "공간 모델": "Room",
+  "화면 이동 · Shift 드래그": "Pan · Shift drag",
+  이동: "Pan",
+  "90배 슬로 모션": "90× slow motion",
+  파동: "Pulse",
+  입체: "3D",
+  평면: "Plan",
+  경로: "Paths",
+  분포: "Map",
+  "좌석 선택, 화살표 키로 이동": "Seat selection, use arrow keys",
+  "드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭":
+    "Orbit · Scroll to zoom · Drag S · Click floor",
+  "집중 보기": "Focus",
+  "자동 회전": "Orbit",
+  확대: "Zoom in",
+  축소: "Zoom out",
+  "시점 복원": "Reset view",
+  "반사 / 직접음": "Reflected / direct",
+  "첫 반사 지연": "First delay",
+  "직접음 거리": "Distance",
+  "직접음 도달": "Arrival",
+  "공간 편집": "Edit room",
+  "기본 모델": "Default",
+  초기화: "Reset",
+  "방 크기": "Dimensions",
+  "공간 프리셋": "Room preset",
+  "기본 리스닝 룸": "Listening room",
+  "흡음 스튜디오": "Treated studio",
+  "오픈 갤러리": "Open gallery",
+  "우드 라운지": "Wood lounge",
+  회의실: "Meeting room",
+  "보컬 부스": "Vocal booth",
+  "직접 설정": "Custom",
+  "표면 재질": "Materials",
+  "예시 흡음률": "Example absorption",
+  "스피커 위치와 청취 높이": "Speaker and listener",
+  "방 설정 비교": "Compare",
+  "현재 방 기억": "Store room",
+  "이전 방과 교체": "Swap rooms",
+  "청취 위치": "Listener",
+  "좌석 비교": "Compare seats",
+  "최대 · 최소 복원": "Reset extremes",
+  "A에 저장": "Save A",
+  "B에 저장": "Save B",
+  "RMS 정규화 · 24 kHz 모노 · 6차 반사 합성":
+    "RMS matched · 24 kHz mono · Order 6",
+  "주파수 응답": "Frequency response",
+  현재: "Current",
+  "직접음 기준 dB · 1/6 옥타브 평활 · 그래프에서 주파수 선택":
+    "dB relative to direct sound · 1/6 octave · Select a frequency",
+  "초기 반사 경로": "Early reflections",
+  "1차 · 도달 순서": "Order 1 · By arrival",
+  반사면: "Surface",
+  거리: "Length",
+  지연: "Delay",
+  상대: "Relative",
+  "지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음, 점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.":
+    "The map compares six first reflections with the direct sound. Solid line = direct. Dashed lines = reflections. Plan view shows four walls.",
+  "합성 결과이며 실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.":
+    "Synthetic model. No measurements, low-frequency modes or individual hearing responses.",
+  폭: "Width",
+  깊이: "Depth",
+  높이: "Height",
+  "귀 높이": "Ear",
+  콘크리트: "Concrete",
+  유리: "Glass",
+  목재: "Wood",
+  석고: "Plaster",
+  카펫: "Carpet",
+  커튼: "Curtain",
+  "흡음 패널": "Panel",
+  왼쪽: "Left",
+  오른쪽: "Right",
+  뒤쪽: "Back",
+  앞쪽: "Front",
+  바닥: "Floor",
+  천장: "Ceiling",
+  " 벽": " wall",
+  "다시 기억": "Replace",
+  직접값: "Value",
+  "음향 계산 중": "Rendering",
+  "계산 완료": "Ready",
+  "계산 실패": "Failed",
+  "계산 중": "Computing",
+  "반사 비율 차이": "Ratio difference",
+  좌석: "seats",
+  격자: "grid",
+  "로컬 서버와 합성 음원 파일을 확인해 주세요.":
+    "Check the local server and audio files.",
+  "CSV 계산 실패": "CSV failed",
+  "좌석 데이터 불러오는 중…": "Loading seats…",
+  "simulate.py 실행 후 로컬 서버에서 열어 주세요.":
+    "Run simulate.py and start the local server.",
+};
+const originals = new WeakMap(),
+  keys = Object.keys(labels).sort((a, b) => b.length - a.length);
+let english = preferences.getItem("language") === "en";
+function translate(root) {
+  if (root.nodeType === 3) {
+    if (!originals.has(root)) originals.set(root, root.data);
+    let str = originals.get(root);
+    if (english && /[가-힣]/.test(str)) {
+      str = str.replace(/\s+/g, " ");
+      for (const key of keys) str = str.replaceAll(key, labels[key]);
+    }
+    if (root.data !== str) root.data = str;
+    return;
+  }
+  if (root.nodeType !== 1 || root.matches("script,style")) return;
+  for (const key of ["aria-label", "title"]) {
+    const v = root.getAttribute(key);
+    if (v) {
+      const saved = root.dataset[key === "title" ? "tip" : "aria"] ?? v;
+      root.dataset[key === "title" ? "tip" : "aria"] = saved;
+      root.setAttribute(key, english ? (labels[saved] ?? saved) : saved);
+    }
+  }
+  root.childNodes.forEach(translate);
+}
+function language() {
+  document.documentElement.lang = english ? "en" : "ko";
+  $("lang").textContent = english ? "한국어" : "EN";
+  translate(document.body);
+  preferences.setItem("language", english ? "en" : "ko");
+}
+$("lang").onclick = () => {
+  english = !english;
+  language();
+};
+language();
+new MutationObserver((events) => {
+  if (english) for (const e of events) e.addedNodes.forEach(translate);
+}).observe(document.body, { childList: true, subtree: true });

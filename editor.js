@@ -1,0 +1,760 @@
+// Local files and privacy modes may deny storage. Preferences are optional.
+const preferences = {
+  getItem(key) {
+    try { return localStorage.getItem(key); }
+    catch { return null; }
+  },
+  setItem(key, value) {
+    try { localStorage.setItem(key, value); }
+    catch { /* Keep the selection for this tab only. */ }
+  },
+};
+const offlineHelp = "저장한 HTML 파일을 데스크톱 Chrome에서 열고 웹 워커 사용을 허용해 주세요.";
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+let panX = 0,
+  panY = 0,
+  panning = false,
+  savedRoom,
+  lastUpdate = 0;
+let az = 0.58,
+  tilt = 0.58,
+  zoom = 1,
+  light = false,
+  sourceXY,
+  base,
+  edited = typeof offlineData !== "undefined",
+  preview,
+  revision = 0,
+  timer;
+const materials = [
+  ["콘크리트", 0.05],
+  ["유리", 0.1],
+  ["목재", 0.18],
+  ["석고", 0.28],
+  ["카펫", 0.45],
+  ["커튼", 0.55],
+  ["흡음 패널", 0.8],
+];
+function camera() {
+  const el = $("map"),
+    touches = new Map();
+  let start, last, pinch;
+  function scale(v) {
+    zoom = clamp(v, 0.55, 3);
+    mapView();
+  }
+  $("pan").onclick = () => {
+    panning = !panning;
+    $("pan").classList.toggle("on", panning);
+  };
+  $("heat").onchange = () => mapView();
+  $("plus").onclick = () => scale(zoom * 1.2);
+  $("minus").onclick = () => scale(zoom / 1.2);
+  $("home").onclick = () => {
+    az = 0.58;
+    tilt = 0.58;
+    panX = panY = 0;
+    scale(1);
+  };
+  el.onwheel = (e) => {
+    e.preventDefault();
+    scale(zoom * Math.exp(-e.deltaY * 0.001));
+  };
+  el.onpointerdown = (e) => {
+    $("spin").classList.remove("on");
+    el.setPointerCapture(e.pointerId);
+    touches.set(e.pointerId, e);
+    if (touches.size === 1) {
+      start = last = e;
+      const drag =
+        Math.hypot(e.offsetX - sourceXY[0], e.offsetY - sourceXY[1]) < 19;
+      start.mode =
+        panning || e.shiftKey
+          ? "pan"
+          : drag
+            ? "speaker"
+            : iso
+              ? "orbit"
+              : "seat";
+    } else {
+      start.mode = "zoom";
+      pinch = span();
+    }
+  };
+  function span() {
+    const [a, b] = touches.values();
+    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+  }
+  el.onpointermove = (e) => {
+    if (!touches.has(e.pointerId)) return;
+    touches.set(e.pointerId, e);
+    if (touches.size > 1) {
+      const d = span();
+      scale((zoom * d) / Math.max(1, pinch));
+      pinch = d;
+      return;
+    }
+    const dx = e.clientX - last.clientX,
+      dy = e.clientY - last.clientY;
+    last = e;
+    if (start.mode === "pan") {
+      panX += dx;
+      panY += dy;
+      mapView();
+    } else if (start.mode === "orbit") {
+      az += dx * 0.009;
+      tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
+      mapView();
+    } else if (start.mode === "seat") pick(e);
+    else if (start.mode === "speaker") {
+      const [x, y] = sourceXY.inverse(
+        e.offsetX,
+        e.offsetY,
+        data.cfg.speaker[2],
+      );
+      $("sx").value = x;
+      $("sy").value = y;
+      edit();
+    }
+  };
+  el.onpointerup = (e) => {
+    touches.delete(e.pointerId);
+    if (
+      start &&
+      ["seat", "orbit"].includes(start.mode) &&
+      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 4
+    )
+      pick(e);
+  };
+  el.onpointercancel = (e) => touches.delete(e.pointerId);
+}
+function mapView(time = -1) {
+  const { w, h, g, path, text } = frame("map"),
+    { rows, cfg, ab } = data,
+    [X, Y, Z] = cfg.size;
+  const { p, s, paths } = geometry(seat);
+  const c = iso ? Math.cos(az) : 1,
+    b = iso ? Math.sin(az) : 0,
+    v = iso ? Math.sin(tilt) : 1,
+    u = iso ? Math.cos(tilt) : 0;
+  const W = Math.abs(c) * X + Math.abs(b) * Y,
+    H = v * (Math.abs(b) * X + Math.abs(c) * Y) + Z * u;
+  const k = zoom * Math.min((w - 46) / W, (h - 64) / H);
+  const P = ([x, y, z = 0]) => [
+    panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
+    panY +
+      h / 2 +
+      k * ((x - X / 2) * b * v + (y - Y / 2) * c * v - (z - Z / 2) * u),
+  ];
+  sourceXY = P(s);
+  sourceXY.inverse = (x, y, z) => {
+    const a = (x - panX - w / 2) / k,
+      d = ((y - panY - h / 2) / k + (z - Z / 2) * u) / v;
+    return [X / 2 + c * a + b * d, Y / 2 - b * a + c * d];
+  };
+  $("zoom").textContent = Math.round(100 * zoom) + "%";
+  const face = (pts, ...args) => path(pts.map(P), ...args);
+  const rect = (x, y, r, t, z = 0) => [
+    [x, y, z],
+    [r, y, z],
+    [r, t, z],
+    [x, t, z],
+    [x, y, z],
+  ];
+  const ink = light ? "#304a63" : "#adc9ed",
+    grid = light ? "#58789330" : "#9fceff24";
+  const dot = (pt, r, color) => {
+    g.beginPath();
+    g.arc(...P(pt), r, 0, 7);
+    g.fillStyle = color;
+    g.fill();
+  };
+  const floor = rect(0, 0, X, Y);
+  if (iso)
+    for (let i = 0; i < 4; i++) {
+      const a = floor[i],
+        d = floor[i + 1];
+      face(
+        [a, d, [...d, -0.1], [...a, -0.1]],
+        i % 2 ? "#566d85" : "#34475d",
+        true,
+      );
+    }
+  g.shadowColor = "#06153955";
+  g.shadowBlur = 24;
+  g.shadowOffsetY = 14;
+  face(floor, light ? "#cbdce6" : "#253750", true);
+  g.shadowBlur = 0;
+  g.shadowOffsetY = 0;
+  if (iso) {
+    for (const j of [0, 1]) {
+      const end = (j ? c : b) < 0,
+        a = end ? cfg.size[j] : 0,
+        L = cfg.size[1 - j];
+      const q = (d, z) => (j ? [d, a, z] : [a, d, z]);
+      const wall = [q(0, 0), q(L, 0), q(L, Z), q(0, Z), q(0, 0)];
+      const grad = g.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, light ? "#ffffff" : "#364f71");
+      grad.addColorStop(1, light ? "#b9d1df" : "#111b2f");
+      face(wall, grad, true);
+      face(wall, grid);
+      const alpha = cfg.alpha[2 * j + Number(end)];
+      const panel = (x, y, r, t, col) =>
+        face([q(x, y), q(r, y), q(r, t), q(x, t)], col, true);
+      // Material details are visual cues. The solver uses a single broadband coefficient.
+      if (alpha === 0.1) {
+        panel(0, 0, L, Z, "#59bee854");
+        for (let i = 0; i < L; i += 1.2) {
+          panel(i, 0, i + 0.045, Z, "#304860");
+          face(
+            [
+              q(i + 0.1, 0.05),
+              q(Math.min(i + 0.4, L), 0.05),
+              q(Math.min(i + 1.15, L), Z),
+              q(Math.min(i + 0.85, L), Z),
+            ],
+            "#ffffff36",
+            true,
+          );
+        }
+      } else if (alpha === 0.55 || alpha === 0.18) {
+        for (let i = 0; i < L; i += 0.1) {
+          const fold = alpha === 0.55;
+          panel(i, 0, Math.min(i + 0.1, L), Z, fold ? "#374776" : "#9a684c");
+          panel(i, 0, Math.min(i + 0.065, L), Z, fold ? "#6776a3" : "#d09c71");
+          panel(i, 0, Math.min(i + 0.022, L), Z, "#ffffff33");
+        }
+      } else if (alpha === 0.8) {
+        const n = Math.ceil(L / 0.65);
+        for (let j = 0; j < n; j++)
+          for (let r = 0; r < 2; r++) {
+            const a = (j * L) / n + 0.04,
+              t = ((j + 1) * L) / n - 0.04,
+              z = 0.24 + (r * (Z - 0.4)) / 2,
+              H = z + (Z - 0.4) / 2 - 0.1;
+            panel(a - 0.025, z - 0.045, t + 0.025, H, "#10223680");
+            panel(a, z, t, H, light ? "#648298" : "#203042");
+            panel(a, H - 0.024, t, H, "#b6e3ec99");
+            for (let d = a + 0.04; d < t; d += 0.045)
+              panel(d, z, d + 0.01, H, "#00000022");
+          }
+      } else {
+        for (let i = 0; i < L; i += 1) panel(i, 0, i + 0.012, Z, grid);
+        for (let z = 0.8; z < Z; z += 0.8) panel(0, z, L, z + 0.012, grid);
+        if (alpha === 0.05) panel(0, 0, L, Z, "#67707966");
+      }
+      panel(0, 0, L, 0.085, "#26354c");
+      panel(0, Z - 0.04, L, Z, "#b5ecec");
+    }
+  }
+  const heat = $("heat").checked;
+  $("legend").style.visibility = heat ? "visible" : "hidden";
+  if (!heat) {
+    const wood = cfg.alpha[4] === 0.18;
+    face(
+      floor,
+      wood
+        ? "#c59b70"
+        : cfg.alpha[4] === 0.45
+          ? "#75859b"
+          : light
+            ? "#c7d3de"
+            : "#405872",
+      true,
+    );
+    if (wood)
+      for (let i = 0; i < Y; i += 0.18) {
+        for (let x = -((Math.round(i / 0.18) % 3) * 0.44); x < X; x += 1.32) {
+          const l = Math.max(0, x),
+            r = Math.min(x + 1.32, X);
+          face(
+            rect(l, i, r, Math.min(Y, i + 0.18)),
+            Math.sin(x * 63 + i * 32) > 0 ? "#fff1d827" : "#522f2417",
+            true,
+          );
+          face(
+            [
+              [l, i],
+              [l, Math.min(Y, i + 0.18)],
+            ],
+            grid,
+          );
+        }
+      }
+    for (let y = 0; y < Y; y += wood ? 0.18 : 0.5)
+      face(
+        [
+          [0, y],
+          [X, y],
+        ],
+        "#26364640",
+      );
+    for (let x = 0; !wood && x < X; x += 0.5)
+      face(
+        [
+          [x, 0],
+          [x, Y],
+        ],
+        "#26364635",
+      );
+  }
+  const palette = [
+    "#4c51ae",
+    "#397fca",
+    "#19b5b2",
+    "#8bd7b6",
+    "#ffcf72",
+    "#f57853",
+  ];
+  const min = rows[ab[1]][2],
+    max = rows[ab[0]][2];
+  targets = rows.map(([x, y, val]) => {
+    const f = (5 * (val - min)) / (max - min || 1),
+      j = Math.min(4, Math.floor(f));
+    if (heat)
+      face(
+        rect(x - 0.1, y - 0.1, x + 0.1, y + 0.1),
+        "color-mix(in srgb," +
+          palette[j] +
+          " " +
+          100 * (1 - f + j) +
+          "%," +
+          palette[j + 1] +
+          ")",
+        true,
+      );
+    return P([x, y]);
+  });
+  face(floor, ink);
+  if (iso) {
+    face(rect(0, 0, X, Y, Z), grid);
+    for (const [x, y] of floor.slice(0, 4))
+      face(
+        [
+          [x, y],
+          [x, y, Z],
+        ],
+        grid,
+      );
+  }
+  // Furniture is an orientation aid, outside the acoustic model.
+  function furniture(point, isSource) {
+    const [x, y, z] = point;
+    const angle = Math.atan2(p[1] - s[1], p[0] - s[0]);
+    const C = Math.cos(angle),
+      S = Math.sin(angle);
+    const world = (a, d, h) => [x + C * a - S * d, y + S * a + C * d, h];
+    function box(a, d, h, length, width, height, colors) {
+      const low = rect(a, d, a + length, d + width, h).map((t) => world(...t));
+      const high = low.map(([x, y]) => [x, y, h + height]);
+      const depths = low.map(([x, y]) => x * b + y * c);
+      for (const i of [0, 1, 2, 3]) {
+        if (
+          depths[i] + depths[i + 1] <
+          depths[(i + 2) % 4] + depths[(i + 3) % 4]
+        )
+          continue;
+        face([low[i], low[i + 1], high[i + 1], high[i]], colors[i % 2], true);
+      }
+      face(high, colors[2], true);
+      face(high, "#ffffff70");
+    }
+    const steel = ["#344259", "#132135", "#51677a"];
+    const fabric = ["#ae5234", "#db7747", "#ffc078"];
+    const shadow = Array.from({ length: 36 }, (_, i) =>
+      world(
+        0.41 * Math.cos((i * Math.PI) / 18),
+        0.34 * Math.sin((i * Math.PI) / 18),
+        0,
+      ),
+    );
+    face(shadow, "#10223f38", true);
+    if (isSource) {
+      box(-0.18, -0.18, 0, 0.36, 0.36, 0.04, steel);
+      box(-0.035, -0.035, 0.04, 0.07, 0.07, Math.max(0.01, z - 0.32), steel);
+      box(-0.16, -0.18, Math.max(0, z - 0.28), 0.32, 0.36, 0.56, steel);
+      if (C * b + S * c > 0) {
+        for (const [h, r] of [
+          [z - 0.065, 0.125],
+          [z + 0.14, 0.052],
+        ]) {
+          for (const [ratio, color] of [
+            [1, "#080e16"],
+            [0.73, "#53697c"],
+            [0.38, "#111827"],
+          ]) {
+            face(
+              Array.from({ length: 36 }, (_, i) =>
+                world(
+                  0.16,
+                  ratio * r * Math.cos((i * Math.PI) / 18),
+                  h + ratio * r * Math.sin((i * Math.PI) / 18),
+                ),
+              ),
+              color,
+              true,
+            );
+          }
+        }
+      }
+    } else {
+      for (const a of [-0.2, 0.17])
+        for (const d of [-0.21, 0.17]) box(a, d, 0, 0.045, 0.045, 0.42, steel);
+      box(-0.27, -0.27, 0.41, 0.54, 0.54, 0.12, fabric);
+      box(0.19, -0.27, 0.53, 0.08, 0.54, 0.43, fabric);
+    }
+  }
+  if (iso) {
+    furniture(s, true);
+    furniture(p, false);
+  }
+  const ray = (pts, color, thick, dash) => {
+    face(pts, "#13244055", false, thick + 1.5, dash);
+    face(pts, color, false, thick, dash);
+    let left = time * 0.343;
+    for (let i = 1; left >= 0 && i < pts.length; i++) {
+      const a = pts[i - 1],
+        d = a.map((v, j) => pts[i][j] - v),
+        m = Math.hypot(...d);
+      if (left <= m) {
+        const pt = a.map((v, j) => v + (d[j] * left) / m);
+        dot(pt, 10, "#fffffe66");
+        dot(pt, 4, "white");
+        break;
+      }
+      left -= m;
+    }
+  };
+  if ($("rays").checked)
+    for (const { j, bounce } of paths) {
+      if (!iso && j === 2) continue;
+      ray([s, bounce, p], light ? "#234868bb" : "#def6ffff", 1.25, [5, 5]);
+      dot(bounce, 3, "white");
+    }
+  ray([s, p], "#fff", 2.6, []);
+  for (const [point, label, color] of [
+    [s, "S", "#74f7d8"],
+    [p, seat === pins[0] ? "A" : seat === pins[1] ? "B" : "L", "#ffd27a"],
+  ]) {
+    const foot = point.slice(0, 2);
+    if (iso && heat) {
+      dot(foot, 5, color);
+    }
+    if (iso) {
+      const [x, y] = P(point);
+      const offset =
+        point === s ? Math.max(22, k * u * 0.4) : Math.max(19, k * u * 0.16);
+      path(
+        [
+          [x, y],
+          [x, y - offset],
+        ],
+        ink,
+      );
+      if (point === s) {
+        sourceXY[1] -= offset;
+        const invert = sourceXY.inverse;
+        sourceXY.inverse = (a, d, z) => invert(a, d + offset, z);
+      }
+      g.beginPath();
+      g.arc(x, y - offset, 11, 0, 7);
+      g.fillStyle = color;
+      g.fill();
+      text(label, x, y - offset + 4, "#061426");
+      continue;
+    }
+    dot(point, 21, color + "44");
+    dot(point, 15, "#10243d");
+    dot(point, 12, color);
+    const [x, y] = P(point);
+    text(label, x, y + 4, "#061426");
+  }
+  if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
+  for (const [pt, value] of [
+    [[X / 2, c >= 0 ? Y : 0], X],
+    [[b >= 0 ? X : 0, Y / 2], Y],
+  ]) {
+    const [x, y] = P(pt);
+    text(value + " m", x, y + 18, ink);
+  }
+}
+const ids = ["widthM", "depthM", "heightM", "sx", "sy", "sz", "ear"];
+function controls() {
+  base = structuredClone(data);
+  $("focus").onclick = () => {
+    document.body.classList.toggle("wide");
+    $("focus").classList.toggle("on");
+    mapView();
+    chart();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.body.classList.contains("wide"))
+      $("focus").click();
+  });
+  new ResizeObserver(() => {
+    if (seat != null) mapView();
+  }).observe($("map"));
+  $("spin").onclick = () => {
+    $("spin").classList.toggle("on");
+    let prev = performance.now();
+    function orbit(t) {
+      if (!$("spin").classList.contains("on")) return;
+      if (!iso) {
+        $("spin").classList.remove("on");
+        return;
+      }
+      az += Math.min(t - prev, 60) * 0.00032;
+      prev = t;
+      mapView();
+      requestAnimationFrame(orbit);
+    }
+    if ($("spin").classList.contains("on")) requestAnimationFrame(orbit);
+  };
+  ids.forEach((id, i) => {
+    const [name, min, max, step] = [
+      ["폭", 3, 10, 0.2],
+      ["깊이", 3, 9, 0.2],
+      ["높이", 2.2, 5, 0.1],
+      ["X", 0.2, 10, 0.1],
+      ["Y", 0.2, 9, 0.1],
+      ["Z", 0.2, 5, 0.1],
+      ["귀 높이", 0.6, 2, 0.05],
+    ][i];
+    $(i < 3 ? "dims" : "speaker").insertAdjacentHTML(
+      "beforeend",
+      "<label>" +
+        name +
+        '<input type="range" id="' +
+        id +
+        '" min="' +
+        min +
+        '" max="' +
+        max +
+        '" step="' +
+        step +
+        '"><output id="' +
+        id +
+        'V"></output></label>',
+    );
+    $(id).oninput = edit;
+  });
+  ["왼쪽", "오른쪽", "뒤쪽", "앞쪽", "바닥", "천장"].forEach((name, j) => {
+    $("surfaces").insertAdjacentHTML(
+      "beforeend",
+      "<label>" +
+        name +
+        '<select id="mat' +
+        j +
+        '">' +
+        materials
+          .map(
+            ([s, a]) =>
+              '<option value="' + a + '">' + s + " · " + a + "</option>",
+          )
+          .join("") +
+        "</select></label>",
+    );
+    $("mat" + j).onchange = edit;
+  });
+  $("preset").onchange = () => preset($("preset").value);
+  $("restore").onclick = () => preset("0");
+  const snapshot = () => ({
+    cfg: structuredClone(data.cfg),
+    coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
+  });
+  $("storeRoom").onclick = () => {
+    savedRoom = snapshot();
+    $("swap").disabled = false;
+    $("storeRoom").textContent = "다시 기억";
+  };
+  $("swap").onclick = () => {
+    const old = savedRoom;
+    savedRoom = snapshot();
+    sync(old.cfg);
+    edit(old.coords);
+  };
+  $("theme").onclick = () => theme(!light);
+  theme(preferences.getItem("mode") === "light");
+  camera();
+  sync(data.cfg);
+}
+function theme(value) {
+  light = value;
+  document.body.classList.toggle("light", light);
+  preferences.setItem("mode", light ? "light" : "dark");
+  $("theme").textContent = light ? "☾ 다크" : "☀ 라이트";
+  mint = light ? "#007f74" : "#82f2d5";
+  gold = light ? "#bc5700" : "#ffc277";
+  gray = light ? "#405a73" : "#9eafc8";
+  if (seat != null) {
+    mapView();
+    chart();
+  }
+}
+function sync(cfg) {
+  ids.forEach((id, i) => {
+    if (i >= 3 && i <= 5) $(id).max = cfg.size[i - 3] - 0.2;
+    $(id).value = [...cfg.size, ...cfg.speaker, cfg.ear][i];
+    $(id + "V").textContent = $(id).value + " m";
+  });
+  cfg.alpha.forEach((a, j) => {
+    const sel = $("mat" + j);
+    if (![...sel.options].some((o) => +o.value === a))
+      sel.add(new Option("직접값 " + a, a));
+    sel.value = a;
+  });
+}
+function preset(n) {
+  $("preset").value = n;
+  if (n === "0") {
+    revision++;
+    clearTimeout(timer);
+    edited = typeof offlineData !== "undefined";
+    preview = null;
+    data = structuredClone(base);
+    pins = data.ab.slice();
+    sync(data.cfg);
+    summary(data);
+    seat = null;
+    show(pins[0]);
+    $("status").textContent = "기본 모델";
+    $("error").textContent = "";
+    return;
+  }
+  if (n === "custom") return;
+  const rooms = {
+    3: [
+      [5.6, 4.4, 2.6],
+      [1, 2.2, 1.1],
+      [0.18, 0.55, 0.18, 0.1, 0.18, 0.28],
+    ],
+    4: [
+      [7.2, 4.8, 3],
+      [1.2, 2.4, 1.4],
+      [0.8, 0.28, 0.1, 0.28, 0.45, 0.8],
+    ],
+    5: [
+      [3.2, 3, 2.3],
+      [0.7, 1.5, 1.2],
+      [0.8, 0.8, 0.8, 0.55, 0.45, 0.8],
+    ],
+  };
+  const [size, speaker, alpha] =
+    rooms[n] ||
+    (n === "1"
+      ? [
+          [4, 3.4, 2.4],
+          [0.8, 1.7, 1.1],
+          [0.8, 0.8, 0.55, 0.55, 0.45, 0.8],
+        ]
+      : [
+          [9, 6, 3.6],
+          [1, 3, 1.6],
+          [0.05, 0.1, 0.05, 0.1, 0.18, 0.28],
+        ]);
+  sync({ size, speaker, ear: 1.15, alpha });
+  edit();
+  $("preset").value = n;
+}
+function edit(saved) {
+  $("preset").value = "custom";
+  const val = (id) => +$(id).value,
+    size = ids.slice(0, 3).map(val);
+  const speaker = ids
+    .slice(3, 6)
+    .map((id, i) => Math.min(val(id), +(size[i] - 0.2).toFixed(2)));
+  const cfg = {
+    size,
+    speaker,
+    ear: val("ear"),
+    alpha: Array.from({ length: 6 }, (_, j) => val("mat" + j)),
+  };
+  sync(cfg);
+  const prev = Array.isArray(saved)
+    ? saved
+    : [seat, ...pins].map((i) => data.rows[i]);
+  const rows = [],
+    ab = [0, 0];
+  data = { cfg, rows, ab, freqs: base.freqs, spectra: [] };
+  for (let y = 2; y <= Math.round(size[1] * 5) - 2; y++)
+    for (let x = 2; x <= Math.round(size[0] * 5) - 2; x++) {
+      if (Math.hypot(x / 5 - speaker[0], y / 5 - speaker[1]) < 1) continue;
+      const i = rows.length,
+        r = [x / 5, y / 5];
+      rows.push(r);
+      const { paths } = geometry(i);
+      r.push(
+        10 * Math.log10(paths.reduce((a, b) => a + 10 ** (b.db / 10), 0)),
+        paths[0].delay,
+      );
+      if (r[2] > rows[ab[0]][2]) ab[0] = i;
+      if (r[2] < rows[ab[1]][2]) ab[1] = i;
+    }
+  const nearest = ([x, y]) => {
+    let best = Infinity,
+      idx;
+    rows.forEach(([a, b], i) => {
+      const d = (a - x) ** 2 + (b - y) ** 2;
+      if (d < best) {
+        best = d;
+        idx = i;
+      }
+    });
+    return idx;
+  };
+  edited = true;
+  pins = prev.slice(1).map(nearest);
+  if (!Array.isArray(saved) && pins[0] === pins[1]) pins = ab.slice();
+  summary(data);
+  show(nearest(prev[0]));
+}
+async function request(indices, all = false) {
+  if (typeof localRender === "function") return localRender(indices, all);
+  const res = await fetch("/preview", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      cfg: data.cfg,
+      points: indices.map((i) => [...data.rows[i].slice(0, 2), data.cfg.ear]),
+      sound: $("sound").value,
+      all,
+    }),
+  });
+  if (!res.ok) throw Error("preview");
+  return res.json();
+}
+function update() {
+  const id = ++revision,
+    idx = [seat, ...pins];
+  clearTimeout(timer);
+  ticket++;
+  preview = null;
+  $("ir").removeAttribute("href");
+  $("status").textContent = "음향 계산 중";
+  timer = setTimeout(
+    async () => {
+      lastUpdate = performance.now();
+      try {
+        const result = await request(idx);
+        if (id !== revision) return;
+        idx.forEach((i, j) => (data.spectra[i] = result.spectra[j]));
+        preview = result;
+        $("ir").href = "data:audio/wav;base64," + result.ir;
+        $("ir").download = "room-ir.wav";
+        $("status").textContent = "계산 완료";
+        $("error").textContent = "";
+        chart();
+        if (playing) audio();
+      } catch (e) {
+        if (id === revision) {
+          $("status").textContent = "계산 실패";
+          $("error").textContent =
+            typeof offlineData !== "undefined" ? offlineHelp : "로컬 서버와 합성 음원 파일을 확인해 주세요.";
+          playing = false;
+          audio();
+        }
+      }
+    },
+    clamp(105 - (performance.now() - lastUpdate), 12, 105),
+  );
+}

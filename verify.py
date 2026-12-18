@@ -1,0 +1,107 @@
+from playwright.sync_api import sync_playwright
+from scipy.io.wavfile import read
+import numpy as np
+
+with sync_playwright() as p:
+    browser=p.chromium.launch(channel="chrome",args=["--disable-gpu"])
+    page=browser.new_page(viewport={'width':1440,'height':1080})
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.goto('http://127.0.0.1:8742/')
+    page.wait_for_selector('#a.on',timeout=4000)
+    page.screenshot(path='output/studio.png',full_page=True)
+    assert page.evaluate("""data.rows.every((r,i)=>{
+      const paths=geometry(i).paths
+      const db=10*Math.log10(paths.reduce((sum,p)=>sum+10**(p.db/10),0))
+      return Math.abs(paths[0].delay-r[3])<1e-5 && Math.abs(db-r[2])<1e-4
+    })""")
+    page.click('#play')
+    page.wait_for_function('node && ctx.state==="running"',timeout=5000)
+    page.click('#b')
+    page.click('#pulse')
+    page.click('#plan')
+    page.click('#map')
+    page.click('#saveA')
+    page.press('#map','ArrowRight')
+    assert page.evaluate('!pins.includes(seat)')
+    page.click('#a')
+    page.click('#rays')
+    page.click('#chart')
+    page.select_option('#sound','clap')
+    page.wait_for_function('node.buffer.length>0')
+    page.click('#play')
+    for key in ['ir','csv']:
+        with page.expect_download(timeout=5000) as download:
+            page.click('#'+key)
+        file=download.value.path()
+        if key=='ir':
+            rate,ir=read(file)
+            assert rate==24000 and np.allclose(ir,np.load('output/ir%d.npy'%page.evaluate('seat')))
+        else:
+            assert np.loadtxt(file,delimiter=',',skiprows=1).shape==(page.evaluate('data.rows.length'),186)
+    page.click('#reset')
+    page.click('#iso')
+    page.click('#rays')
+    assert page.evaluate('''async()=>{
+        const result=await request([seat,...pins])
+        return result.spectra[0].every((v,k)=>Math.abs(v-data.spectra[seat][k])<.01)
+    }''')
+    page.click('#theme')
+    page.click('#plus')
+    assert page.evaluate('light && zoom>1')
+    box=page.locator('#map').bounding_box()
+    def drag(x,y,dx,dy):
+        page.mouse.move(box['x']+x,box['y']+y)
+        page.mouse.down()
+        page.mouse.move(box['x']+x+dx,box['y']+y+dy,steps=6)
+        page.mouse.up()
+    drag(100,100,80,15)
+    assert page.evaluate('az>1')
+    page.click('#home')
+    page.click('#play')
+    page.wait_for_function('node!==null')
+    drag(*page.evaluate('sourceXY.slice()'),60,10)
+    page.wait_for_function('preview && data.cfg.speaker[0]!==1.1',timeout=5000)
+    page.wait_for_timeout(120)
+    page.evaluate('window.oldAudio=preview.audio;window.oldNode=node')
+    page.select_option('#mat0','0.8')
+    page.wait_for_function('preview && preview.audio!==oldAudio && node!==oldNode',timeout=5000)
+    page.select_option('#preset','1')
+    page.wait_for_function('preview && node && data.cfg.size[0]===4',timeout=5000)
+    page.click('#reset')
+    page.wait_for_function('preview!==null',timeout=5000)
+    page.screenshot(path='output/light.png',full_page=True)
+    for key in ('ir','csv'):
+        with page.expect_download(timeout=10000) as download:
+            page.click('#'+key)
+        file=download.value.path()
+        if key=='ir':
+            rate,ir=read(file)
+            assert rate==24000 and np.isfinite(ir).all()
+        else:
+            table=np.loadtxt(file,delimiter=',',skiprows=1)
+            assert table.shape==(page.evaluate('data.rows.length'),186)
+            assert np.allclose(table[page.evaluate('seat'),5:],page.evaluate('data.spectra[seat]'))
+    page.click('#storeRoom')
+    page.select_option('#preset','2')
+    page.wait_for_function('preview && data.cfg.size[0]===9',timeout=5000)
+    page.click('#swap')
+    page.wait_for_function('preview && data.cfg.size[0]===4',timeout=5000)
+    page.click('#heat')
+    page.click('#plus')
+    page.screenshot(path='output/interior.png',full_page=True)
+    page.click('#pan')
+    drag(80,80,40,10)
+    assert page.evaluate('panX>35')
+    page.click('#pan')
+    page.click('#home')
+    page.click('#heat')
+    page.click('#restore')
+    page.click('#play')
+    assert page.evaluate('!edited && data.rows.length===base.rows.length')
+    page.set_viewport_size({'width':390,'height':844})
+    page.screenshot(path='output/mobile.png',full_page=True)
+    assert page.evaluate('document.documentElement.scrollWidth<=390')
+    assert not errors, errors
+    browser.close()
+    print('Studio checks passed')

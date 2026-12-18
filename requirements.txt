@@ -1,0 +1,5 @@
+greenlet==3.5.6
+numpy==2.5.5
+playwright==1.66.0
+pyroomacoustics==0.11.0
+scipy==1.18.1
