@@ -5,9 +5,11 @@
 **Move the chair. Hear the room.**<br>
 같은 기타 소리를 다른 자리에서 들어 보세요.
 
-[Offline demo / 설치 없는 데모](Acoustic-Studio.html)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
+**[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
 
-<img src="docs/tour.gif" width="800" alt="The room rotates from a furnished listening space to a reflection map. The editor switches from an absorptive studio to a larger gallery.">
+[Offline / 오프라인](#offline)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
+
+<a href="https://acoustic.atrn.ai/"><img src="docs/tour.gif" width="800" alt="The room rotates from a furnished listening space to a reflection map. The editor switches from an absorptive studio to a larger gallery."></a>
 
 **3D room editor　·　Level-matched listening　·　Impulse response export**
 
@@ -32,7 +34,15 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 | [![Light editor showing the wood lounge and its six surface settings](docs/light.png)](docs/light.png) | [![Dark view showing the default room map, frequency responses and ordered reflection paths](docs/studio.png)](docs/studio.png) |
 | Change the dimensions, surface finishes and source position. | Compare two seats, inspect arrival times and export IR WAV or CSV. |
 
-## Open offline / 설치 없이 실행
+## [Try it in your browser · 웹에서 체험하기](https://acoustic.atrn.ai/)
+
+Press play, then change the wall material while the guitar loops. Listen for how long the sound lingers between notes. Use the language switch for English. No sign-in or download is required.
+
+재생을 누르고 기타가 반복되는 동안 벽 재질을 바꿔 보세요. 음과 음 사이에 잔향이 얼마나 오래 남는지 비교할 수 있습니다. 로그인이나 다운로드 없이 바로 시작할 수 있습니다.
+
+<a id="offline"></a>
+
+## Offline / 오프라인 실행
 
 **[Acoustic-Studio.html](Acoustic-Studio.html)** — On GitHub select **Download raw file**, then open the saved HTML in desktop Chrome. No server or package installation is required. Open the saved file in a full browser. File previews can block Web Workers. Use **EN** to switch languages. The file includes synthesized sound and a local Web Worker for sixth-order image sources, frequency analysis and convolution.
 
