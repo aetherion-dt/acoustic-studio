@@ -672,16 +672,114 @@
       #scene .mouseHelp {display:none}
       #chart {touch-action:pan-y}
     }
+    body:not([data-listen="mono"]) :is(.monoOnly,#ir,#csv,#legend,#speaker label:nth-child(-n+2)),
+    body[data-listen="mono"] :is(.stageOnly,.lab),
+    body:not([data-listen="phones"]) .phones,
+    body:not([data-listen="dry"]) .dry,
+    body:not([data-listen="room"]) .room,
+    body[data-listen="dry"] .ears,
+    #closePanel {display:none!important}
+    #modes,.choices,.lab,.ears,.coords {display:flex;align-items:center;gap:8px}
+    #modes {padding:4px;background:#7692ac18;border:1px solid #8094ab35;border-radius:14px;width:fit-content;margin-bottom:14px}
+    #modes button {background:none;border-color:transparent;color:var(--muted);min-height:40px}
+    #modes button.on,#align:enabled {background:var(--mint);color:#071e27}
+    .light #modes button.on,.light #align:enabled {color:white}
+    .lab,.coords,.ears {justify-content:space-between}
+    .lab {margin:12px 0 18px;line-height:1.6;word-break:keep-all}
+    .hint,.stageHint {color:var(--muted);font-size:13px}
+    #finding {display:block;font-size:clamp(17px,1.6vw,23px);letter-spacing:-.5px;margin:5px 0}
+    #meters {color:var(--mint);white-space:pre;font:600 13px monospace}
+    #action {word-break:keep-all}
+    .ears button {min-height:40px}
+    #align:disabled {opacity:.58}
+    .coords {margin-top:9px;flex-wrap:wrap}
+    .ears {flex-wrap:wrap}
+    .ears label {display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+    #head {width:auto;min-width:70px;flex:1}
+    #headVal {width:40px;text-align:right}
+    body:not([data-listen="mono"]) #scene #map {height:clamp(340px,32vw,520px)}
+    body:not([data-listen="mono"]).wide #scene #map {height:60svh}
+    body:not([data-listen="mono"]) #scene .row:first-child {display:flex}
+    body:not([data-listen="mono"]) #scene .tools {margin:0}
+    #pairEdit label:nth-child(-n+2) {color:var(--mint)}
+    #pairEdit label:nth-child(n+3) {color:#ffbc85}
+    .light #pairEdit label:nth-child(n+3) {color:#98410c}
+    @media(max-width:980px) {
+      body.panelOpen:not([data-listen="mono"]) #closePanel {display:block!important}
+      #panelToggle {min-height:33px}
+      body:not([data-listen="mono"]) #editor {display:none}
+      body.panelOpen:not([data-listen="mono"]) #editor {display:block;position:fixed;inset:auto 0 0;z-index:12;max-height:62svh;overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 36px #04091455;padding-top:0}
+      #editor>.row:first-child {position:sticky;top:0;background:inherit;z-index:2;padding:10px 0}
+      #editor input[type="range"] {min-height:34px}
+    }
+    @media(max-width:760px){
+      #modes {width:100%;gap:0;margin:0 0 8px}
+      #modes button {flex:auto;padding:4px;font-size:12px}
+      .lab {display:block;margin:8px 0 10px;line-height:1.4}
+      .hint,.stageHint {font-size:12px}
+      nav {margin:10px 0;gap:8px}
+
+      .ears .choices {width:100%}
+      .choices button {flex:1;padding:5px}
+      #scene #camera {margin:4px 0}
+      body:not([data-listen="mono"]) #scene h2 {display:none}
+      #scene .tools {width:100%;justify-content:space-between}
+      .ears label {min-height:38px}
+      header {padding:8px 0}
+    }
+    .lab {display:grid;grid-template-columns:1.35fr 1fr auto;border:1px solid #68cab63d;background:linear-gradient(115deg,#3a96862e,#6078ae14);padding:14px 18px;border-radius:16px;gap:16px;line-height:1.45}
+    .quick {border-left:1px solid #81b3c251;padding-left:18px}
+    #finding {font-size:18px;color:var(--mint);margin:0}
+    #meters {display:block;text-align:center;margin:8px auto}
+    #scene .ears {margin-top:auto}
+    .lab button {min-height:43px}
+    .lab button.on {box-shadow:inset 0 -2px var(--mint)}
+    body[data-listen="dry"] .lab {display:block}
+    body[data-listen="dry"] .lab :is(h2,.choices,.quick) {display:none}
+    @media(max-width:1100px){
+      .lab {grid-template-columns:1fr auto;gap:8px}
+      .lab>div:first-child {grid-column:1/-1}
+      .quick {border:0;padding:0}
+    }
+    @media(max-width:760px){
+      .lab {display:block;padding:10px 12px}
+      .quick {margin:6px 0}
+      .lab button {flex:1;padding:4px}
+      .lab .choices {gap:5px}
+      #finding {font-size:15px}
+      #action {display:block}
+      #scene #camera button {font-size:14px}
+      body:not([data-listen="mono"]) nav {gap:4px}
+      body:not([data-listen="mono"]) h1 {font-size:18px}
+      body:not([data-listen="mono"]) .mobile-note {display:none}
+      body:not([data-listen="mono"]) #play {min-width:68px;padding:10px 6px}
+      body:not([data-listen="mono"]) #sound {padding:10px 4px}
+    }
+    #panelToggle {background:none;border:0;padding:0;color:var(--mint);font-size:12px}
+    #panelToggle:hover {text-decoration:underline}
+    #align.on {outline:2px solid var(--mint);outline-offset:2px}
+    #scene .ears {margin:12px auto;width:min(100%,700px)}
+    body:not([data-listen="mono"]):not(.wide) #scene #map {flex:1}
+    body:not([data-listen="mono"]) #camera {z-index:1}
+    @media(min-width:981px) {
+      body:not([data-listen="mono"]):not(.wide) #scene #map {min-height:385px}
+    }
+    @media(max-width:760px){
+      body:not([data-listen="mono"]):not(.wide) #scene #map {flex:none;height:clamp(230px,31svh,340px)}
+      #panelToggle {font-size:11px}
+      #roomSize {font-size:11px}
+      #scene .ears {margin:6px 0}
+    }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　06</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　07</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
   <nav>
     <div>
       <h1>공간 음향 스튜디오 <span class="mobile-note">합성 실험</span></h1>
-      <small id="room">좌석 데이터 불러오는 중…</small>
+      <button id="panelToggle" class="stageOnly" aria-controls="editor" aria-expanded="false"><small id="roomSize" data-local></small>　방 편집 ↗</button><small class="monoOnly" id="room">좌석 데이터 불러오는 중…</small>
     </div>
     <div class="tools">
       <select id="sound" aria-label="합성 음원">
@@ -691,7 +789,22 @@
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
-  <div class="signal"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.</span></div>
+  <div id="modes">
+    <button data-mode-btn="dry">원음</button>
+    <button data-mode-btn="room">스테레오</button>
+    <button data-mode-btn="phones" class="on">헤드폰 3D</button>
+    <button data-mode-btn="mono" id="mono" disabled>모노 분석</button>
+  </div>
+  <div class="lab">
+    <div><h2>어디에 앉으면 좌우 소리가 동시에 도착할까요?</h2>
+      <span class="hint phones">헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.</span>
+      <span class="hint room">좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.</span>
+      <span class="hint dry">공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.</span>
+    </div>
+    <div class="quick" data-local><strong id="finding" aria-live="polite"></strong><small id="action"></small></div>
+    <div class="choices"><button id="offset">왼쪽 자리 듣기</button><button id="align">같은 거리로 이동</button></div>
+  </div>
+    <div class="signal monoOnly"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</span></div>
   <div id="error"></div>
   <main>
     <section id="scene">
@@ -703,7 +816,7 @@
           ><button id="iso" class="on">입체</button
           ><button id="plan">평면</button
           ><label><input id="rays" type="checkbox" checked />경로</label
-          ><label><input id="heat" type="checkbox" checked />분포</label>
+          ><label class="monoOnly"><input id="heat" type="checkbox" checked />분포</label>
         </div>
       </div>
       <canvas
@@ -713,12 +826,13 @@
       ></canvas>
       <div class="row">
         <small id="legend"></small
-        ><small class="mouseHelp">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+        ><small class="mouseHelp monoOnly">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
       </div>
+      <div class="stageOnly stageHint">바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동</div>
       <div class="gesture">
         <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
-        <span class="orbit">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
-        <span class="plan">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
+        <span class="orbit monoOnly">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
+        <span class="plan monoOnly">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
         <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
       </div>
       <div id="camera">
@@ -728,16 +842,22 @@
         ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
         ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
-      <div class="stats">
+      <div class="stageOnly" data-local><small id="meters"></small></div>
+      <div class="stageOnly ears">
+        <div class="choices"><button data-solo="L">L만</button><button data-solo="both">양쪽</button><button data-solo="R">R만</button></div>
+        <label class="phones">고개 돌리기<input type="range" id="head" min="-180" max="180" value="0"><output id="headVal"></output></label>
+      </div>
+
+      <div class="stats monoOnly">
         <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
         <div><small>첫 반사 지연 (ms)</small><strong id="delay"></strong></div>
         <div><small>직접음 거리 (m)</small><strong id="distance"></strong></div>
         <div><small>직접음 도달 (ms)</small><strong id="arrival"></strong></div>
       </div>
     </section>
-    <section id="editor">
+    <section id="editor" tabindex="-1">
       <div class="row">
-        <h2>공간 편집</h2>
+        <h2>공간 편집</h2><button id="closePanel">닫기</button>
         <output id="status">기본 모델</output
         ><button id="restore">초기화</button>
       </div>
@@ -753,16 +873,22 @@
         </select>
       </h3>
       <div id="dims"></div>
+      <div class="stageOnly">
+        <h3 class="row"><span>스피커 한 쌍</span><button id="pairReset">배치 복원</button></h3>
+        <div id="pairEdit"></div>
+        <label>안쪽 각도<input type="range" id="toe" min="-30" max="75" value="20"><output id="toeVal"></output></label>
+        <div data-local class="coords"><small id="spacing"></small><small id="pose"></small></div>
+      </div>
       <h3>표면 재질 <small>　예시 흡음률 α</small></h3>
       <div id="surfaces"></div>
-      <h3>스피커 위치와 청취 높이</h3>
+      <h3 class="monoOnly">스피커 위치와 청취 높이</h3><h3 class="stageOnly">스피커와 귀 높이</h3>
       <div id="speaker"></div>
       <div id="snap">
         <small>방 설정 비교</small><button id="storeRoom">현재 방 기억</button
         ><button disabled id="swap">이전 방과 교체</button>
       </div>
     </section>
-    <section id="comparePanel">
+    <section class="monoOnly" id="comparePanel">
       <div class="row">
         <h2>청취 위치</h2>
         <output id="pos"></output>
@@ -781,7 +907,7 @@
       <div id="compare"></div>
       <small>RMS 정규화 · 24 kHz 모노 · 6차 반사 합성</small>
     </section>
-    <section>
+    <section class="monoOnly">
       <div class="row">
         <h2>주파수 응답</h2>
         <small
@@ -791,7 +917,7 @@
       <canvas id="chart"></canvas><output id="read"></output>
       <footer>직접음 기준 dB · 1/6 옥타브 평활 · 그래프에서 주파수 선택</footer>
     </section>
-    <section id="pathsPanel">
+    <section class="monoOnly" id="pathsPanel">
       <div class="row">
         <h2>초기 반사 경로</h2>
         <small>1차 · 도달 순서</small>
@@ -809,11 +935,13 @@
       </table>
     </section>
   </main>
-  <footer>
+  <footer class="stageOnly">합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
+  <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
     점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.<br />합성 결과이며
     실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.
   </footer>
   <script src="editor.js"></script>
+  <script src="spatial.js"></script>
   <script src="studio.js"></script>
 </html>

@@ -56,6 +56,7 @@ for sound in (guitar,clap):
     sound[-2400:] *= np.linspace(1,0,2400)
 
 for name, sound in [("guitar",guitar),("clap",clap)]:
+    sound.astype("<f4").tofile(out/f"dry-{name}.f32")
     np.save(out/f"dry-{name}.npy",sound)
 
 rows = []

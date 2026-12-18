@@ -9,10 +9,12 @@ let data,
   ticket = 0;
 async function audio() {
   const id = ++ticket;
+  try {
   $("play").textContent = playing ? "Ⅱ　정지" : "▶　재생";
   if (!playing) {
     node?.stop();
     node = null;
+    stage.routes=[];
     return;
   }
   if (!ctx) {
@@ -20,8 +22,8 @@ async function audio() {
     epoch = ctx.currentTime;
   }
   await ctx.resume();
-  if (edited && !preview) return;
-  const buf = await ctx.decodeAudioData(
+  if (!spatial() && edited && !preview) return;
+  const buf = spatial() ? await dryLoop($("sound").value) : await ctx.decodeAudioData(
     await (
       await fetch(
         edited
@@ -33,7 +35,8 @@ async function audio() {
   if (id !== ticket) return;
   const t = ctx.currentTime;
   if (node) {
-    gain.gain.cancelAndHoldAtTime(t);
+    if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(t);
+    else gain.gain.cancelScheduledValues(t);
     gain.gain.linearRampToValueAtTime(0, t + 0.025);
     node.stop(t + 0.026);
   }
@@ -43,14 +46,25 @@ async function audio() {
   gain = ctx.createGain();
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(1, t + 0.025);
-  node.connect(gain).connect(ctx.destination);
+  connectStage(node,gain);
+  gain.connect(ctx.destination);
   node.start(t, (t - epoch) % 4);
+  $("error").textContent="";
+  } catch (err) {
+    if(id!==ticket) return;
+    playing=false;
+    stage.routes=[];
+    try {node?.stop()} catch {}
+    node=null;
+    $("play").textContent="▶　재생";
+    $("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
+  }
 }
 $("play").onclick = () => {
   playing = !playing;
   audio();
 };
-$("sound").onchange = () => (edited ? update() : audio());
+$("sound").onchange = () => (!spatial() && edited ? update() : audio());
 let pins,
   iso = true,
   targets = [],
@@ -117,6 +131,7 @@ function geometry(i) {
   return { p, s, dist, paths: paths.sort((a, b) => a.delay - b.delay) };
 }
 function chart() {
+  if(spatial()) return;
   const { w, h, g, path, text } = frame("chart"),
     { spectra, freqs } = data;
   if ([...pins, seat].some((i) => !spectra[i])) {
@@ -231,6 +246,10 @@ function show(i) {
     " dB";
   mapView();
   chart();
+  if (spatial()) {
+    clearTimeout(timer); revision++; report(); tuneStage();
+    $("status").textContent=""; return;
+  }
   if (edited) update();
   else if (changed && playing) audio();
 }
@@ -239,6 +258,7 @@ function pick(e) {
     r = m.getBoundingClientRect();
   const [fx, fy] = sourceXY.floorInverse(e.clientX-r.left, e.clientY-r.top, 0);
   if (fx < 0 || fy < 0 || fx > data.cfg.size[0] || fy > data.cfg.size[1]) return;
+  if(spatial()) return place(2,fx,fy);
   let best = Infinity,
     i;
   targets.forEach(([x, y], k) => {
@@ -268,6 +288,7 @@ function init(d) {
   c.alpha = [c.walls, c.walls, c.walls, c.walls, c.floor, c.ceiling];
   pins = d.ab.slice();
   summary(d);
+  initStage();
   controls();
   ["a", "b"].forEach((k, j) => {
     $(k).onclick = () => show(pins[j]);
@@ -313,6 +334,11 @@ function init(d) {
     }[e.key];
     if (!delta) return;
     e.preventDefault();
+    if(spatial()){
+      const {p}=layout();
+      place(2,p[0]+delta[0]*.1,p[1]+delta[1]*.1);
+      return;
+    }
     const i = data.rows.findIndex((r) =>
       delta.every((v, j) => Math.round((r[j] - data.rows[seat][j]) * 5) === v),
     );
@@ -386,9 +412,33 @@ function init(d) {
 
 // Translate static labels and newly rendered values without resetting playback.
 const labels = {
+  "원음": "Dry",
+  "스테레오": "Stereo",
+  "헤드폰 3D": "Headphones",
+  "모노 분석": "Mono lab",
+  "어디에 앉으면 좌우 소리가 동시에 도착할까요?": "Where do both speakers reach you at the same time?",
+  "헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.": "Use headphones and compare both seats.",
+  "좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.": "Each channel carries one speaker and its first reflections.",
+  "공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.": "Dry source only. Room and seat changes do not affect this sound.",
+  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.": "Press play and tap the floor. This mode analyses reflections from one speaker.",
+  "바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동": "Tap the floor to listen · Drag L, R or your seat in Plan",
+  "왼쪽 자리 듣기": "Hear left seat",
+  "방 편집": "Edit room",
+  "같은 거리로 이동": "Equal distances",
+  "L만": "L only",
+  "R만": "R only",
+  "양쪽": "Both",
+  "고개 돌리기": "Turn head",
+  "방 크기 · 재질 · 스피커 조절": "Room, materials and speakers",
+  "닫기": "Close",
+  "스피커 한 쌍": "Speaker pair",
+  "배치 복원": "Reset layout",
+  "안쪽 각도": "Toe-in",
+  "스피커와 귀 높이": "Speaker and ear height",
+  "합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.": "Simulation · Both speakers use the same signal. 3D headphones use the browser HRTF and first reflections. Arrival differences are modelled at the head centre.",
+
   집중: "Focus", 회전: "Spin", 복원: "Reset",
   "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
-  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.": "Press play and tap the floor to change seats. No stereo pair or separate left and right ears.",
   "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
   "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
   "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
@@ -504,6 +554,7 @@ const originals = new WeakMap(),
 let english = preferences.getItem("language") === "en";
 function translate(root) {
   if (root.nodeType === 3) {
+    if (root.parentElement?.closest("[data-local]")) return;
     if (!originals.has(root)) originals.set(root, root.data);
     let str = originals.get(root);
     if (english && /[가-힣]/.test(str)) {
@@ -528,6 +579,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
+  if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");
 }
 $("lang").onclick = () => {

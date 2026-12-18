@@ -16,6 +16,81 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('request',lambda r: external.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
     page.goto(Path('Acoustic-Studio.html').resolve().as_uri())
+    # Verify the signal after the Web Audio graph, not just the mode labels.
+    page.wait_for_function("stage.view.length===3")
+    page.screenshot(path="output/stereo.png",full_page=True)
+    page.click("#offset")
+    page.wait_for_function("stage.routes.length===14 && ctx.state==='running'")
+    assert page.evaluate("""() => {
+      const [l,r]=stagePaths().filter(x=>x.wall===-1);
+      return Math.abs((r.d-l.d)*1000/343-1.83)<.02 &&
+        stage.routes.every(x=>x.pan.panningModel==="HRTF");
+    }""")
+    page.click("#align")
+    assert page.evaluate("""() => {
+      const [l,r]=stagePaths().filter(x=>x.wall===-1);
+      return Math.abs(l.d-r.d)<1e-6;
+    }""")
+    page.click('[data-solo="L"]')
+    page.evaluate("""() => {
+      const split=ctx.createChannelSplitter(2);
+      gain.connect(split);
+      window.probes=[0,1].map(i=>{
+        const a=ctx.createAnalyser();a.fftSize=4096;split.connect(a,i);return a;
+      });
+      window.levels=()=>probes.map(a=>{
+        const x=new Float32Array(a.fftSize);
+        a.getFloatTimeDomainData(x);
+        return x.reduce((s,y)=>s+y*y,0);
+      });
+    }""")
+    def turn(angle):
+        page.eval_on_selector('#head',"""(s,a)=>{
+          s.value=a;s.dispatchEvent(new Event("input"));
+        }""",angle)
+        page.wait_for_timeout(350)
+        page.wait_for_function('levels().every(v=>v>1e-7 && Number.isFinite(v))')
+        return np.mean([page.evaluate('levels()') for _ in range(6)],axis=0)
+    left=turn(70)
+    right=turn(-110)
+    print("HRTF channel energies at two headings",left,right)
+    assert left[0]>left[1] and right[0]<right[1]
+    page.click('[data-mode-btn="room"]')
+    page.wait_for_function('stage.routes.length===14 && stage.routes[0].pan.pan?.value===-1')
+    assert page.evaluate("stage.routes[7].pan.pan.value===1 && stage.routes[7].volume.gain.value===0")
+    page.click('[data-mode-btn="dry"]')
+    page.wait_for_function("!stage.routes.length")
+    page.click("#play")
+    page.click('[data-mode-btn="phones"]')
+    page.click("#plan")
+    box=page.locator("#map").bounding_box()
+    for i in range(3):
+        x,y=page.evaluate("i=>stage.view[i]",i)
+        page.mouse.move(box["x"]+x,box["y"]+y)
+        page.mouse.down()
+        page.mouse.move(box["x"]+x+25,box["y"]+y,steps=4)
+        page.mouse.up()
+        assert abs(page.evaluate("i=>stage.view[i][0]",i)-x-25)<2
+    page.click("#iso")
+    page.click('#lang')
+    for width in (360,390,768,1024):
+        page.set_viewport_size({"width":width,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
+        if width<980:
+            page.click("#panelToggle")
+            assert page.locator("#pairEdit").is_visible()
+            page.click("#closePanel")
+    page.click("#lang")
+    page.set_viewport_size({"width":390,"height":844})
+    page.click("#panelToggle")
+    page.click("#pairReset")
+    page.click("#closePanel")
+    page.click("#offset")
+    page.click("#play")
+    page.evaluate("window.scrollTo(0,0)")
+    page.screenshot(path="output/mobile-stereo.png")
+    page.set_viewport_size({"width":1440,"height":1050})
+    page.click('#mono')
     page.wait_for_function('preview!==null')
     page.click('#lang')
     assert page.locator('html').get_attribute('lang')=='en'
@@ -52,6 +127,7 @@ with sync_playwright() as p:
     page.wait_for_function('preview!==null')
     page.screenshot(path='output/lounge.png',full_page=True)
     page.reload()
+    page.click("#mono")
     page.wait_for_function('preview!==null')
     assert page.evaluate('light && english')
     for width in (390,768,1024,1440):
@@ -65,6 +141,7 @@ with sync_playwright() as p:
     })""")
     page.set_viewport_size({'width':360,'height':800})
     page.reload()
+    page.click("#mono")
     page.wait_for_function('preview!==null')
     assert page.locator('.mobile-note').is_visible()
     page.screenshot(path="output/touch.png")
@@ -99,6 +176,7 @@ with sync_playwright() as p:
     assert page.evaluate('english && light')
     page.add_init_script('window.Worker=undefined')
     page.reload()
+    page.click("#mono")
     page.wait_for_function('document.getElementById("error").textContent.length>0')
     assert 'Chrome' in page.locator('#error').inner_text()
     assert not errors and not external,(errors,external)

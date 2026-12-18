@@ -14,6 +14,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:print(e,flush=True) or errors.append(str(e)))
     page.goto('http://127.0.0.1:8742/')
+    page.click('#mono')
     page.wait_for_selector('#a.on', timeout=3000)
 
     page.click('#play')

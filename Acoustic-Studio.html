@@ -695,16 +695,114 @@ SOFTWARE.
       #scene .mouseHelp {display:none}
       #chart {touch-action:pan-y}
     }
+    body:not([data-listen="mono"]) :is(.monoOnly,#ir,#csv,#legend,#speaker label:nth-child(-n+2)),
+    body[data-listen="mono"] :is(.stageOnly,.lab),
+    body:not([data-listen="phones"]) .phones,
+    body:not([data-listen="dry"]) .dry,
+    body:not([data-listen="room"]) .room,
+    body[data-listen="dry"] .ears,
+    #closePanel {display:none!important}
+    #modes,.choices,.lab,.ears,.coords {display:flex;align-items:center;gap:8px}
+    #modes {padding:4px;background:#7692ac18;border:1px solid #8094ab35;border-radius:14px;width:fit-content;margin-bottom:14px}
+    #modes button {background:none;border-color:transparent;color:var(--muted);min-height:40px}
+    #modes button.on,#align:enabled {background:var(--mint);color:#071e27}
+    .light #modes button.on,.light #align:enabled {color:white}
+    .lab,.coords,.ears {justify-content:space-between}
+    .lab {margin:12px 0 18px;line-height:1.6;word-break:keep-all}
+    .hint,.stageHint {color:var(--muted);font-size:13px}
+    #finding {display:block;font-size:clamp(17px,1.6vw,23px);letter-spacing:-.5px;margin:5px 0}
+    #meters {color:var(--mint);white-space:pre;font:600 13px monospace}
+    #action {word-break:keep-all}
+    .ears button {min-height:40px}
+    #align:disabled {opacity:.58}
+    .coords {margin-top:9px;flex-wrap:wrap}
+    .ears {flex-wrap:wrap}
+    .ears label {display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
+    #head {width:auto;min-width:70px;flex:1}
+    #headVal {width:40px;text-align:right}
+    body:not([data-listen="mono"]) #scene #map {height:clamp(340px,32vw,520px)}
+    body:not([data-listen="mono"]).wide #scene #map {height:60svh}
+    body:not([data-listen="mono"]) #scene .row:first-child {display:flex}
+    body:not([data-listen="mono"]) #scene .tools {margin:0}
+    #pairEdit label:nth-child(-n+2) {color:var(--mint)}
+    #pairEdit label:nth-child(n+3) {color:#ffbc85}
+    .light #pairEdit label:nth-child(n+3) {color:#98410c}
+    @media(max-width:980px) {
+      body.panelOpen:not([data-listen="mono"]) #closePanel {display:block!important}
+      #panelToggle {min-height:33px}
+      body:not([data-listen="mono"]) #editor {display:none}
+      body.panelOpen:not([data-listen="mono"]) #editor {display:block;position:fixed;inset:auto 0 0;z-index:12;max-height:62svh;overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 36px #04091455;padding-top:0}
+      #editor>.row:first-child {position:sticky;top:0;background:inherit;z-index:2;padding:10px 0}
+      #editor input[type="range"] {min-height:34px}
+    }
+    @media(max-width:760px){
+      #modes {width:100%;gap:0;margin:0 0 8px}
+      #modes button {flex:auto;padding:4px;font-size:12px}
+      .lab {display:block;margin:8px 0 10px;line-height:1.4}
+      .hint,.stageHint {font-size:12px}
+      nav {margin:10px 0;gap:8px}
+
+      .ears .choices {width:100%}
+      .choices button {flex:1;padding:5px}
+      #scene #camera {margin:4px 0}
+      body:not([data-listen="mono"]) #scene h2 {display:none}
+      #scene .tools {width:100%;justify-content:space-between}
+      .ears label {min-height:38px}
+      header {padding:8px 0}
+    }
+    .lab {display:grid;grid-template-columns:1.35fr 1fr auto;border:1px solid #68cab63d;background:linear-gradient(115deg,#3a96862e,#6078ae14);padding:14px 18px;border-radius:16px;gap:16px;line-height:1.45}
+    .quick {border-left:1px solid #81b3c251;padding-left:18px}
+    #finding {font-size:18px;color:var(--mint);margin:0}
+    #meters {display:block;text-align:center;margin:8px auto}
+    #scene .ears {margin-top:auto}
+    .lab button {min-height:43px}
+    .lab button.on {box-shadow:inset 0 -2px var(--mint)}
+    body[data-listen="dry"] .lab {display:block}
+    body[data-listen="dry"] .lab :is(h2,.choices,.quick) {display:none}
+    @media(max-width:1100px){
+      .lab {grid-template-columns:1fr auto;gap:8px}
+      .lab>div:first-child {grid-column:1/-1}
+      .quick {border:0;padding:0}
+    }
+    @media(max-width:760px){
+      .lab {display:block;padding:10px 12px}
+      .quick {margin:6px 0}
+      .lab button {flex:1;padding:4px}
+      .lab .choices {gap:5px}
+      #finding {font-size:15px}
+      #action {display:block}
+      #scene #camera button {font-size:14px}
+      body:not([data-listen="mono"]) nav {gap:4px}
+      body:not([data-listen="mono"]) h1 {font-size:18px}
+      body:not([data-listen="mono"]) .mobile-note {display:none}
+      body:not([data-listen="mono"]) #play {min-width:68px;padding:10px 6px}
+      body:not([data-listen="mono"]) #sound {padding:10px 4px}
+    }
+    #panelToggle {background:none;border:0;padding:0;color:var(--mint);font-size:12px}
+    #panelToggle:hover {text-decoration:underline}
+    #align.on {outline:2px solid var(--mint);outline-offset:2px}
+    #scene .ears {margin:12px auto;width:min(100%,700px)}
+    body:not([data-listen="mono"]):not(.wide) #scene #map {flex:1}
+    body:not([data-listen="mono"]) #camera {z-index:1}
+    @media(min-width:981px) {
+      body:not([data-listen="mono"]):not(.wide) #scene #map {min-height:385px}
+    }
+    @media(max-width:760px){
+      body:not([data-listen="mono"]):not(.wide) #scene #map {flex:none;height:clamp(230px,31svh,340px)}
+      #panelToggle {font-size:11px}
+      #roomSize {font-size:11px}
+      #scene .ears {margin:6px 0}
+    }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　06</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　07</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
   <nav>
     <div>
       <h1>공간 음향 스튜디오 <span class="mobile-note">합성 실험</span></h1>
-      <small id="room">좌석 데이터 불러오는 중…</small>
+      <button id="panelToggle" class="stageOnly" aria-controls="editor" aria-expanded="false"><small id="roomSize" data-local></small>　방 편집 ↗</button><small class="monoOnly" id="room">좌석 데이터 불러오는 중…</small>
     </div>
     <div class="tools">
       <select id="sound" aria-label="합성 음원">
@@ -714,7 +812,22 @@ SOFTWARE.
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
-  <div class="signal"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.</span></div>
+  <div id="modes">
+    <button data-mode-btn="dry">원음</button>
+    <button data-mode-btn="room">스테레오</button>
+    <button data-mode-btn="phones" class="on">헤드폰 3D</button>
+    <button data-mode-btn="mono" id="mono" disabled>모노 분석</button>
+  </div>
+  <div class="lab">
+    <div><h2>어디에 앉으면 좌우 소리가 동시에 도착할까요?</h2>
+      <span class="hint phones">헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.</span>
+      <span class="hint room">좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.</span>
+      <span class="hint dry">공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.</span>
+    </div>
+    <div class="quick" data-local><strong id="finding" aria-live="polite"></strong><small id="action"></small></div>
+    <div class="choices"><button id="offset">왼쪽 자리 듣기</button><button id="align">같은 거리로 이동</button></div>
+  </div>
+    <div class="signal monoOnly"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</span></div>
   <div id="error"></div>
   <main>
     <section id="scene">
@@ -726,7 +839,7 @@ SOFTWARE.
           ><button id="iso" class="on">입체</button
           ><button id="plan">평면</button
           ><label><input id="rays" type="checkbox" checked />경로</label
-          ><label><input id="heat" type="checkbox" checked />분포</label>
+          ><label class="monoOnly"><input id="heat" type="checkbox" checked />분포</label>
         </div>
       </div>
       <canvas
@@ -736,12 +849,13 @@ SOFTWARE.
       ></canvas>
       <div class="row">
         <small id="legend"></small
-        ><small class="mouseHelp">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+        ><small class="mouseHelp monoOnly">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
       </div>
+      <div class="stageOnly stageHint">바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동</div>
       <div class="gesture">
         <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
-        <span class="orbit">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
-        <span class="plan">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
+        <span class="orbit monoOnly">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
+        <span class="plan monoOnly">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
         <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
       </div>
       <div id="camera">
@@ -751,16 +865,22 @@ SOFTWARE.
         ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
         ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
-      <div class="stats">
+      <div class="stageOnly" data-local><small id="meters"></small></div>
+      <div class="stageOnly ears">
+        <div class="choices"><button data-solo="L">L만</button><button data-solo="both">양쪽</button><button data-solo="R">R만</button></div>
+        <label class="phones">고개 돌리기<input type="range" id="head" min="-180" max="180" value="0"><output id="headVal"></output></label>
+      </div>
+
+      <div class="stats monoOnly">
         <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
         <div><small>첫 반사 지연 (ms)</small><strong id="delay"></strong></div>
         <div><small>직접음 거리 (m)</small><strong id="distance"></strong></div>
         <div><small>직접음 도달 (ms)</small><strong id="arrival"></strong></div>
       </div>
     </section>
-    <section id="editor">
+    <section id="editor" tabindex="-1">
       <div class="row">
-        <h2>공간 편집</h2>
+        <h2>공간 편집</h2><button id="closePanel">닫기</button>
         <output id="status">기본 모델</output
         ><button id="restore">초기화</button>
       </div>
@@ -776,16 +896,22 @@ SOFTWARE.
         </select>
       </h3>
       <div id="dims"></div>
+      <div class="stageOnly">
+        <h3 class="row"><span>스피커 한 쌍</span><button id="pairReset">배치 복원</button></h3>
+        <div id="pairEdit"></div>
+        <label>안쪽 각도<input type="range" id="toe" min="-30" max="75" value="20"><output id="toeVal"></output></label>
+        <div data-local class="coords"><small id="spacing"></small><small id="pose"></small></div>
+      </div>
       <h3>표면 재질 <small>　예시 흡음률 α</small></h3>
       <div id="surfaces"></div>
-      <h3>스피커 위치와 청취 높이</h3>
+      <h3 class="monoOnly">스피커 위치와 청취 높이</h3><h3 class="stageOnly">스피커와 귀 높이</h3>
       <div id="speaker"></div>
       <div id="snap">
         <small>방 설정 비교</small><button id="storeRoom">현재 방 기억</button
         ><button disabled id="swap">이전 방과 교체</button>
       </div>
     </section>
-    <section id="comparePanel">
+    <section class="monoOnly" id="comparePanel">
       <div class="row">
         <h2>청취 위치</h2>
         <output id="pos"></output>
@@ -804,7 +930,7 @@ SOFTWARE.
       <div id="compare"></div>
       <small>RMS 정규화 · 24 kHz 모노 · 6차 반사 합성</small>
     </section>
-    <section>
+    <section class="monoOnly">
       <div class="row">
         <h2>주파수 응답</h2>
         <small
@@ -814,7 +940,7 @@ SOFTWARE.
       <canvas id="chart"></canvas><output id="read"></output>
       <footer>직접음 기준 dB · 1/6 옥타브 평활 · 그래프에서 주파수 선택</footer>
     </section>
-    <section id="pathsPanel">
+    <section class="monoOnly" id="pathsPanel">
       <div class="row">
         <h2>초기 반사 경로</h2>
         <small>1차 · 도달 순서</small>
@@ -832,7 +958,8 @@ SOFTWARE.
       </table>
     </section>
   </main>
-  <footer>
+  <footer class="stageOnly">합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
+  <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
     점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.<br />합성 결과이며
     실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.
@@ -950,7 +1077,16 @@ function camera() {
     // Touch orbit never moves the speaker. Use the plan for placement.
     const touch = e.pointerType === "touch";
     const dx = e.offsetX - sourceXY[0], dy = e.offsetY - sourceXY[1];
-    const speaker = (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
+    if(spatial() && !iso && !panning && !e.shiftKey){
+      const hits=stage.view.map(([x,y],i)=>({i,x:e.offsetX-x,y:e.offsetY-y}))
+        .sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
+      const hit=hits[0];
+      if(hit && Math.hypot(hit.x,hit.y)<(touch?23:15)){
+        start={mode:"place",...hit,threshold:touch?6:3};
+        last=e; moved=false;return;
+      }
+    }
+    const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
     start = { mode, dx, dy, threshold: touch ? 8 : 3 };
     last = e;
@@ -981,6 +1117,8 @@ function camera() {
       az += dx * 0.009;
       tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
       mapView();
+    } else if (start.mode === "place") {
+      place(start.i,...sourceXY.floorInverse(e.offsetX-start.x,e.offsetY-start.y,0));
     } else if (start.mode === "seat") pick(e);
     else {
       const [x, y] = sourceXY.inverse(e.offsetX-start.dx, e.offsetY-start.dy, data.cfg.speaker[2]);
@@ -1118,7 +1256,7 @@ function mapView(time = -1) {
       panel(0, Z - 0.04, L, Z, "#b5ecec");
     }
   }
-  const heat = $("heat").checked;
+  const heat = !spatial() && $("heat").checked;
   $("legend").style.visibility = heat ? "visible" : "hidden";
   if (!heat) {
     const wood = cfg.alpha[4] === 0.18;
@@ -1209,9 +1347,9 @@ function mapView(time = -1) {
       );
   }
   // Furniture is an orientation aid, outside the acoustic model.
-  function furniture(point, isSource) {
+  function furniture(point, isSource, direction) {
     const [x, y, z] = point;
-    const angle = Math.atan2(p[1] - s[1], p[0] - s[0]);
+    const angle = direction ?? Math.atan2(p[1] - s[1], p[0] - s[0]);
     const C = Math.cos(angle),
       S = Math.sin(angle);
     const world = (a, d, h) => [x + C * a - S * d, y + S * a + C * d, h];
@@ -1275,7 +1413,7 @@ function mapView(time = -1) {
       box(0.19, -0.27, 0.53, 0.08, 0.54, 0.43, fabric);
     }
   }
-  if (iso) {
+  if (iso && !spatial()) {
     furniture(s, true);
     furniture(p, false);
   }
@@ -1296,6 +1434,9 @@ function mapView(time = -1) {
       left -= m;
     }
   };
+  if(spatial()){
+    drawStage({g,P,face,dot,text,ray,furniture});
+  } else {
   if ($("rays").checked)
     for (const { j, bounce } of paths) {
       if (!iso && j === 2) continue;
@@ -1339,6 +1480,7 @@ function mapView(time = -1) {
     dot(point, 12, color);
     const [x, y] = P(point);
     text(label, x, y + 4, "#061426");
+  }
   }
   if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
   for (const [pt, value] of [
@@ -1428,8 +1570,9 @@ function controls() {
     $("mat" + j).onchange = edit;
   });
   $("preset").onchange = () => preset($("preset").value);
-  $("restore").onclick = () => preset("0");
+  $("restore").onclick = () => {preset("0"); if(spatial()) resetPair()};
   const snapshot = () => ({
+    rig:structuredClone({pair:stage.pair,listener:stage.listener,yaw:stage.yaw,toe:stage.toe}),
     cfg: structuredClone(data.cfg),
     coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
   });
@@ -1441,6 +1584,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
+    Object.assign(stage,old.rig);
     sync(old.cfg);
     edit(old.coords);
   };
@@ -1630,6 +1774,276 @@ function update() {
   );
 }
 </script>
+  <script>// Positions are in room metres. Looking toward -X puts +Y on the listener's left.
+const stage = {
+  mode: "phones", solo: "both", yaw: 0, toe: 20,
+  pair: [[.18,.76],[.18,.24]], listener: [.68,.75],
+  view: [], routes: [], buffers: new Map(),
+};
+const spatial = () => stage.mode !== "mono";
+const words = (ko,en) => document.documentElement.lang === "en" ? en : ko;
+function layout() {
+  const {size:[w,h],speaker,ear} = data.cfg;
+  const point = ([x,y],z) => [x*w,y*h,z];
+  return { pair:stage.pair.map(q=>point(q,speaker[2])), p:point(stage.listener,ear) };
+}
+function place(i,x,y) {
+  const [w,h] = data.cfg.size;
+  const q = [clamp(x,.2,w-.2)/w,clamp(y,.2,h-.2)/h];
+  if(i===2) stage.listener=q;
+  else stage.pair[i]=q;
+  refreshStage();
+}
+function resetPair() {
+  Object.assign(stage,{pair:[[.18,.76],[.18,.24]],listener:[.68,.5],yaw:0,toe:20,solo:"both"});
+  refreshStage();
+}
+// Closest point on the perpendicular bisector, clipped to usable floor space.
+function balancePoint(pair,p) {
+  const [a,b]=pair, [w,h]=data.cfg.size;
+  const dx=b[0]-a[0], dy=b[1]-a[1], len=Math.hypot(dx,dy);
+  if(len<.01) return null;
+  const v=[-dy/len,dx/len], mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  let low=-Infinity, high=Infinity, t=0;
+  for(let i=0;i<2;i++){
+    t+=(p[i]-mid[i])*v[i];
+    if(Math.abs(v[i])<1e-8) continue;
+    const ends=[(.2-mid[i])/v[i],([w,h][i]-.2-mid[i])/v[i]];
+    low=Math.max(low,Math.min(...ends));
+    high=Math.min(high,Math.max(...ends));
+  }
+  return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
+}
+function stagePaths() {
+  const {pair,p}=layout(), {size,alpha}=data.cfg;
+  const list=[];
+  pair.forEach((s,i)=>{
+    const angle=(i?1:-1)*stage.toe*Math.PI/180;
+    for(let wall=-1;wall<6;wall++){
+      const j=wall>>1, image=s.slice();
+      if(wall>=0) image[j]=2*(wall%2?size[j]:0)-s[j];
+      const delta=image.map((x,k)=>x-p[k]);
+      const d=Math.hypot(...delta);
+      const u=wall<0?1:((wall%2?size[j]:0)-p[j])/delta[j];
+      const bounce=p.map((x,k)=>x+u*delta[k]);
+      const direction=delta.map((x,k)=>(k===j?x:-x)/Math.max(.001,d));
+      const aim=direction[0]*Math.cos(angle)+direction[1]*Math.sin(angle);
+      // Illustrative broad cardioid with a rear floor.
+      const amp=(.72+.28*aim)*(wall<0?1:Math.sqrt(1-alpha[wall]))/Math.max(.35,d);
+      list.push({i,wall,d,amp,delta,bounce});
+    }
+  });
+  return list;
+}
+function report() {
+  const {pair,p}=layout(), [l,r]=stagePaths().filter(q=>q.wall<0);
+  const target=balancePoint(pair,p), ms=Math.abs(l.d-r.d)*1000/343;
+  const shift=target?Math.hypot(target[0]-p[0],target[1]-p[1]):0;
+  const first=l.d<r.d?"L":"R";
+  $("roomSize").textContent=data.cfg.size.join(" × ")+" m";
+  $("finding").textContent=!target?words("스피커가 겹쳤어요","Speakers overlap"):
+    ms<.03?words("좌우 직접음이 함께 도착해요","Direct sounds arrive together"):
+    first+words("이 "," arrives ")+ms.toFixed(2)+words(" ms 먼저 도착해요"," ms earlier");
+  $("action").textContent=!target?words("평면에서 L과 R을 떨어뜨려 놓으세요.","Separate L and R in Plan."):
+    ms<.03?words("도착 시간 차이 0.03 ms 미만 · 음량과 반사는 다를 수 있어요.","Under 0.03 ms apart. Levels and reflections can still differ."):
+    words("같은 거리의 자리까지 ","Move ")+shift.toFixed(2)+words(" m · 점선 원을 확인하세요."," m to the dashed marker for equal distances.");
+  $("align").disabled=!target;
+  $("align").classList.toggle("on",ms<.03);
+  $("offset").classList.toggle("on",!!target && ms>=.03 && first==="L");
+  $("offset").disabled=!target;
+  $("meters").textContent="L  "+l.d.toFixed(2)+" m   ·   R  "+r.d.toFixed(2)+" m";
+  $("pose").textContent=words("내 자리 ","Seat ")+p[0].toFixed(2)+" × "+p[1].toFixed(2)+" m";
+  $("headVal").textContent=stage.yaw+"°";
+  $("toeVal").textContent=stage.toe+"°";
+  $("head").value=stage.yaw;
+  $("toe").value=stage.toe;
+  $("spacing").textContent=words("스피커 간격 ","Spacing ")+Math.hypot(...pair[0].map((x,k)=>x-pair[1][k])).toFixed(2)+" m";
+  for(const el of document.querySelectorAll("[data-solo],[data-mode-btn]")){
+    const on=el.dataset.solo?el.dataset.solo===stage.solo:el.dataset.modeBtn===stage.mode;
+    el.classList.toggle("on",on);
+    el.setAttribute("aria-pressed",String(on));
+  }
+  for(const [i,q] of pair.entries()) for(const k of [0,1]){
+    const el=$("coord"+i+k);
+    el.max=(data.cfg.size[k]-.2).toFixed(2);
+    el.value=q[k];
+    $(el.id+"V").textContent=q[k].toFixed(2)+" m";
+  }
+}
+function refreshStage() {
+  if(!spatial() || seat==null) return;
+  report();
+  mapView();
+  tuneStage();
+}
+function modeChange(mode) {
+  $("closePanel").click();
+  stage.mode=mode;
+  document.body.dataset.listen=mode;
+  $("rays").checked=mode==="mono";
+  $("head").disabled=mode!=="phones";
+  if(panning) $("pan").click();
+  report();
+  if(spatial()) refreshStage();
+  else show(seat);
+  if(playing) audio();
+}
+function initStage(){
+  for(const el of document.querySelectorAll("[data-mode-btn]"))
+    el.onclick=()=>modeChange(el.dataset.modeBtn);
+  for(const el of document.querySelectorAll("[data-solo]"))
+    el.onclick=()=>{stage.solo=el.dataset.solo;refreshStage()};
+  for(const key of ["head","toe"]) $(key).oninput=e=>{
+    stage[key==="head"?"yaw":"toe"]=+e.target.value;
+    refreshStage();
+  };
+  for(let i=0;i<2;i++) for(let k=0;k<2;k++){
+    const id="coord"+i+k;
+    $("pairEdit").insertAdjacentHTML("beforeend",'<label>'+("LR"[i])+" · "+"XY"[k]+'<input type="range" min="0.2" step="0.01" id="'+id+'"><output id="'+id+'V"></output></label>');
+    $(id).oninput=e=>{
+      const q=layout().pair[i];
+      q[k]=+e.target.value;
+      place(i,...q);
+    };
+  }
+  function audition(point){
+    stage.solo="both";
+    place(2,...point);
+    if(!playing) $("play").click();
+  }
+  $("align").onclick=()=>{
+    const {pair,p}=layout(), q=balancePoint(pair,p);
+    if(q) audition(q);
+  };
+  $("offset").onclick=()=>{
+    const {pair,p}=layout(), q=balancePoint(pair,p);
+    if(!q) return;
+    const [w,h]=data.cfg.size;
+    const shifted=q.map((x,k)=>x+(pair[0][k]-pair[1][k])*25/52);
+    audition(shifted.every((x,k)=>x>=.2 && x<=[w,h][k]-.2)
+      ? shifted : q.map((x,k)=>(x+pair[0][k])/2));
+  };
+  $("pairReset").onclick=resetPair;
+  $("panelToggle").onclick=()=>{
+    if(innerWidth>980){
+      $("editor").focus();
+      $("editor").scrollIntoView({block:"nearest"});
+      return;
+    }
+    const open=document.body.classList.toggle("panelOpen");
+    $("panelToggle").setAttribute("aria-expanded",String(open));
+    if(open) $("editor").scrollTop=0;
+  };
+  $("closePanel").onclick=()=>{
+    document.body.classList.remove("panelOpen");
+    $("panelToggle").setAttribute("aria-expanded","false");
+  };
+  document.addEventListener("keydown",e=>{if(e.key==="Escape") $("closePanel").click()});
+  document.body.dataset.listen=stage.mode;
+  $("rays").checked=false;
+  $("mono").disabled=false;
+}
+
+// Drive both cabinets with the same dry loop to isolate geometry. Solo is
+// applied before the acoustic paths. A single bus preserves channel ratios.
+async function dryLoop(name) {
+  if(stage.buffers.has(name)) return stage.buffers.get(name);
+  const samples=typeof rawDry!=="undefined"
+    ? new Float32Array(Uint8Array.from(atob(rawDry[name]),c=>c.charCodeAt(0)).buffer)
+    : new Float32Array(await (await fetch("output/dry-"+name+".f32")).arrayBuffer());
+  const buf=ctx.createBuffer(1,samples.length,24000);
+  let peak=0,sum=0;
+  for(const v of samples){ peak=Math.max(peak,Math.abs(v));sum+=v*v; }
+  const level=Math.min(.62/peak,.035/Math.sqrt(sum/samples.length));
+  buf.copyToChannel(samples.map(v=>v*level),0);
+  stage.buffers.set(name,buf);
+  return buf;
+}
+function connectStage(src,bus) {
+  stage.routes=[];
+  if(stage.mode==="dry" || !spatial()) {src.connect(bus);return}
+  const limiter=ctx.createDynamicsCompressor();
+  limiter.threshold.value=-8;
+  limiter.ratio.value=12;
+  limiter.knee.value=5;
+  limiter.connect(bus);
+  for(const path of stagePaths()){
+    const delay=ctx.createDelay(1), volume=ctx.createGain();
+    const pan=stage.mode==="phones"?ctx.createPanner():ctx.createStereoPanner();
+    if(stage.mode==="phones"){
+      pan.panningModel="HRTF";
+      pan.rolloffFactor=0;
+    } else pan.pan.value=path.i?1:-1;
+    src.connect(delay).connect(volume).connect(pan).connect(limiter);
+    stage.routes.push({delay,volume,pan});
+  }
+  tuneStage(true);
+}
+function tuneStage(initial=false) {
+  if(!stage.routes.length || !spatial()) return;
+  const paths=stagePaths(), yaw=stage.yaw*Math.PI/180;
+  const norm=Math.max(1,Math.sqrt(paths.reduce((n,r)=>n+r.amp*r.amp,0)));
+  const set=(param,value)=>{
+    if(initial) param.value=value;
+    else param.setTargetAtTime(value,ctx.currentTime,.012);
+  };
+  paths.forEach(({i,delta:[x,y,z],d,amp},k)=>{
+    const {delay,volume,pan}=stage.routes[k];
+    const audible=stage.solo==="both"||stage.solo==="LR"[i];
+    set(delay.delayTime,d/343);
+    set(volume.gain,audible?amp/norm:0);
+    if(pan.positionX){
+      // Web Audio faces -Z with +X to the right.
+      set(pan.positionX,x*Math.sin(yaw)-y*Math.cos(yaw));
+      set(pan.positionY,z);
+      set(pan.positionZ,x*Math.cos(yaw)+y*Math.sin(yaw));
+    }
+  });
+}
+function drawStage({g,P,face,dot,text,ray,furniture}) {
+  const {pair,p}=layout(), yaw=stage.yaw*Math.PI/180;
+  const colors=light?["#006d63","#98410c"]:["#66ffdf","#ffc178"];
+  const q=balancePoint(pair,p);
+  const label=(pos,str,color,r=12)=>{
+    dot(pos,r+2,"#0a1931");dot(pos,r,color);
+    const [x,y]=P(pos);
+    text(str,x,y+4,light?"white":"#081423");
+  };
+  if(q && Math.hypot(q[0]-p[0],q[1]-p[1])>.04){
+    face([p.slice(0,2),q],mint,false,2,[4,4]);
+    g.beginPath();g.arc(...P(q),11,0,Math.PI*2);
+    g.setLineDash([3,3]);g.strokeStyle=mint;g.lineWidth=2;g.stroke();g.setLineDash([]);
+  }
+  for(const {i,wall,bounce} of stagePaths()){
+    if(stage.solo!=="both" && stage.solo!=="LR"[i]) continue;
+    if(wall<0) ray([pair[i],p],colors[i],2.3,[]);
+    else if($("rays").checked && (iso||wall<4)) ray([pair[i],bounce,p],colors[i]+"aa",1,[5,5]);
+  }
+  stage.view=pair.map((s,i)=>{
+    if(iso) furniture(s,true,(i?1:-1)*stage.toe*Math.PI/180);
+    const marker=iso?[s[0],s[1],s[2]+.54]:s;
+    label(marker,"LR"[i],colors[i]);
+    return P(marker);
+  });
+  if(iso) furniture(p,false,yaw);
+  const [x,y]=P(p), [fx,fy]=P([p[0]-Math.cos(yaw),p[1]-Math.sin(yaw),p[2]]);
+  const a=Math.atan2(fy-y,fx-x);
+  g.save();g.translate(x,y);g.rotate(a);
+  g.beginPath();g.moveTo(0,0);g.arc(0,0,44,-.53,.53);g.closePath();
+  g.fillStyle="#69e7ff38";g.fill();
+  g.beginPath();g.arc(0,0,12,0,Math.PI*2);g.fillStyle="#122339";g.fill();
+  g.strokeStyle="#edf8ff";g.lineWidth=2;g.stroke();
+  g.beginPath();g.moveTo(19,0);g.lineTo(9,5);g.lineTo(9,-5);g.closePath();
+  g.fillStyle="#fff";g.fill();
+  colors.forEach((color,i)=>{
+    g.fillStyle=color;g.beginPath();g.arc(0,i?12:-12,4,0,Math.PI*2);g.fill();
+  });
+  g.restore();
+  stage.view.push([x,y]);
+  g.fillStyle="#0a1931de";g.fillRect(x-24,y+17,48,17);
+  text(words("내 자리","YOU"),x,y+29,"#ffffff");
+}
+</script>
   <script>const $ = (id) => document.getElementById(id);
 let data,
   seat,
@@ -1641,10 +2055,12 @@ let data,
   ticket = 0;
 async function audio() {
   const id = ++ticket;
+  try {
   $("play").textContent = playing ? "Ⅱ　정지" : "▶　재생";
   if (!playing) {
     node?.stop();
     node = null;
+    stage.routes=[];
     return;
   }
   if (!ctx) {
@@ -1652,8 +2068,8 @@ async function audio() {
     epoch = ctx.currentTime;
   }
   await ctx.resume();
-  if (edited && !preview) return;
-  const buf = await ctx.decodeAudioData(
+  if (!spatial() && edited && !preview) return;
+  const buf = spatial() ? await dryLoop($("sound").value) : await ctx.decodeAudioData(
     await (
       await fetch(
         edited
@@ -1665,7 +2081,8 @@ async function audio() {
   if (id !== ticket) return;
   const t = ctx.currentTime;
   if (node) {
-    gain.gain.cancelAndHoldAtTime(t);
+    if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(t);
+    else gain.gain.cancelScheduledValues(t);
     gain.gain.linearRampToValueAtTime(0, t + 0.025);
     node.stop(t + 0.026);
   }
@@ -1675,14 +2092,25 @@ async function audio() {
   gain = ctx.createGain();
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(1, t + 0.025);
-  node.connect(gain).connect(ctx.destination);
+  connectStage(node,gain);
+  gain.connect(ctx.destination);
   node.start(t, (t - epoch) % 4);
+  $("error").textContent="";
+  } catch (err) {
+    if(id!==ticket) return;
+    playing=false;
+    stage.routes=[];
+    try {node?.stop()} catch {}
+    node=null;
+    $("play").textContent="▶　재생";
+    $("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
+  }
 }
 $("play").onclick = () => {
   playing = !playing;
   audio();
 };
-$("sound").onchange = () => (edited ? update() : audio());
+$("sound").onchange = () => (!spatial() && edited ? update() : audio());
 let pins,
   iso = true,
   targets = [],
@@ -1749,6 +2177,7 @@ function geometry(i) {
   return { p, s, dist, paths: paths.sort((a, b) => a.delay - b.delay) };
 }
 function chart() {
+  if(spatial()) return;
   const { w, h, g, path, text } = frame("chart"),
     { spectra, freqs } = data;
   if ([...pins, seat].some((i) => !spectra[i])) {
@@ -1863,6 +2292,10 @@ function show(i) {
     " dB";
   mapView();
   chart();
+  if (spatial()) {
+    clearTimeout(timer); revision++; report(); tuneStage();
+    $("status").textContent=""; return;
+  }
   if (edited) update();
   else if (changed && playing) audio();
 }
@@ -1871,6 +2304,7 @@ function pick(e) {
     r = m.getBoundingClientRect();
   const [fx, fy] = sourceXY.floorInverse(e.clientX-r.left, e.clientY-r.top, 0);
   if (fx < 0 || fy < 0 || fx > data.cfg.size[0] || fy > data.cfg.size[1]) return;
+  if(spatial()) return place(2,fx,fy);
   let best = Infinity,
     i;
   targets.forEach(([x, y], k) => {
@@ -1900,6 +2334,7 @@ function init(d) {
   c.alpha = [c.walls, c.walls, c.walls, c.walls, c.floor, c.ceiling];
   pins = d.ab.slice();
   summary(d);
+  initStage();
   controls();
   ["a", "b"].forEach((k, j) => {
     $(k).onclick = () => show(pins[j]);
@@ -1945,6 +2380,11 @@ function init(d) {
     }[e.key];
     if (!delta) return;
     e.preventDefault();
+    if(spatial()){
+      const {p}=layout();
+      place(2,p[0]+delta[0]*.1,p[1]+delta[1]*.1);
+      return;
+    }
     const i = data.rows.findIndex((r) =>
       delta.every((v, j) => Math.round((r[j] - data.rows[seat][j]) * 5) === v),
     );
@@ -2018,9 +2458,33 @@ function init(d) {
 
 // Translate static labels and newly rendered values without resetting playback.
 const labels = {
+  "원음": "Dry",
+  "스테레오": "Stereo",
+  "헤드폰 3D": "Headphones",
+  "모노 분석": "Mono lab",
+  "어디에 앉으면 좌우 소리가 동시에 도착할까요?": "Where do both speakers reach you at the same time?",
+  "헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.": "Use headphones and compare both seats.",
+  "좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.": "Each channel carries one speaker and its first reflections.",
+  "공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.": "Dry source only. Room and seat changes do not affect this sound.",
+  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.": "Press play and tap the floor. This mode analyses reflections from one speaker.",
+  "바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동": "Tap the floor to listen · Drag L, R or your seat in Plan",
+  "왼쪽 자리 듣기": "Hear left seat",
+  "방 편집": "Edit room",
+  "같은 거리로 이동": "Equal distances",
+  "L만": "L only",
+  "R만": "R only",
+  "양쪽": "Both",
+  "고개 돌리기": "Turn head",
+  "방 크기 · 재질 · 스피커 조절": "Room, materials and speakers",
+  "닫기": "Close",
+  "스피커 한 쌍": "Speaker pair",
+  "배치 복원": "Reset layout",
+  "안쪽 각도": "Toe-in",
+  "스피커와 귀 높이": "Speaker and ear height",
+  "합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.": "Simulation · Both speakers use the same signal. 3D headphones use the browser HRTF and first reflections. Arrival differences are modelled at the head centre.",
+
   집중: "Focus", 회전: "Spin", 복원: "Reset",
   "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
-  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.": "Press play and tap the floor to change seats. No stereo pair or separate left and right ears.",
   "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
   "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
   "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
@@ -2136,6 +2600,7 @@ const originals = new WeakMap(),
 let english = preferences.getItem("language") === "en";
 function translate(root) {
   if (root.nodeType === 3) {
+    if (root.parentElement?.closest("[data-local]")) return;
     if (!originals.has(root)) originals.set(root, root.data);
     let str = originals.get(root);
     if (english && /[가-힣]/.test(str)) {
@@ -2160,6 +2625,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
+  if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");
 }
 $("lang").onclick = () => {

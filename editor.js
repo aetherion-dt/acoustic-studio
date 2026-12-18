@@ -89,7 +89,16 @@ function camera() {
     // Touch orbit never moves the speaker. Use the plan for placement.
     const touch = e.pointerType === "touch";
     const dx = e.offsetX - sourceXY[0], dy = e.offsetY - sourceXY[1];
-    const speaker = (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
+    if(spatial() && !iso && !panning && !e.shiftKey){
+      const hits=stage.view.map(([x,y],i)=>({i,x:e.offsetX-x,y:e.offsetY-y}))
+        .sort((a,b)=>Math.hypot(a.x,a.y)-Math.hypot(b.x,b.y));
+      const hit=hits[0];
+      if(hit && Math.hypot(hit.x,hit.y)<(touch?23:15)){
+        start={mode:"place",...hit,threshold:touch?6:3};
+        last=e; moved=false;return;
+      }
+    }
+    const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
     start = { mode, dx, dy, threshold: touch ? 8 : 3 };
     last = e;
@@ -120,6 +129,8 @@ function camera() {
       az += dx * 0.009;
       tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
       mapView();
+    } else if (start.mode === "place") {
+      place(start.i,...sourceXY.floorInverse(e.offsetX-start.x,e.offsetY-start.y,0));
     } else if (start.mode === "seat") pick(e);
     else {
       const [x, y] = sourceXY.inverse(e.offsetX-start.dx, e.offsetY-start.dy, data.cfg.speaker[2]);
@@ -257,7 +268,7 @@ function mapView(time = -1) {
       panel(0, Z - 0.04, L, Z, "#b5ecec");
     }
   }
-  const heat = $("heat").checked;
+  const heat = !spatial() && $("heat").checked;
   $("legend").style.visibility = heat ? "visible" : "hidden";
   if (!heat) {
     const wood = cfg.alpha[4] === 0.18;
@@ -348,9 +359,9 @@ function mapView(time = -1) {
       );
   }
   // Furniture is an orientation aid, outside the acoustic model.
-  function furniture(point, isSource) {
+  function furniture(point, isSource, direction) {
     const [x, y, z] = point;
-    const angle = Math.atan2(p[1] - s[1], p[0] - s[0]);
+    const angle = direction ?? Math.atan2(p[1] - s[1], p[0] - s[0]);
     const C = Math.cos(angle),
       S = Math.sin(angle);
     const world = (a, d, h) => [x + C * a - S * d, y + S * a + C * d, h];
@@ -414,7 +425,7 @@ function mapView(time = -1) {
       box(0.19, -0.27, 0.53, 0.08, 0.54, 0.43, fabric);
     }
   }
-  if (iso) {
+  if (iso && !spatial()) {
     furniture(s, true);
     furniture(p, false);
   }
@@ -435,6 +446,9 @@ function mapView(time = -1) {
       left -= m;
     }
   };
+  if(spatial()){
+    drawStage({g,P,face,dot,text,ray,furniture});
+  } else {
   if ($("rays").checked)
     for (const { j, bounce } of paths) {
       if (!iso && j === 2) continue;
@@ -478,6 +492,7 @@ function mapView(time = -1) {
     dot(point, 12, color);
     const [x, y] = P(point);
     text(label, x, y + 4, "#061426");
+  }
   }
   if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
   for (const [pt, value] of [
@@ -567,8 +582,9 @@ function controls() {
     $("mat" + j).onchange = edit;
   });
   $("preset").onchange = () => preset($("preset").value);
-  $("restore").onclick = () => preset("0");
+  $("restore").onclick = () => {preset("0"); if(spatial()) resetPair()};
   const snapshot = () => ({
+    rig:structuredClone({pair:stage.pair,listener:stage.listener,yaw:stage.yaw,toe:stage.toe}),
     cfg: structuredClone(data.cfg),
     coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
   });
@@ -580,6 +596,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
+    Object.assign(stage,old.rig);
     sync(old.cfg);
     edit(old.coords);
   };

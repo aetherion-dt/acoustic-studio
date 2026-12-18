@@ -2,8 +2,8 @@
 
 # Aetherion · Acoustic Studio
 
-**Move the chair. Hear the room.**<br>
-같은 기타 소리를 다른 자리에서 들어 보세요.
+**Where do the left and right speakers reach you together?**<br>
+좌우 소리가 동시에 도착하는 자리를 찾아보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
 
@@ -11,15 +11,17 @@
 
 <a href="https://acoustic.atrn.ai/"><img src="docs/tour.gif" width="800" alt="The room rotates from a furnished listening space to a reflection map. The editor switches from an absorptive studio to a larger gallery."></a>
 
-**3D room editor　·　Level-matched listening　·　Impulse response export**
+**Stereo placement　·　Headphone HRTF　·　Mono reflection analysis**
 
 </div>
 
-Play a synthetic guitar or handclap. Drag the speaker, move the listener or change a wall finish while the loop continues. The map shows where first reflections are strongest relative to direct sound. Listen to the combined effect of reflections through order six.
+Put on headphones. Press **Hear left seat**, then **Equal distances**. In the default room, the left speaker arrives **1.83 ms earlier**. A **1 m** move makes the direct paths equal. Turn your head, try each speaker on its own, or change the room dimensions to find the equivalent position in your layout.
+
+헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
 
 > **Simulation only.** Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
 
-## One room, two seats
+## Mono lab · One room, two seats
 
 In the default **6 × 4 × 2.8 m** room, moving between these two seats changes the first-reflection energy ratio by **9.11 dB**. The difference is in the balance of reflected and direct energy. Playback levels are matched by RMS.
 
@@ -36,15 +38,20 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 
 ## [Try it in your browser · 웹에서 체험하기](https://acoustic.atrn.ai/)
 
-Press play, then change the wall material while the guitar loops. Listen for how long the sound lingers between notes. Use the language switch for English. No sign-in or download is required.
+| Mode · 모드 | What changes · 듣는 방법 |
+|---|---|
+| Dry · 원음 | Unprocessed synthetic loop. 공간 효과 없이 원음을 듣습니다. |
+| Stereo · 스테레오 | L and R feed separate channels, each with direct sound and six first reflections. 스피커마다 직접음과 여섯 면의 1차 반사를 계산합니다. |
+| Headphones · 헤드폰 3D | The browser’s [HRTF](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel) renders each path to both ears. 고개 방향을 바꾸면 양쪽 귀에 들리는 소리가 바뀝니다. |
+| Mono lab · 모노 분석 | Single speaker S, seats A/B, sixth-order audio, IR WAV and CSV. 한 대의 스피커로 두 좌석을 비교하고 분석 자료를 저장합니다. |
 
-재생을 누르고 기타가 반복되는 동안 벽 재질을 바꿔 보세요. 음과 음 사이에 잔향이 얼마나 오래 남는지 비교할 수 있습니다. 로그인이나 다운로드 없이 바로 시작할 수 있습니다.
+**Touch controls** · Rotate with one finger and pinch or pan with two. Tap the floor to choose your seat. In Plan, drag L, R or the head. Open Edit room to adjust dimensions, surfaces and speaker toe-in.
 
-**What you hear** · One speaker (S) and one listening point produce a mono signal. A and B are seats you switch between. The model does not simulate a stereo speaker pair or binaural hearing.
+**모바일 조작** · 한 손가락으로 회전하고 두 손가락으로 확대하거나 이동합니다. 바닥을 누르면 청취 위치가 바뀝니다. 평면에서 L, R 또는 머리를 끌어 보세요. 방 편집에서 크기와 재질, 스피커 각도를 조절합니다.
 
-**모바일 조작** · 입체 보기에서 한 손가락으로 회전하고 두 손가락으로 확대하거나 이동합니다. 바닥을 누르면 청취 위치가 바뀝니다. 평면 보기에서 S를 끌면 스피커가 이동합니다. 모노 음원 한 개를 사용하며 A/B는 비교할 두 좌석입니다. 스테레오 스피커나 양쪽 귀의 응답은 계산하지 않습니다.
+**Model limits** · [Stereo engine](spatial.js) sends the same mono loop to both speakers to isolate placement. Each path uses a 343 m/s delay, inverse-distance gain capped inside 0.35 m, illustrative directional gain (0.72 + 0.28 cos θ), and broadband reflection loss. The stereo bus uses shared gain and compression. HRTFs depend on the browser and are not personalised. The equal-distance marker projects the listener onto the perpendicular bisector in the room. It equalises direct arrival times at head centre, without optimising level, bass or listener preference.
 
-**Touch controls** · Drag to orbit in 3D. Pinch to zoom or slide two fingers to pan. Tap the floor to listen from a new seat. Switch to Plan and drag S to move the speaker.
+**해석 범위** · 두 스피커에 같은 합성 음원을 보냅니다. 헤드폰 모드는 브라우저의 일반 HRTF를 사용하며 개인별 귀 모양을 반영하지 않습니다. 추천 위치는 머리 중심까지 직접음 거리가 같은 지점입니다. 좌우 음량, 저역, 청취 취향까지 최적화하지 않습니다.
 
 <a id="offline"></a>
 
@@ -54,7 +61,7 @@ Press play, then change the wall material while the guitar loops. Listen for how
 
 위 파일을 GitHub에서 **Download raw file**로 저장한 뒤 데스크톱 Chrome에서 여세요. 파일 미리보기에서는 음향 계산이 차단될 수 있습니다. 인터넷 연결과 Python 설치 없이 방을 편집하고 소리를 재생할 수 있습니다. 언어 버튼으로 한국어와 영어를 전환합니다.
 
-The Python implementation below is the numerical reference. The browser uses its own fractional-delay implementation, so small differences are expected. To rebuild the single file, run `.venv/bin/python portable.py` after simulation and copy `output/Acoustic-Studio.html` to the repository root.
+The Python implementation below is the numerical reference for Mono lab. The browser uses its own fractional-delay implementation, so small differences are expected. To rebuild the single file, run `.venv/bin/python portable.py` after simulation and copy `output/Acoustic-Studio.html` to the repository root.
 
 ## Quick start
 
@@ -71,6 +78,8 @@ uv pip install -r requirements.txt
 
 Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Switch between Korean and English with the language button. All simulations run locally.
 
+For the original experiment, open **Mono lab**.
+
 1. **Listen** — Select 기타 현 (guitar) or 박수 (clap), press 재생 (play) and switch between A and B.
 2. **Explore** — Drag to orbit, scroll to zoom and drag **S** to move the speaker. Click the floor to choose a seat. Toggle 분포 to inspect the floor. Use ↻ for automatic rotation or ⛶ for a larger view.
 3. **Compare rooms** — Press 현재 방 기억, change one wall from plaster to an absorber, then use 이전 방과 교체 to swap rooms. Keep the seat fixed and compare the numeric dB values because each map has its own color scale.
@@ -78,6 +87,8 @@ Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Switch between Kore
 ## 한국어
 
 위 명령어를 순서대로 실행하고 [로컬 스튜디오](http://127.0.0.1:8742/)를 여세요. 처음 실행할 때 기본 방의 383개 좌석에 대한 합성음과 임펄스 응답을 생성합니다.
+
+기존 실험은 **모노 분석**에서 진행합니다.
 
 1. **좌석 비교** — 기타를 재생하고 A와 B를 번갈아 누르세요. 기본 방에서 A는 첫 반사음이 직접음보다 1.13ms 늦게, B는 4.47ms 늦게 도착합니다.
 2. **공간 편집** — 드래그로 방을 돌리고 휠로 확대하세요. S를 끌면 스피커가 이동하고 바닥을 누르면 청취 위치가 바뀝니다. 분포를 끄면 바닥 마감이 보입니다. ↻로 자동 회전하고 ⛶로 화면을 넓힐 수 있습니다.
@@ -91,7 +102,7 @@ Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Switch between Kore
 |:--|:--|
 | [실험 안내서 · Guide](docs/guide.md) | Controls, model assumptions, validation results, exports and dependency licenses |
 | [Simulation](simulate.py) · [Live preview](live.py) | Seeded synthesis, image sources, impulse responses and level matching |
-| [Browser checks](verify.py) · [Offline checks](verify_portable.py) | Camera controls, room edits, audio updates and download validation |
+| [Browser checks](verify.py) · [Offline checks](verify_portable.py) | Stereo routing, headphone channel energy, seat alignment, camera controls and downloads |
 | [Demo capture](tour.py) · [Short film](render.py) | Recreate the editor tour and vertical listening comparison locally |
 
 ## Six rooms / 여섯 가지 공간
@@ -102,9 +113,9 @@ Try the listening room, treated studio, open gallery, wood lounge, meeting room 
 
 ## Verification / 검증
 
-[GitHub Actions](.github/workflows/verify.yml) runs the simulation and Chrome checks on pushes and pull requests to main. The same checks can be started manually in the Actions tab. The workflow has read-only repository access and no deployment step.
+[GitHub Actions](.github/workflows/verify.yml) runs the simulation and Chrome checks on pushes and pull requests to main. The same checks can be started manually in the Actions tab. Only verified pushes to main deploy the standalone HTML to GitHub Pages.
 
-메인 브랜치에 변경을 푸시하거나 풀 리퀘스트를 열면 시뮬레이션과 브라우저 검증이 실행됩니다. 웹 배포나 릴리스 게시 단계는 없습니다.
+메인 브랜치에 변경을 푸시하거나 풀 리퀘스트를 열면 시뮬레이션과 브라우저 검증이 실행됩니다. 메인 브랜치에 푸시한 버전은 검증을 통과하면 GitHub Pages에 자동 배포됩니다.
 
 With Python dependencies and Chrome installed, run `.venv/bin/python check.py` from the project root. It regenerates the default data, rebuilds the portable file, checks that it matches the committed copy and runs both browser suites. Use a clean checkout with the original room configuration.
 

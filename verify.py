@@ -8,6 +8,7 @@ with sync_playwright() as p:
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.goto('http://127.0.0.1:8742/')
+    page.click('#mono')
     page.wait_for_selector('#a.on',timeout=4000)
     page.screenshot(path='output/studio.png',full_page=True)
     assert page.evaluate("""data.rows.every((r,i)=>{

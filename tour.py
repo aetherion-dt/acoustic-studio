@@ -6,6 +6,7 @@ with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", args=["--disable-gpu"])
     page = browser.new_page(viewport={'width':1280, 'height':750})
     page.goto('http://127.0.0.1:8742/')
+    page.click('#mono')
     page.wait_for_selector('#a.on')
     page.click('#theme')
     page.click('#heat')
