@@ -40,6 +40,12 @@ Press play, then change the wall material while the guitar loops. Listen for how
 
 재생을 누르고 기타가 반복되는 동안 벽 재질을 바꿔 보세요. 음과 음 사이에 잔향이 얼마나 오래 남는지 비교할 수 있습니다. 로그인이나 다운로드 없이 바로 시작할 수 있습니다.
 
+**What you hear** · One speaker (S) and one listening point produce a mono signal. A and B are seats you switch between. The model does not simulate a stereo speaker pair or binaural hearing.
+
+**모바일 조작** · 입체 보기에서 한 손가락으로 회전하고 두 손가락으로 확대하거나 이동합니다. 바닥을 누르면 청취 위치가 바뀝니다. 평면 보기에서 S를 끌면 스피커가 이동합니다. 모노 음원 한 개를 사용하며 A/B는 비교할 두 좌석입니다. 스테레오 스피커나 양쪽 귀의 응답은 계산하지 않습니다.
+
+**Touch controls** · Drag to orbit in 3D. Pinch to zoom or slide two fingers to pan. Tap the floor to listen from a new seat. Switch to Plan and drag S to move the speaker.
+
 <a id="offline"></a>
 
 ## Offline / 오프라인 실행

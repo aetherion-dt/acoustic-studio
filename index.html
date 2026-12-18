@@ -650,6 +650,28 @@
     @media (max-width:620px){
       .mobile-note {display:inline;color:var(--mint);font-size:11px;letter-spacing:0;white-space:nowrap}
     }
+    .signal, .gesture {word-break:keep-all}
+    .signal {display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--muted)}
+    .signal b {color:var(--mint)}
+    #camera .keyName {display:none}
+    .gesture, .gesture span {display:none}
+    #map[data-mode="pan"] {cursor:move}
+    @media (max-width: 760px), (pointer:coarse) {
+      #camera .keyName {display:block;font-size:10px;margin-top:3px}
+      #scene #camera {position:static;display:flex;align-items:center;justify-content:space-between;gap:3px;margin:8px 0}
+      #scene #camera button {min-width:40px;min-height:44px;padding:4px}
+      #scene .tools {flex-wrap:wrap}
+      #scene .tools button, #scene .tools label {min-height:38px;display:inline-flex;align-items:center}
+      #scene #map {height:clamp(265px,38svh,430px);min-height:0}
+      .wide #scene #map {height:58svh}
+      .gesture {display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+      .gesture span:first-child {color:var(--mint)}
+      #map:not([data-mode="pan"]):not([data-view="plan"]) ~ .gesture .orbit,
+      #map:not([data-mode="pan"])[data-view="plan"] ~ .gesture .plan,
+      #map[data-mode="pan"] ~ .gesture .moving {display:block}
+      #scene .mouseHelp {display:none}
+      #chart {touch-action:pan-y}
+    }
   </style>
   <header>
     <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　06</small
@@ -669,6 +691,7 @@
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
+  <div class="signal"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.</span></div>
   <div id="error"></div>
   <main>
     <section id="scene">
@@ -690,14 +713,20 @@
       ></canvas>
       <div class="row">
         <small id="legend"></small
-        ><small>드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+        ><small class="mouseHelp">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+      </div>
+      <div class="gesture">
+        <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
+        <span class="orbit">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
+        <span class="plan">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
+        <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
       </div>
       <div id="camera">
-        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶</button
-        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻</button
-        ><button id="plus" aria-label="확대">＋</button><small id="zoom"></small
-        ><button id="minus" aria-label="축소">−</button
-        ><button id="home" aria-label="시점 복원">⌂</button>
+        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶<span class="keyName">집중</span></button
+        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻<span class="keyName">회전</span></button
+        ><button id="plus" aria-label="확대">＋<span class="keyName">확대</span></button><small id="zoom"></small
+        ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
+        ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
       <div class="stats">
         <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
@@ -742,6 +771,7 @@
         <h2>좌석 비교</h2>
         <button id="reset">최대 · 최소 복원</button>
       </div>
+      <small>좌석 A/B는 왼쪽·오른쪽 귀가 아닌 두 청취 위치입니다.</small>
       <div class="pair">
         <button id="a"></button><button id="saveA">A에 저장</button>
       </div>

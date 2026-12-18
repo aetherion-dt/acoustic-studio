@@ -673,6 +673,28 @@ SOFTWARE.
     @media (max-width:620px){
       .mobile-note {display:inline;color:var(--mint);font-size:11px;letter-spacing:0;white-space:nowrap}
     }
+    .signal, .gesture {word-break:keep-all}
+    .signal {display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--muted)}
+    .signal b {color:var(--mint)}
+    #camera .keyName {display:none}
+    .gesture, .gesture span {display:none}
+    #map[data-mode="pan"] {cursor:move}
+    @media (max-width: 760px), (pointer:coarse) {
+      #camera .keyName {display:block;font-size:10px;margin-top:3px}
+      #scene #camera {position:static;display:flex;align-items:center;justify-content:space-between;gap:3px;margin:8px 0}
+      #scene #camera button {min-width:40px;min-height:44px;padding:4px}
+      #scene .tools {flex-wrap:wrap}
+      #scene .tools button, #scene .tools label {min-height:38px;display:inline-flex;align-items:center}
+      #scene #map {height:clamp(265px,38svh,430px);min-height:0}
+      .wide #scene #map {height:58svh}
+      .gesture {display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+      .gesture span:first-child {color:var(--mint)}
+      #map:not([data-mode="pan"]):not([data-view="plan"]) ~ .gesture .orbit,
+      #map:not([data-mode="pan"])[data-view="plan"] ~ .gesture .plan,
+      #map[data-mode="pan"] ~ .gesture .moving {display:block}
+      #scene .mouseHelp {display:none}
+      #chart {touch-action:pan-y}
+    }
   </style>
   <header>
     <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　06</small
@@ -692,6 +714,7 @@ SOFTWARE.
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
+  <div class="signal"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.</span></div>
   <div id="error"></div>
   <main>
     <section id="scene">
@@ -713,14 +736,20 @@ SOFTWARE.
       ></canvas>
       <div class="row">
         <small id="legend"></small
-        ><small>드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+        ><small class="mouseHelp">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+      </div>
+      <div class="gesture">
+        <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
+        <span class="orbit">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
+        <span class="plan">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
+        <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
       </div>
       <div id="camera">
-        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶</button
-        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻</button
-        ><button id="plus" aria-label="확대">＋</button><small id="zoom"></small
-        ><button id="minus" aria-label="축소">−</button
-        ><button id="home" aria-label="시점 복원">⌂</button>
+        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶<span class="keyName">집중</span></button
+        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻<span class="keyName">회전</span></button
+        ><button id="plus" aria-label="확대">＋<span class="keyName">확대</span></button><small id="zoom"></small
+        ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
+        ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
       <div class="stats">
         <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
@@ -765,6 +794,7 @@ SOFTWARE.
         <h2>좌석 비교</h2>
         <button id="reset">최대 · 최소 복원</button>
       </div>
+      <small>좌석 A/B는 왼쪽·오른쪽 귀가 아닌 두 청취 위치입니다.</small>
       <div class="pair">
         <button id="a"></button><button id="saveA">A에 저장</button>
       </div>
@@ -869,19 +899,26 @@ const materials = [
 function camera() {
   const el = $("map"),
     touches = new Map();
-  let start, last, pinch;
+  let start, last, pinch, moved;
+  function panMode(on) {
+    panning = on;
+    $("pan").classList.toggle("on", on);
+    $("pan").setAttribute("aria-pressed", String(on));
+    el.dataset.mode = on ? "pan" : "default";
+  }
   function scale(v) {
     zoom = clamp(v, 0.55, 3);
     mapView();
   }
   $("pan").onclick = () => {
-    panning = !panning;
-    $("pan").classList.toggle("on", panning);
+    panMode(!panning);
   };
   $("heat").onchange = () => mapView();
   $("plus").onclick = () => scale(zoom * 1.2);
   $("minus").onclick = () => scale(zoom / 1.2);
   $("home").onclick = () => {
+    panMode(false);
+    $("spin").classList.remove("on");
     az = 0.58;
     tilt = 0.58;
     panX = panY = 0;
@@ -891,42 +928,50 @@ function camera() {
     e.preventDefault();
     scale(zoom * Math.exp(-e.deltaY * 0.001));
   };
+  function pair() {
+    const [a, b] = touches.values();
+    const r = el.getBoundingClientRect();
+    return {
+      span: Math.max(1, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)),
+      x: (a.clientX+b.clientX-r.left-r.right)/2,
+      y: (a.clientY+b.clientY-r.top-r.bottom)/2,
+    };
+  }
   el.onpointerdown = (e) => {
+    if (!sourceXY || touches.size >= 2) return;
     $("spin").classList.remove("on");
     el.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, e);
-    if (touches.size === 1) {
-      start = last = e;
-      const drag =
-        Math.hypot(e.offsetX - sourceXY[0], e.offsetY - sourceXY[1]) < 19;
-      start.mode =
-        panning || e.shiftKey
-          ? "pan"
-          : drag
-            ? "speaker"
-            : iso
-              ? "orbit"
-              : "seat";
-    } else {
-      start.mode = "zoom";
-      pinch = span();
+    if (touches.size === 2) {
+      start = null;
+      pinch = pair();
+      return;
     }
+    // Touch orbit never moves the speaker. Use the plan for placement.
+    const touch = e.pointerType === "touch";
+    const dx = e.offsetX - sourceXY[0], dy = e.offsetY - sourceXY[1];
+    const speaker = (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
+    const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
+    start = { mode, dx, dy, threshold: touch ? 8 : 3 };
+    last = e;
+    moved = false;
   };
-  function span() {
-    const [a, b] = touches.values();
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  }
   el.onpointermove = (e) => {
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, e);
-    if (touches.size > 1) {
-      const d = span();
-      scale((zoom * d) / Math.max(1, pinch));
-      pinch = d;
+    if (touches.size === 2) {
+      const next = pair();
+      const z = clamp(zoom * next.span / pinch.span, 0.55, 3);
+      panX = next.x + (panX - pinch.x) * z / zoom;
+      panY = next.y + (panY - pinch.y) * z / zoom;
+      pinch = next;
+      scale(z);
       return;
     }
-    const dx = e.clientX - last.clientX,
-      dy = e.clientY - last.clientY;
+    if (!start) return;
+    const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
+    if (!moved && Math.hypot(dx, dy) < start.threshold) return;
+    moved = true;
     last = e;
     if (start.mode === "pan") {
       panX += dx;
@@ -937,27 +982,22 @@ function camera() {
       tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
       mapView();
     } else if (start.mode === "seat") pick(e);
-    else if (start.mode === "speaker") {
-      const [x, y] = sourceXY.inverse(
-        e.offsetX,
-        e.offsetY,
-        data.cfg.speaker[2],
-      );
+    else {
+      const [x, y] = sourceXY.inverse(e.offsetX-start.dx, e.offsetY-start.dy, data.cfg.speaker[2]);
       $("sx").value = x;
       $("sy").value = y;
       edit();
     }
   };
-  el.onpointerup = (e) => {
-    touches.delete(e.pointerId);
-    if (
-      start &&
-      ["seat", "orbit"].includes(start.mode) &&
-      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 4
-    )
+  function finish(e) {
+    if (!touches.delete(e.pointerId)) return;
+    if (e.type === "pointerup" && start && !moved &&
+        ["seat","orbit"].includes(start.mode) &&
+        Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY) < start.threshold)
       pick(e);
-  };
-  el.onpointercancel = (e) => touches.delete(e.pointerId);
+    start = null;
+  }
+  el.onpointerup = el.onpointercancel = el.onlostpointercapture = finish;
 }
 function mapView(time = -1) {
   const { w, h, g, path, text } = frame("map"),
@@ -978,7 +1018,7 @@ function mapView(time = -1) {
       k * ((x - X / 2) * b * v + (y - Y / 2) * c * v - (z - Z / 2) * u),
   ];
   sourceXY = P(s);
-  sourceXY.inverse = (x, y, z) => {
+  sourceXY.floorInverse = sourceXY.inverse = (x, y, z) => {
     const a = (x - panX - w / 2) / k,
       d = ((y - panY - h / 2) / k + (z - Z / 2) * u) / v;
     return [X / 2 + c * a + b * d, Y / 2 - b * a + c * d];
@@ -1829,6 +1869,8 @@ function show(i) {
 function pick(e) {
   const m = $("map"),
     r = m.getBoundingClientRect();
+  const [fx, fy] = sourceXY.floorInverse(e.clientX-r.left, e.clientY-r.top, 0);
+  if (fx < 0 || fy < 0 || fx > data.cfg.size[0] || fy > data.cfg.size[1]) return;
   let best = Infinity,
     i;
   targets.forEach(([x, y], k) => {
@@ -1872,7 +1914,9 @@ function init(d) {
   };
   for (const k of ["iso", "plan"])
     $(k).onclick = () => {
+      if (panning) $("pan").click();
       iso = k === "iso";
+      $("map").dataset.view = k;
       $("iso").classList.toggle("on", iso);
       $("plan").classList.toggle("on", !iso);
       mapView();
@@ -1974,6 +2018,15 @@ function init(d) {
 
 // Translate static labels and newly rendered values without resetting playback.
 const labels = {
+  집중: "Focus", 회전: "Spin", 복원: "Reset",
+  "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
+  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.": "Press play and tap the floor to change seats. No stereo pair or separate left and right ears.",
+  "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
+  "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
+  "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
+  "화면 이동 중 · 이동 버튼을 다시 눌러 종료": "Panning \u00b7 Tap Pan again to exit",
+  "좌석 A/B는 왼쪽·오른쪽 귀가 아닌 두 청취 위치입니다.": "A and B are listening positions, not left and right ears.",
+
   [offlineHelp]: "Open the saved HTML in desktop Chrome with Web Workers enabled.",
   "합성 실험": "Simulation",
   라이트: "Light",

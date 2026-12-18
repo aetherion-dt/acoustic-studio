@@ -38,19 +38,26 @@ const materials = [
 function camera() {
   const el = $("map"),
     touches = new Map();
-  let start, last, pinch;
+  let start, last, pinch, moved;
+  function panMode(on) {
+    panning = on;
+    $("pan").classList.toggle("on", on);
+    $("pan").setAttribute("aria-pressed", String(on));
+    el.dataset.mode = on ? "pan" : "default";
+  }
   function scale(v) {
     zoom = clamp(v, 0.55, 3);
     mapView();
   }
   $("pan").onclick = () => {
-    panning = !panning;
-    $("pan").classList.toggle("on", panning);
+    panMode(!panning);
   };
   $("heat").onchange = () => mapView();
   $("plus").onclick = () => scale(zoom * 1.2);
   $("minus").onclick = () => scale(zoom / 1.2);
   $("home").onclick = () => {
+    panMode(false);
+    $("spin").classList.remove("on");
     az = 0.58;
     tilt = 0.58;
     panX = panY = 0;
@@ -60,42 +67,50 @@ function camera() {
     e.preventDefault();
     scale(zoom * Math.exp(-e.deltaY * 0.001));
   };
+  function pair() {
+    const [a, b] = touches.values();
+    const r = el.getBoundingClientRect();
+    return {
+      span: Math.max(1, Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY)),
+      x: (a.clientX+b.clientX-r.left-r.right)/2,
+      y: (a.clientY+b.clientY-r.top-r.bottom)/2,
+    };
+  }
   el.onpointerdown = (e) => {
+    if (!sourceXY || touches.size >= 2) return;
     $("spin").classList.remove("on");
     el.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, e);
-    if (touches.size === 1) {
-      start = last = e;
-      const drag =
-        Math.hypot(e.offsetX - sourceXY[0], e.offsetY - sourceXY[1]) < 19;
-      start.mode =
-        panning || e.shiftKey
-          ? "pan"
-          : drag
-            ? "speaker"
-            : iso
-              ? "orbit"
-              : "seat";
-    } else {
-      start.mode = "zoom";
-      pinch = span();
+    if (touches.size === 2) {
+      start = null;
+      pinch = pair();
+      return;
     }
+    // Touch orbit never moves the speaker. Use the plan for placement.
+    const touch = e.pointerType === "touch";
+    const dx = e.offsetX - sourceXY[0], dy = e.offsetY - sourceXY[1];
+    const speaker = (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
+    const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
+    start = { mode, dx, dy, threshold: touch ? 8 : 3 };
+    last = e;
+    moved = false;
   };
-  function span() {
-    const [a, b] = touches.values();
-    return Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-  }
   el.onpointermove = (e) => {
     if (!touches.has(e.pointerId)) return;
     touches.set(e.pointerId, e);
-    if (touches.size > 1) {
-      const d = span();
-      scale((zoom * d) / Math.max(1, pinch));
-      pinch = d;
+    if (touches.size === 2) {
+      const next = pair();
+      const z = clamp(zoom * next.span / pinch.span, 0.55, 3);
+      panX = next.x + (panX - pinch.x) * z / zoom;
+      panY = next.y + (panY - pinch.y) * z / zoom;
+      pinch = next;
+      scale(z);
       return;
     }
-    const dx = e.clientX - last.clientX,
-      dy = e.clientY - last.clientY;
+    if (!start) return;
+    const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
+    if (!moved && Math.hypot(dx, dy) < start.threshold) return;
+    moved = true;
     last = e;
     if (start.mode === "pan") {
       panX += dx;
@@ -106,27 +121,22 @@ function camera() {
       tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
       mapView();
     } else if (start.mode === "seat") pick(e);
-    else if (start.mode === "speaker") {
-      const [x, y] = sourceXY.inverse(
-        e.offsetX,
-        e.offsetY,
-        data.cfg.speaker[2],
-      );
+    else {
+      const [x, y] = sourceXY.inverse(e.offsetX-start.dx, e.offsetY-start.dy, data.cfg.speaker[2]);
       $("sx").value = x;
       $("sy").value = y;
       edit();
     }
   };
-  el.onpointerup = (e) => {
-    touches.delete(e.pointerId);
-    if (
-      start &&
-      ["seat", "orbit"].includes(start.mode) &&
-      Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 4
-    )
+  function finish(e) {
+    if (!touches.delete(e.pointerId)) return;
+    if (e.type === "pointerup" && start && !moved &&
+        ["seat","orbit"].includes(start.mode) &&
+        Math.hypot(e.clientX-last.clientX,e.clientY-last.clientY) < start.threshold)
       pick(e);
-  };
-  el.onpointercancel = (e) => touches.delete(e.pointerId);
+    start = null;
+  }
+  el.onpointerup = el.onpointercancel = el.onlostpointercapture = finish;
 }
 function mapView(time = -1) {
   const { w, h, g, path, text } = frame("map"),
@@ -147,7 +157,7 @@ function mapView(time = -1) {
       k * ((x - X / 2) * b * v + (y - Y / 2) * c * v - (z - Z / 2) * u),
   ];
   sourceXY = P(s);
-  sourceXY.inverse = (x, y, z) => {
+  sourceXY.floorInverse = sourceXY.inverse = (x, y, z) => {
     const a = (x - panX - w / 2) / k,
       d = ((y - panY - h / 2) / k + (z - Z / 2) * u) / v;
     return [X / 2 + c * a + b * d, Y / 2 - b * a + c * d];

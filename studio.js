@@ -237,6 +237,8 @@ function show(i) {
 function pick(e) {
   const m = $("map"),
     r = m.getBoundingClientRect();
+  const [fx, fy] = sourceXY.floorInverse(e.clientX-r.left, e.clientY-r.top, 0);
+  if (fx < 0 || fy < 0 || fx > data.cfg.size[0] || fy > data.cfg.size[1]) return;
   let best = Infinity,
     i;
   targets.forEach(([x, y], k) => {
@@ -280,7 +282,9 @@ function init(d) {
   };
   for (const k of ["iso", "plan"])
     $(k).onclick = () => {
+      if (panning) $("pan").click();
       iso = k === "iso";
+      $("map").dataset.view = k;
       $("iso").classList.toggle("on", iso);
       $("plan").classList.toggle("on", !iso);
       mapView();
@@ -382,6 +386,15 @@ function init(d) {
 
 // Translate static labels and newly rendered values without resetting playback.
 const labels = {
+  집중: "Focus", 회전: "Spin", 복원: "Reset",
+  "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
+  "재생 후 바닥을 눌러 자리를 바꿔 보세요. 좌우 스피커나 양쪽 귀를 따로 계산하지 않습니다.": "Press play and tap the floor to change seats. No stereo pair or separate left and right ears.",
+  "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
+  "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
+  "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
+  "화면 이동 중 · 이동 버튼을 다시 눌러 종료": "Panning \u00b7 Tap Pan again to exit",
+  "좌석 A/B는 왼쪽·오른쪽 귀가 아닌 두 청취 위치입니다.": "A and B are listening positions, not left and right ears.",
+
   [offlineHelp]: "Open the saved HTML in desktop Chrome with Web Workers enabled.",
   "합성 실험": "Simulation",
   라이트: "Light",

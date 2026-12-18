@@ -67,6 +67,33 @@ with sync_playwright() as p:
     page.reload()
     page.wait_for_function('preview!==null')
     assert page.locator('.mobile-note').is_visible()
+    page.screenshot(path="output/touch.png")
+    assert page.locator("#camera").bounding_box()["y"] >= page.evaluate('$("map").getBoundingClientRect().bottom') - 1
+    # Replay finger motion in CSS pixels, including a staggered pinch release.
+    assert page.evaluate("""() => {
+      const m=$("map"), r=m.getBoundingClientRect(), before=seat, sx=data.cfg.speaker[0];
+      const send=(kind,id,x,y)=>m.dispatchEvent(new PointerEvent("pointer"+kind,{
+        pointerType:"touch",pointerId:id,clientX:x+r.left,clientY:y+r.top
+      }));
+      // Synthetic events do not own native pointer capture.
+      m.setPointerCapture=()=>{};
+      const [x,y]=sourceXY;
+      send("down",1,x,y); send("move",1,x+42,y); send("up",1,x+42,y);
+      if(az<0.9 || data.cfg.speaker[0]!==sx || seat!==before) return false;
+      send("down",1,80,100); send("down",2,180,100);
+      send("move",2,230,100); send("up",2,230,100);
+      send("move",1,110,120); send("up",1,110,120);
+      if(zoom<1.4 || seat!==before) return false;
+      $("home").click();
+      send("down",1,2,2); send("up",1,2,2);
+      if(seat!==before) return false;
+      $("plan").click();
+      const [u,v]=sourceXY, pos=data.rows[seat].slice(0,2);
+      send("down",1,u,v); send("move",1,u+30,v); send("up",1,u+30,v);
+      delete m.setPointerCapture;
+      return data.cfg.speaker[0]>sx && pos.every((x,k)=>data.rows[seat][k]===x);
+    }""")
+    page.wait_for_function("preview!==null")
     page.click('#lang')
     page.click('#theme')
     assert page.evaluate('english && light')
