@@ -38,11 +38,11 @@ function balancePoint(pair,p) {
   }
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
-function stagePaths() {
-  const {pair,p}=layout(), {size,alpha}=data.cfg;
+function stagePaths(room=layout(),toe=stage.toe) {
+  const {pair,p}=room, {size,alpha}=data.cfg;
   const list=[];
   pair.forEach((s,i)=>{
-    const angle=(i?1:-1)*stage.toe*Math.PI/180;
+    const angle=(i?1:-1)*toe*Math.PI/180;
     for(let wall=-1;wall<6;wall++){
       const j=wall>>1, image=s.slice();
       if(wall>=0) image[j]=2*(wall%2?size[j]:0)-s[j];
@@ -60,6 +60,7 @@ function stagePaths() {
   return list;
 }
 function report() {
+  designReport();
   const {pair,p}=layout(), [l,r]=stagePaths().filter(q=>q.wall<0);
   const target=balancePoint(pair,p), ms=Math.abs(l.d-r.d)*1000/343;
   const shift=target?Math.hypot(target[0]-p[0],target[1]-p[1]):0;
@@ -102,6 +103,7 @@ function refreshStage() {
 }
 function modeChange(mode) {
   $("closePanel").click();
+  design.pov=false;$("pov").classList.remove("on");
   stage.mode=mode;
   document.body.dataset.listen=mode;
   $("rays").checked=mode==="mono";
@@ -113,6 +115,7 @@ function modeChange(mode) {
   if(playing) audio();
 }
 function initStage(){
+  initDesign();
   for(const el of document.querySelectorAll("[data-mode-btn]"))
     el.onclick=()=>modeChange(el.dataset.modeBtn);
   for(const el of document.querySelectorAll("[data-solo]"))

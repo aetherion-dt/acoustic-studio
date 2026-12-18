@@ -18,6 +18,44 @@ with sync_playwright() as p:
     page.goto(Path('Acoustic-Studio.html').resolve().as_uri())
     # Verify the signal after the Web Audio graph, not just the mode labels.
     page.wait_for_function("stage.view.length===3")
+    # V8–V10: compare actual rigs, validate independent analytic references.
+    assert page.evaluate("""() => {
+      const {rt,modes}=roomEstimates(), m=metrics(stage);
+      return Math.abs(rt-.3258795181)<1e-8 &&
+        Math.abs(modes[0].hz-343/12)<1e-8 &&
+        Math.abs(m.ms-1.83)<.02 && m.paths.length===14 &&
+        m.paths.every(t=>t.bounce.every(Number.isFinite));
+    }""")
+    original=page.evaluate("snapshotRig()")
+    page.click("#task02")
+    page.click("#rigB")
+    page.wait_for_function("stage.routes.length===14")
+    assert page.evaluate("""() => {
+      const m=metrics(stage),{pair,p}=layout();
+      return m.ms<1e-7 && Math.abs(m.level)<1e-7 &&
+        [...pair,p].every(q=>!collision(q)) &&
+        Math.abs(Math.hypot(pair[0][0]-p[0],pair[0][1]-p[1])-m.width)<1e-6;
+    }""")
+    page.click("#rigA")
+    assert original==page.evaluate("snapshotRig()")
+    page.click("#exitAB")
+    page.click("#play")
+    page.click("#field")
+    assert page.evaluate("design.heat && !iso && Number.isFinite(fieldAt(2,2))")
+    page.click("#field")
+    page.click('[data-add="0"]')
+    assert page.evaluate("collision([3,.88]) && !iso")
+    page.click("#turnItem")
+    assert page.evaluate("design.items[0].turn")
+    page.click("#deleteItem")
+    assert page.evaluate("!design.items.length")
+    page.click("#iso")
+    if page.evaluate("!!viewport"):
+        page.click("#pov")
+        assert page.evaluate("design.pov")
+        page.screenshot(path='output/listener-view.png')
+        page.click("#iso")
+    page.evaluate("window.scrollTo(0,0)")
     page.screenshot(path="output/stereo.png",full_page=True)
     page.click("#offset")
     page.wait_for_function("stage.routes.length===14 && ctx.state==='running'")

@@ -770,9 +770,44 @@
       #roomSize {font-size:11px}
       #scene .ears {margin:6px 0}
     }
+    html[lang=ko] .en, html[lang=en] .ko, [hidden]{display:none!important}
+    #points {display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:4px;padding:10px 0;font-size:12px}
+    #designNav,.abGrid,#insights {display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+    #designNav {margin:0 0 14px}
+    #designNav button {display:flex;align-items:center;gap:14px;text-align:left;padding:16px;background:linear-gradient(120deg,#4089a326,#537e9b0a);border:1px solid #7bafbe44;font-size:15px;border-radius:15px}
+    #designNav b {font:600 13px monospace;color:var(--mint)}
+    body:not([data-listen="mono"]):not(.wide) #scene #map {max-height:65svh}
+    #designNav button:hover,.chips button:hover {border-color:var(--mint)}
+    #designNav button:after {content:"↗";margin-left:auto;color:var(--mint)}
+    .chips {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:9px 0}
+    .chips button,#itemTools button {font-size:12px;padding:8px}
+    .abGrid,#analytics {padding:16px;border-radius:16px;border:1px solid #88a7bd35;background:#527d9812;font-size:13px;line-height:1.6}
+    .abGrid {align-items:center;margin-bottom:14px}
+    #moveList {font:13px/1.7 monospace;color:var(--mint)}
+    #compareData td,#compareData th {padding:4px;font-size:12px}
+    #analytics {order:3;margin-top:12px}
+    #insights {grid-template-columns:repeat(4,1fr);margin-bottom:12px}
+    #insights strong {display:block;font-size:19px;color:var(--mint)}
+    #balance {width:100%;opacity:1;accent-color:var(--mint)}
+    #scale {display:flex;gap:8px;align-items:center;font-size:11px;margin-bottom:6px}
+    #scale i {width:120px;background:linear-gradient(90deg,#2a35df,#19dfde,#40df35,#ffd625,#e43a26);height:6px}
+    #freq {flex:1;min-width:75px}
+    #clash,#noFit {color:var(--mint);font-size:13px}
+    summary {cursor:pointer}
+    @media(max-width:760px){
+      #scene #map {scroll-margin:8px}
+      #designNav {gap:5px;margin:5px 0 9px}
+      #designNav button {display:block;padding:8px;font-size:12px;text-align:center}
+      #designNav b {display:block;font-size:10px;margin-bottom:4px}
+      #designNav button:after {display:none}
+      .abGrid {grid-template-columns:1fr;gap:4px}
+      #insights {grid-template-columns:1fr 1fr}
+      #analytics {padding:10px}
+      #scene .tools button {padding:6px}
+    }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　07</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　10</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -789,6 +824,7 @@
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
+  <div class="stageOnly" id="designNav" data-local></div>
   <div id="modes">
     <button data-mode-btn="dry">원음</button>
     <button data-mode-btn="room">스테레오</button>
@@ -805,6 +841,15 @@
     <div class="choices"><button id="offset">왼쪽 자리 듣기</button><button id="align">같은 거리로 이동</button></div>
   </div>
     <div class="signal monoOnly"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</span></div>
+  <div id="proposal" class="stageOnly" data-local>
+    <div id="noFit"></div>
+    <div id="abRig" hidden><div class="abGrid">
+      <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">Move from A to B</span></h2>
+        <div class="chips"><button id="exitAB" aria-label="Close A/B">×</button><button id="rigA">A · <span class="ko">현재 배치</span><span class="en">Original</span></button><button id="rigB">B · <span class="ko">추천 배치</span><span class="en">Suggested</span></button></div>
+        <small class="ko">중앙 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small></div>
+      <div id="moveList"></div><table id="compareData"></table>
+    </div></div>
+  </div>
   <div id="error"></div>
   <main>
     <section id="scene">
@@ -815,7 +860,7 @@
           ><button id="pulse" title="90배 슬로 모션">파동</button
           ><button id="iso" class="on">입체</button
           ><button id="plan">평면</button
-          ><label><input id="rays" type="checkbox" checked />경로</label
+          ><button class="stageOnly" id="pov" data-local><span class="ko">내 시점</span><span class="en">My view</span></button><label><input id="rays" type="checkbox" checked />경로</label
           ><label class="monoOnly"><input id="heat" type="checkbox" checked />분포</label>
         </div>
       </div>
@@ -843,6 +888,17 @@
         ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
       <div class="stageOnly" data-local><small id="meters"></small></div>
+      <div id="analytics" class="stageOnly" data-local>
+        <div id="insights"></div>
+        <div id="axis"></div><input type="range" id="balance" disabled min="-9" max="9" step=".01" aria-label="L R">
+        <details><summary id="early"></summary><div id="points"></div></details>
+        <div class="chips"><button id="field"><span class="ko">주파수 지도</span><span class="en">Frequency map</span></button><input aria-label="Hz" id="freq" type="range" min="15" max="500" step="0.1" value="125"><output id="hz">125 Hz</output></div>
+        <div id="scale">−24 dB <i></i> +6 dB</div>
+        <details><summary><span class="ko">축 모드 목록 · 지도 해석</span><span class="en">Axial modes · Reading the map</span></summary>
+        <p class="ko">주파수를 누르면 귀 높이에서 직접음과 1차 반사를 합산한 상대 음압이 표시됩니다. 축 모드 주파수는 별도 예측입니다. 색상은 실측 음압이나 정상파 해석이 아닙니다. 잔향과 간섭은 근사치입니다.</p>
+        <p class="en">Select a frequency for relative pressure at ear height from direct sound and first reflections. Axial modes are separate predictions. The map omits standing waves. Decay and interference are estimates.</p>
+        <div class="chips" id="modesList"></div></details>
+      </div>
       <div class="stageOnly ears">
         <div class="choices"><button data-solo="L">L만</button><button data-solo="both">양쪽</button><button data-solo="R">R만</button></div>
         <label class="phones">고개 돌리기<input type="range" id="head" min="-180" max="180" value="0"><output id="headVal"></output></label>
@@ -873,6 +929,7 @@
         </select>
       </h3>
       <div id="dims"></div>
+      <div class="stageOnly" id="furnish" data-local></div>
       <div class="stageOnly">
         <h3 class="row"><span>스피커 한 쌍</span><button id="pairReset">배치 복원</button></h3>
         <div id="pairEdit"></div>
@@ -943,5 +1000,8 @@
   </footer>
   <script src="editor.js"></script>
   <script src="spatial.js"></script>
+  <script src="three.min.js"></script>
+  <script src="scene.js"></script>
+  <script src="design.js"></script>
   <script src="studio.js"></script>
 </html>

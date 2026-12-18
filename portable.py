@@ -36,7 +36,7 @@ function localRender(indices,all){
 """
 html = Path('index.html').read_text()
 html = html.replace('<html lang="ko">','<html lang="ko">\n<!--\n'+Path('LICENSE').read_text()+'-->')
-for name in ['editor','spatial','studio']:
+for name in ['editor','spatial','three.min','scene','design','studio']:
     script = (bundle if name=='editor' else '') + Path(name+'.js').read_text()
     html = html.replace(f'<script src="{name}.js"></script>',f'<script>{script}</script>')
 (out/'Acoustic-Studio.html').write_text(html)

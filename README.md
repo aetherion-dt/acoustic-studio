@@ -2,16 +2,16 @@
 
 # Aetherion · Acoustic Studio
 
-**Where do the left and right speakers reach you together?**<br>
-좌우 소리가 동시에 도착하는 자리를 찾아보세요.
+**V10 · Plan a room, compare two layouts, hear the difference.**<br>
+내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
 
 [Offline / 오프라인](#offline)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
 
-<a href="https://acoustic.atrn.ai/"><img src="docs/tour.gif" width="800" alt="The room rotates from a furnished listening space to a reflection map. The editor switches from an absorptive studio to a larger gallery."></a>
+<a href="https://acoustic.atrn.ai/"><img src="studio-v10.jpg" width="960" alt="Acoustic Studio V10 showing the room editor and a stereo pair"></a>
 
-**Stereo placement　·　Headphone HRTF　·　Mono reflection analysis**
+**WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
 </div>
 
@@ -20,6 +20,34 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
 
 > **Simulation only.** Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
+
+## Three ways to start · 시작하기
+
+| Start | English | 한국어 |
+|---|---|---|
+| 01 | **Build my room**. Enter dimensions with the sliders. Add a desk, sofa, bed, window or curtain. Drag in Plan. | **내 방 만들기**에서 치수와 재질을 맞추고 가구를 추가하세요. 평면에서 끌고 가구 목록에서 회전하거나 삭제합니다. |
+| 02 | **Find a layout**. Read the signed moves in centimetres and audition A and B. Positive X goes right and positive Y goes down in Plan. | **배치 추천**에서 A와 B를 눌러 원래 자리와 제안을 비교하세요. 평면에서 X는 오른쪽, Y는 아래쪽이 양수입니다. |
+| 03 | **Listen in 3D**. Select My view and drag horizontally to turn your head. | **헤드폰 체험**에서 내 시점을 선택하고 좌우로 끌어 고개를 돌려 보세요. |
+
+| Headphone view · 청취자 시점 | Mono lab · 모노 분석 |
+|:--:|:--:|
+| ![View from the listening chair](listener-v10.jpg) | ![Mono reflection tour](docs/tour.gif) |
+
+### What the recommendation means · 추천 기준
+
+[Layout search](design.js) tests symmetric horizontal 60° triangles facing +X, with the cabinets at 10, 16, 22 or 28% of room width and spacing in 10 cm increments. It excludes desk, bed and sofa footprints with a 16 cm margin around each point. Among valid candidates it minimises total movement in metres plus 0.12 times the absolute first-reflection imbalance in dB plus 0.15 times the reflected/direct energy ratio in dB. These are heuristic weights. A and B display both benefits and trade-offs. Windows, curtains, furniture and decorative trim do not change the acoustic model. Use surface controls to change absorption.
+
+가로축을 따라 좌우 대칭인 60° 삼각형을 탐색합니다. 책상·침대·소파와 겹치는 후보를 제외하고 이동 거리와 1차 반사량, 반사 좌우차를 기준으로 한 가지 배치를 제안합니다. 가구끼리의 충돌, 통로, 창문·커튼과 장식물의 실제 음향 효과는 계산하지 않습니다. 모든 방에서 더 좋은 소리를 보장하지 않습니다.
+
+### Read the estimates · 분석 읽기
+
+- **RT60** uses the broadband [Sabine estimate](https://www.mathworks.com/help/audio/ref/rt60.html) 0.161 V / Σ(Sᵢ αᵢ). The diffuse-field assumption can be inaccurate in small or highly treated rooms.
+- **Axial modes** list n × 343 / (2L) through 200 Hz for each dimension. Select a frequency to inspect the separate direct plus first-reflection pressure map at ear height. Its display scale is −24 to +6 dB relative to unit amplitude before output processing. It excludes modal buildup, diffraction and HRTF.
+- **SBIR** reports the first opposite-phase frequency 343 / (2 Δdistance) for the strongest first reflection. Its depth depends on amplitude and other paths. Open the reflection row for all twelve bounce coordinates. L − R is a direct-level cue at head centre, not a perceptual localisation model.
+
+잔향은 사빈식 추정치이며 축 모드는 200 Hz 이하의 이상적인 직육면체 공진 후보입니다. 주파수 지도는 직접음과 1차 반사음의 위상 합으로 계산한 상대 음압입니다. 정상파를 재현하는 저역 해석이나 실측 SPL이 아닙니다. SBIR은 가장 강한 반사가 직접음과 처음 역위상이 되는 주파수이며 실제 딥의 깊이를 보장하지 않습니다.
+
+[Three.js r160](https://github.com/mrdoob/three.js/tree/r160) ships locally with its MIT notice in [three.min.js](three.min.js). WebGL2 enables shadows and first-person view. Canvas fallback retains plan editing and analysis. No external assets are fetched at runtime.
 
 ## Mono lab · One room, two seats
 

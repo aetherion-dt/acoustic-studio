@@ -56,6 +56,7 @@ function camera() {
   $("plus").onclick = () => scale(zoom * 1.2);
   $("minus").onclick = () => scale(zoom / 1.2);
   $("home").onclick = () => {
+    design.pov=false;$("pov").classList.remove("on");
     panMode(false);
     $("spin").classList.remove("on");
     az = 0.58;
@@ -98,6 +99,10 @@ function camera() {
         last=e; moved=false;return;
       }
     }
+    if(spatial()&&!iso&&!panning&&!e.shiftKey){
+      const item=itemHit(e.offsetX,e.offsetY);
+      if(item){start=item;last=e;moved=false;report();mapView();return}
+    }
     const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
     start = { mode, dx, dy, threshold: touch ? 8 : 3 };
@@ -121,7 +126,13 @@ function camera() {
     if (!moved && Math.hypot(dx, dy) < start.threshold) return;
     moved = true;
     last = e;
-    if (start.mode === "pan") {
+    if(start.mode==="item"){
+      const [x,y]=sourceXY.floorInverse(e.offsetX,e.offsetY,0);
+      fitItem(start.o,x+start.dx,y+start.dy);
+      design.compare=null;design.matched=false;design.blocked=false;refreshStage();
+    }else if(spatial()&&design.pov){
+      stage.yaw=Math.round((stage.yaw+dx*.45+540)%360-180);refreshStage();
+    }else if (start.mode === "pan") {
       panX += dx;
       panY += dy;
       mapView();
@@ -447,7 +458,39 @@ function mapView(time = -1) {
     }
   };
   if(spatial()){
-    drawStage({g,P,face,dot,text,ray,furniture});
+    if(!iso)planLayer({P,face,g,text});
+    let rendered=false;
+    if(iso && viewport!==false){
+      g.clearRect(0,0,w,h);
+      rendered=renderRoom({w,h,g,k,b,c,u,v});
+      if(!rendered){
+        design.pov=false;$("pov").disabled=true;
+        face(floor,light?"#becfd8":"#354760",true);
+
+      }
+      if(design.pov){
+        text(words("좌우로 끌어 고개 돌리기","Drag to turn your head")+"  ·  "+stage.yaw+"°",w/2,h-18,"#fff");
+        return;
+      }
+    }
+    if(time>=0){
+      const r=time*.343;
+      for(const [index,s] of layout().pair.entries()){
+        if(stage.solo!=="both"&&stage.solo!=="LR"[index])continue;
+        for(let j=0;j<3;j++){
+          const ring=Array.from({length:81},(_,n)=>{
+            const a=n*Math.PI/40,q=s.slice();
+            q[j]+=r*Math.cos(a);q[(j+1)%3]+=r*Math.sin(a);return q;
+          });
+          for(let n=1;n<ring.length;n++)if([ring[n-1],ring[n]].every(q=>q.every((x,i)=>x>=0&&x<=cfg.size[i])))face([ring[n-1],ring[n]],mint,false,1.5);
+        }
+      }
+    }
+    if(iso&&viewport===false){
+      planLayer({P,face,g,text});
+      text("Canvas 2D",w-50,18,gray);
+    }
+    drawStage({g,P,face,dot,text,ray,furniture:rendered?()=>{}:furniture});
   } else {
   if ($("rays").checked)
     for (const { j, bounce } of paths) {
@@ -582,8 +625,9 @@ function controls() {
     $("mat" + j).onchange = edit;
   });
   $("preset").onchange = () => preset($("preset").value);
-  $("restore").onclick = () => {preset("0"); if(spatial()) resetPair()};
+  $("restore").onclick = () => {design.items=[];design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
   const snapshot = () => ({
+    items:structuredClone(design.items),
     rig:structuredClone({pair:stage.pair,listener:stage.listener,yaw:stage.yaw,toe:stage.toe}),
     cfg: structuredClone(data.cfg),
     coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
@@ -596,6 +640,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
+    design.items=old.items;design.selected=-1;design.compare=null;
     Object.assign(stage,old.rig);
     sync(old.cfg);
     edit(old.coords);

@@ -256,6 +256,7 @@ function show(i) {
 function pick(e) {
   const m = $("map"),
     r = m.getBoundingClientRect();
+  if(spatial()&&design.pov)return;
   const [fx, fy] = sourceXY.floorInverse(e.clientX-r.left, e.clientY-r.top, 0);
   if (fx < 0 || fy < 0 || fx > data.cfg.size[0] || fy > data.cfg.size[1]) return;
   if(spatial()) return place(2,fx,fy);
@@ -304,7 +305,9 @@ function init(d) {
   for (const k of ["iso", "plan"])
     $(k).onclick = () => {
       if (panning) $("pan").click();
+      design.pov=false;$("pov").classList.remove("on");
       iso = k === "iso";
+      $("field").classList.toggle("on",!iso&&design.heat);
       $("map").dataset.view = k;
       $("iso").classList.toggle("on", iso);
       $("plan").classList.toggle("on", !iso);
