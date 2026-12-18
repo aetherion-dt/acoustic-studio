@@ -45,8 +45,8 @@ The Python implementation below is the numerical reference. The browser uses its
 Local setup for macOS or Linux with Git and [uv](https://github.com/astral-sh/uv). The first run generates the example audio and response data in `output/`. Keep the server running while listening.
 
 ```sh
-git clone https://github.com/aetherion-dt/acoustic-studio-3d.git
-cd acoustic-studio-3d
+git clone https://github.com/aetherion-dt/acoustic-studio.git
+cd acoustic-studio
 uv venv --python 3.12
 uv pip install -r requirements.txt
 .venv/bin/python simulate.py
