@@ -837,7 +837,7 @@ SOFTWARE.
     #sound {min-height:38px}
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　11</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　12</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -1902,16 +1902,22 @@ function update() {
 </script>
   <script>// Positions are in room metres. Looking toward -X puts +Y on the listener's left.
 const stage = {
+  heights:[null,null],earZ:null,pattern:.28,
+  sub:{on:false,hz:80,x:.16,y:.5},
   mode: "phones", solo: "both", yaw: 0, toe: 20,
   pair: [[.18,.76],[.18,.24]], listener: [.68,.75],
   view: [], routes: [], buffers: new Map(),
 };
 const spatial = () => stage.mode !== "mono";
 const words = (ko,en) => document.documentElement.lang === "en" ? en : ko;
+function rigZ(rig,i){
+  const z=i===2?rig.earZ??data.cfg.ear:rig.heights?.[i]??data.cfg.speaker[2];
+  return Math.min(z,data.cfg.size[2]-.32);
+}
 function layout() {
   const {size:[w,h],speaker,ear} = data.cfg;
   const point = ([x,y],z) => [x*w,y*h,z];
-  return { pair:stage.pair.map(q=>point(q,speaker[2])), p:point(stage.listener,ear) };
+  return { pair:stage.pair.map((q,i)=>point(q,rigZ(stage,i))), p:point(stage.listener,rigZ(stage,2)) };
 }
 function place(i,x,y) {
   const [w,h] = data.cfg.size;
@@ -1940,7 +1946,7 @@ function balancePoint(pair,p) {
   }
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
-function stagePaths(room=layout(),toe=stage.toe) {
+function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
   const {pair,p}=room, {size,alpha}=data.cfg;
   const list=[];
   pair.forEach((s,i)=>{
@@ -1955,7 +1961,7 @@ function stagePaths(room=layout(),toe=stage.toe) {
       const direction=delta.map((x,k)=>(k===j?x:-x)/Math.max(.001,d));
       const aim=direction[0]*Math.cos(angle)+direction[1]*Math.sin(angle);
       // Illustrative broad cardioid with a rear floor.
-      const amp=(.72+.28*aim)*(wall<0?1:Math.sqrt(1-alpha[wall]))/Math.max(.35,d);
+      const amp=(1-pattern+pattern*aim)*(wall<0?1:Math.sqrt(1-alpha[wall]))/Math.max(.35,d);
       list.push({i,wall,d,amp,delta,bounce});
     }
   });
@@ -2125,6 +2131,18 @@ function connectStage(src,bus) {
   limiter.ratio.value=12;
   limiter.knee.value=5;
   limiter.connect(bus);
+  lab.bass=null;
+  if(stage.sub.on){
+    const filter=type=>{
+      const f=ctx.createBiquadFilter();f.type=type;f.Q.value=-3;input.connect(f);return f;
+    };
+    const low=filter("lowpass"),high=filter("highpass"),delay=ctx.createDelay(1);
+    low.channelCount=1;low.channelCountMode="explicit";
+    const level=ctx.createGain(),pan=ctx.createStereoPanner();
+    low.connect(delay).connect(level).connect(pan).connect(limiter);
+    lab.bass={low,high,delay,level,pan};
+    input=high;
+  }
   const split=src.buffer.numberOfChannels===2?ctx.createChannelSplitter(2):null;
   if(split)input.connect(split);
   for(const path of stagePaths()){
@@ -2149,6 +2167,13 @@ function tuneStage(initial=false) {
     if(initial) param.value=value;
     else param.setTargetAtTime(value,ctx.currentTime,.012);
   };
+  if(lab.bass){
+    const {low,high,delay,level,pan}=lab.bass,s=stage.sub,[X,Y]=data.cfg.size,[x,y,z]=layout().p;
+    const dx=s.x*X-x,dy=s.y*Y-y,d=Math.hypot(dx,dy,z-.25);
+    for(const f of [low,high])set(f.frequency,s.hz);
+    set(delay.delayTime,d/343);set(level.gain,stage.solo==="both"?.8/Math.max(1,d):0);
+    set(pan.pan,clamp((dx*Math.sin(yaw)-dy*Math.cos(yaw))/Math.max(d,.01),-1,1));
+  }
   paths.forEach(({i,delta:[x,y,z],d,amp},k)=>{
     const {delay,volume,pan}=stage.routes[k];
     const audible=stage.solo==="both"||stage.solo==="LR"[i];
@@ -2358,6 +2383,11 @@ function createViewport(){
       }
       box(.18,0,-.25,.01,.16,.014,i?0xffab53:0x53ffe0,group);
     });
+    if(stage.sub.on){
+      const x=stage.sub.x*data.cfg.size[0],y=stage.sub.y*data.cfg.size[1];
+      box(x,y,.24,.45,.45,.48,0x283544);
+      mesh(round,x+.23,y,.24,.17,.17,.02,0x101522).rotation.z=Math.PI/2;
+    }
     if(!design.pov){
       const [x,y,z]=p;
       box(x,y,.45,.5,.52,.13,0xc37146);
@@ -2370,7 +2400,7 @@ function createViewport(){
   let sun;
   return ({w,h,g,k,b,c,u,v})=>{
     const {size:[X,Y,Z],alpha}=data.cfg,{p,pair}=layout();
-    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,design.items,design.pov]);
+    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov]);
     if(next!==key){
       sun?.shadow.map?.dispose();
       sun=build();key=next;
@@ -2424,15 +2454,15 @@ function collision(point){
   });
 }
 function snapshotRig(){
-  return structuredClone({pair:stage.pair,listener:stage.listener,toe:stage.toe});
+  return structuredClone({pair:stage.pair,listener:stage.listener,toe:stage.toe,heights:stage.heights,earZ:stage.earZ,pattern:stage.pattern});
 }
 function world(rig){
   const [X,Y]=data.cfg.size;
   const pos=([x,y],z)=>[x*X,y*Y,z];
-  return {pair:rig.pair.map(q=>pos(q,data.cfg.speaker[2])),p:pos(rig.listener,data.cfg.ear)};
+  return {pair:rig.pair.map((q,i)=>pos(q,rigZ(rig,i))),p:pos(rig.listener,rigZ(rig,2))};
 }
 function metrics(rig){
-  const room=world(rig), paths=stagePaths(room,rig.toe);
+  const room=world(rig), paths=stagePaths(room,rig.toe,rig.pattern);
   const [l,r]=paths.filter(t=>t.wall===-1);
   const early=[0,1].map(i=>paths.filter(t=>t.i===i&&t.wall>=0).reduce((s,t)=>s+t.amp**2,0));
   const db=(a,b)=>20*Math.log10(Math.max(1e-8,a)/Math.max(1e-8,b));
@@ -2449,7 +2479,7 @@ function recommend(){
   for(const fraction of [.10,.16,.22,.28])for(let span=1;span<=Y-.6;span+=.1){
     const x=fraction*X, seatX=x+Math.sqrt(3)*span/2;
     if(seatX>X-.45)continue;
-    const rig={pair:[1,-1].map(sign=>[fraction,.5+sign*span/(2*Y)]),listener:[seatX/X,.5],toe:30};
+    const rig={...A,pair:[1,-1].map(sign=>[fraction,.5+sign*span/(2*Y)]),listener:[seatX/X,.5],toe:30};
     const {pair,p}=world(rig);
     if([...pair,p].some(collision))continue;
     const moves=[...pair,p].reduce((sum,q,i)=>sum+Math.hypot(...q.map((v,k)=>v-[...original.pair,original.p][i][k])),0);
@@ -2987,6 +3017,64 @@ function drawScope(){
   g.fillText("40 Hz                         1 kHz                        20 kHz",15,264);
 }
 lab.tabs.push([()=>W("청취","Listen"),listeningLab]);
+
+lab.seats=[];
+function speakersLab(){
+  const s=stage.sub,[X,Y,Z]=data.cfg.size;
+  $("labBody").innerHTML=`<canvas id="rigPlan" width="700" height="255"></canvas>
+  <div class="card"><h3>01　${W("음상과 높이","Imaging & height")}</h3>
+  <output id="rigDelta"></output><div id="rigTools"></div>
+  <button id="bestPair">${W("대칭 배치 추천 적용","Apply suggested symmetry")}</button><p id="bestMsg"></p></div>
+  <div class="card"><h3>02　SUB · ${W("저역 분리","Crossover")}</h3>
+  <button id="subOn"></button><p>${W("직접음만 적용 · 원음 모드 및 좌우 단독 재생 제외","Direct path only · bypassed in Dry, muted in solo")}</p><div id="subTools"></div></div>
+  <div class="card"><h3>03　${W("좌석 비교","Seat comparison")}</h3>
+  <p>${W("평면에서 내 자리를 옮기고 저장하세요. 차이가 작을수록 좌우가 균형을 이룹니다.","Move in Plan and save each seat. Smaller differences indicate better symmetry.")}</p><div id="seatRows"></div></div>`;
+  const summary=r=>{const m=metrics(r);return "Δ "+fixed(m.ms)+" ms　L−R "+fixed(m.level,1)+" dB"};
+  function update(){
+    refreshStage();
+    $("rigDelta").textContent=summary(stage);
+    $("subOn").textContent=s.on?"● SUB ON":"○ SUB OFF";
+    $("subOn").classList.toggle("active",s.on);
+    $("subTools").hidden=!s.on;
+    const g=$("rigPlan").getContext("2d");
+    g.clearRect(0,0,700,255);
+    const dot=([x,y],text,color)=>{
+      g.fillStyle=color;g.beginPath();g.arc(28+x*644,22+(1-y)*210,20,0,7);g.fill();
+      g.fillStyle="#071627";g.font="bold 18px system-ui";g.textAlign="center";g.fillText(text,28+x*644,28+(1-y)*210);
+    };
+    g.strokeStyle="#527289";g.lineWidth=2;
+    stage.pair.forEach(([x,y],i)=>{
+      g.beginPath();g.moveTo(28+x*644,22+(1-y)*210);g.lineTo(28+stage.listener[0]*644,22+(1-stage.listener[1])*210);g.stroke();
+      dot([x,y],"LR"[i],i?"#ffbc79":"#7de7cd");
+    });
+    if(s.on)dot([s.x,s.y],"SW","#ceadff");
+    dot(stage.listener,"◎","#93baff");
+    $("seatRows").replaceChildren();
+    for(let i=0;i<3;i++){
+      const row=document.createElement("div"),q=lab.seats[i];
+      row.className="line";
+      row.innerHTML=`<button>${i+1} · ${W("저장","Save")}</button><button style="flex:2" ${q?"":"disabled"}>${q?summary({...stage,listener:q}):"—"}</button>`;
+      row.firstChild.onclick=()=>{lab.seats[i]=stage.listener.slice();update()};
+      row.lastChild.onclick=()=>{stage.listener=q.slice();update()};
+      $("seatRows").append(row);
+    }
+  }
+  const add=(id,name,a,b,step,val,set,unit,root="rigTools")=>$(root).append(slider(id,name,a,b,step,val,x=>{set(x);update()},unit));
+  ["L","R",W("귀","Ear")].forEach((name,i)=>add("mount"+i,name,.35,Z-.32,.01,rigZ(stage,i),v=>i===2?stage.earZ=v:stage.heights[i]=v," m"));
+  add("directivity",W("지향성 · 무지향 → 카디오이드","Omni → cardioid"),0,100,1,stage.pattern*200,v=>stage.pattern=v/200,"%");
+  add("toeLab",W("토인","Toe-in"),0,45,1,stage.toe,v=>stage.toe=v,"°");
+  $("bestPair").onclick=()=>{
+    recommend();
+    if(design.compare){compareSide(1);$("toeLab").value=stage.toe;$("toeLab").oninput()}
+    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 A/B 비교","Applied · compare A/B in Studio");
+    update();
+  };
+  $("subOn").onclick=()=>{s.on=!s.on;update();if(playing)audio()};
+  add("crossHz","Crossover",40,160,5,s.hz,v=>s.hz=v," Hz","subTools");
+  for(const [axis,len] of [["x",X],["y",Y]])add("sub"+axis,axis.toUpperCase(),.25,len-.25,.01,s[axis]*len,v=>s[axis]=v/len," m","subTools");
+  update();
+}
+lab.tabs.push([()=>W("스피커","Speakers"),speakersLab]);
 </script>
   <script>const $ = (id) => document.getElementById(id);
 let currentTrack;

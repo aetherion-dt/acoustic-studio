@@ -119,6 +119,11 @@ function createViewport(){
       }
       box(.18,0,-.25,.01,.16,.014,i?0xffab53:0x53ffe0,group);
     });
+    if(stage.sub.on){
+      const x=stage.sub.x*data.cfg.size[0],y=stage.sub.y*data.cfg.size[1];
+      box(x,y,.24,.45,.45,.48,0x283544);
+      mesh(round,x+.23,y,.24,.17,.17,.02,0x101522).rotation.z=Math.PI/2;
+    }
     if(!design.pov){
       const [x,y,z]=p;
       box(x,y,.45,.5,.52,.13,0xc37146);
@@ -131,7 +136,7 @@ function createViewport(){
   let sun;
   return ({w,h,g,k,b,c,u,v})=>{
     const {size:[X,Y,Z],alpha}=data.cfg,{p,pair}=layout();
-    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,design.items,design.pov]);
+    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov]);
     if(next!==key){
       sun?.shadow.map?.dispose();
       sun=build();key=next;

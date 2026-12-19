@@ -1,15 +1,21 @@
 // Positions are in room metres. Looking toward -X puts +Y on the listener's left.
 const stage = {
+  heights:[null,null],earZ:null,pattern:.28,
+  sub:{on:false,hz:80,x:.16,y:.5},
   mode: "phones", solo: "both", yaw: 0, toe: 20,
   pair: [[.18,.76],[.18,.24]], listener: [.68,.75],
   view: [], routes: [], buffers: new Map(),
 };
 const spatial = () => stage.mode !== "mono";
 const words = (ko,en) => document.documentElement.lang === "en" ? en : ko;
+function rigZ(rig,i){
+  const z=i===2?rig.earZ??data.cfg.ear:rig.heights?.[i]??data.cfg.speaker[2];
+  return Math.min(z,data.cfg.size[2]-.32);
+}
 function layout() {
   const {size:[w,h],speaker,ear} = data.cfg;
   const point = ([x,y],z) => [x*w,y*h,z];
-  return { pair:stage.pair.map(q=>point(q,speaker[2])), p:point(stage.listener,ear) };
+  return { pair:stage.pair.map((q,i)=>point(q,rigZ(stage,i))), p:point(stage.listener,rigZ(stage,2)) };
 }
 function place(i,x,y) {
   const [w,h] = data.cfg.size;
@@ -38,7 +44,7 @@ function balancePoint(pair,p) {
   }
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
-function stagePaths(room=layout(),toe=stage.toe) {
+function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
   const {pair,p}=room, {size,alpha}=data.cfg;
   const list=[];
   pair.forEach((s,i)=>{
@@ -53,7 +59,7 @@ function stagePaths(room=layout(),toe=stage.toe) {
       const direction=delta.map((x,k)=>(k===j?x:-x)/Math.max(.001,d));
       const aim=direction[0]*Math.cos(angle)+direction[1]*Math.sin(angle);
       // Illustrative broad cardioid with a rear floor.
-      const amp=(.72+.28*aim)*(wall<0?1:Math.sqrt(1-alpha[wall]))/Math.max(.35,d);
+      const amp=(1-pattern+pattern*aim)*(wall<0?1:Math.sqrt(1-alpha[wall]))/Math.max(.35,d);
       list.push({i,wall,d,amp,delta,bounce});
     }
   });
@@ -223,6 +229,18 @@ function connectStage(src,bus) {
   limiter.ratio.value=12;
   limiter.knee.value=5;
   limiter.connect(bus);
+  lab.bass=null;
+  if(stage.sub.on){
+    const filter=type=>{
+      const f=ctx.createBiquadFilter();f.type=type;f.Q.value=-3;input.connect(f);return f;
+    };
+    const low=filter("lowpass"),high=filter("highpass"),delay=ctx.createDelay(1);
+    low.channelCount=1;low.channelCountMode="explicit";
+    const level=ctx.createGain(),pan=ctx.createStereoPanner();
+    low.connect(delay).connect(level).connect(pan).connect(limiter);
+    lab.bass={low,high,delay,level,pan};
+    input=high;
+  }
   const split=src.buffer.numberOfChannels===2?ctx.createChannelSplitter(2):null;
   if(split)input.connect(split);
   for(const path of stagePaths()){
@@ -247,6 +265,13 @@ function tuneStage(initial=false) {
     if(initial) param.value=value;
     else param.setTargetAtTime(value,ctx.currentTime,.012);
   };
+  if(lab.bass){
+    const {low,high,delay,level,pan}=lab.bass,s=stage.sub,[X,Y]=data.cfg.size,[x,y,z]=layout().p;
+    const dx=s.x*X-x,dy=s.y*Y-y,d=Math.hypot(dx,dy,z-.25);
+    for(const f of [low,high])set(f.frequency,s.hz);
+    set(delay.delayTime,d/343);set(level.gain,stage.solo==="both"?.8/Math.max(1,d):0);
+    set(pan.pan,clamp((dx*Math.sin(yaw)-dy*Math.cos(yaw))/Math.max(d,.01),-1,1));
+  }
   paths.forEach(({i,delta:[x,y,z],d,amp},k)=>{
     const {delay,volume,pan}=stage.routes[k];
     const audible=stage.solo==="both"||stage.solo==="LR"[i];

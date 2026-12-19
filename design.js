@@ -26,15 +26,15 @@ function collision(point){
   });
 }
 function snapshotRig(){
-  return structuredClone({pair:stage.pair,listener:stage.listener,toe:stage.toe});
+  return structuredClone({pair:stage.pair,listener:stage.listener,toe:stage.toe,heights:stage.heights,earZ:stage.earZ,pattern:stage.pattern});
 }
 function world(rig){
   const [X,Y]=data.cfg.size;
   const pos=([x,y],z)=>[x*X,y*Y,z];
-  return {pair:rig.pair.map(q=>pos(q,data.cfg.speaker[2])),p:pos(rig.listener,data.cfg.ear)};
+  return {pair:rig.pair.map((q,i)=>pos(q,rigZ(rig,i))),p:pos(rig.listener,rigZ(rig,2))};
 }
 function metrics(rig){
-  const room=world(rig), paths=stagePaths(room,rig.toe);
+  const room=world(rig), paths=stagePaths(room,rig.toe,rig.pattern);
   const [l,r]=paths.filter(t=>t.wall===-1);
   const early=[0,1].map(i=>paths.filter(t=>t.i===i&&t.wall>=0).reduce((s,t)=>s+t.amp**2,0));
   const db=(a,b)=>20*Math.log10(Math.max(1e-8,a)/Math.max(1e-8,b));
@@ -51,7 +51,7 @@ function recommend(){
   for(const fraction of [.10,.16,.22,.28])for(let span=1;span<=Y-.6;span+=.1){
     const x=fraction*X, seatX=x+Math.sqrt(3)*span/2;
     if(seatX>X-.45)continue;
-    const rig={pair:[1,-1].map(sign=>[fraction,.5+sign*span/(2*Y)]),listener:[seatX/X,.5],toe:30};
+    const rig={...A,pair:[1,-1].map(sign=>[fraction,.5+sign*span/(2*Y)]),listener:[seatX/X,.5],toe:30};
     const {pair,p}=world(rig);
     if([...pair,p].some(collision))continue;
     const moves=[...pair,p].reduce((sum,q,i)=>sum+Math.hypot(...q.map((v,k)=>v-[...original.pair,original.p][i][k])),0);

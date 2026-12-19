@@ -176,3 +176,61 @@ function drawScope(){
   g.fillText("40 Hz                         1 kHz                        20 kHz",15,264);
 }
 lab.tabs.push([()=>W("청취","Listen"),listeningLab]);
+
+lab.seats=[];
+function speakersLab(){
+  const s=stage.sub,[X,Y,Z]=data.cfg.size;
+  $("labBody").innerHTML=`<canvas id="rigPlan" width="700" height="255"></canvas>
+  <div class="card"><h3>01　${W("음상과 높이","Imaging & height")}</h3>
+  <output id="rigDelta"></output><div id="rigTools"></div>
+  <button id="bestPair">${W("대칭 배치 추천 적용","Apply suggested symmetry")}</button><p id="bestMsg"></p></div>
+  <div class="card"><h3>02　SUB · ${W("저역 분리","Crossover")}</h3>
+  <button id="subOn"></button><p>${W("직접음만 적용 · 원음 모드 및 좌우 단독 재생 제외","Direct path only · bypassed in Dry, muted in solo")}</p><div id="subTools"></div></div>
+  <div class="card"><h3>03　${W("좌석 비교","Seat comparison")}</h3>
+  <p>${W("평면에서 내 자리를 옮기고 저장하세요. 차이가 작을수록 좌우가 균형을 이룹니다.","Move in Plan and save each seat. Smaller differences indicate better symmetry.")}</p><div id="seatRows"></div></div>`;
+  const summary=r=>{const m=metrics(r);return "Δ "+fixed(m.ms)+" ms　L−R "+fixed(m.level,1)+" dB"};
+  function update(){
+    refreshStage();
+    $("rigDelta").textContent=summary(stage);
+    $("subOn").textContent=s.on?"● SUB ON":"○ SUB OFF";
+    $("subOn").classList.toggle("active",s.on);
+    $("subTools").hidden=!s.on;
+    const g=$("rigPlan").getContext("2d");
+    g.clearRect(0,0,700,255);
+    const dot=([x,y],text,color)=>{
+      g.fillStyle=color;g.beginPath();g.arc(28+x*644,22+(1-y)*210,20,0,7);g.fill();
+      g.fillStyle="#071627";g.font="bold 18px system-ui";g.textAlign="center";g.fillText(text,28+x*644,28+(1-y)*210);
+    };
+    g.strokeStyle="#527289";g.lineWidth=2;
+    stage.pair.forEach(([x,y],i)=>{
+      g.beginPath();g.moveTo(28+x*644,22+(1-y)*210);g.lineTo(28+stage.listener[0]*644,22+(1-stage.listener[1])*210);g.stroke();
+      dot([x,y],"LR"[i],i?"#ffbc79":"#7de7cd");
+    });
+    if(s.on)dot([s.x,s.y],"SW","#ceadff");
+    dot(stage.listener,"◎","#93baff");
+    $("seatRows").replaceChildren();
+    for(let i=0;i<3;i++){
+      const row=document.createElement("div"),q=lab.seats[i];
+      row.className="line";
+      row.innerHTML=`<button>${i+1} · ${W("저장","Save")}</button><button style="flex:2" ${q?"":"disabled"}>${q?summary({...stage,listener:q}):"—"}</button>`;
+      row.firstChild.onclick=()=>{lab.seats[i]=stage.listener.slice();update()};
+      row.lastChild.onclick=()=>{stage.listener=q.slice();update()};
+      $("seatRows").append(row);
+    }
+  }
+  const add=(id,name,a,b,step,val,set,unit,root="rigTools")=>$(root).append(slider(id,name,a,b,step,val,x=>{set(x);update()},unit));
+  ["L","R",W("귀","Ear")].forEach((name,i)=>add("mount"+i,name,.35,Z-.32,.01,rigZ(stage,i),v=>i===2?stage.earZ=v:stage.heights[i]=v," m"));
+  add("directivity",W("지향성 · 무지향 → 카디오이드","Omni → cardioid"),0,100,1,stage.pattern*200,v=>stage.pattern=v/200,"%");
+  add("toeLab",W("토인","Toe-in"),0,45,1,stage.toe,v=>stage.toe=v,"°");
+  $("bestPair").onclick=()=>{
+    recommend();
+    if(design.compare){compareSide(1);$("toeLab").value=stage.toe;$("toeLab").oninput()}
+    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 A/B 비교","Applied · compare A/B in Studio");
+    update();
+  };
+  $("subOn").onclick=()=>{s.on=!s.on;update();if(playing)audio()};
+  add("crossHz","Crossover",40,160,5,s.hz,v=>s.hz=v," Hz","subTools");
+  for(const [axis,len] of [["x",X],["y",Y]])add("sub"+axis,axis.toUpperCase(),.25,len-.25,.01,s[axis]*len,v=>s[axis]=v/len," m","subTools");
+  update();
+}
+lab.tabs.push([()=>W("스피커","Speakers"),speakersLab]);

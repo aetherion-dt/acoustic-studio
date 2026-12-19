@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V11 · Plan a room, compare two layouts, hear the difference.**<br>
+**V12 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -26,6 +26,13 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 Open **Pro** to import a local WAV or FLAC, select a waveform loop and monitor output spectrum, channel RMS and phase correlation. Save two speaker layouts and identify a random X by ear. A/B switches use the same source timeline. This informal test does not equalize room output or establish statistical significance. Files stay in browser memory. The web build can load FLAC on demand. The offline edition includes all five tracks.
 
 **Pro**에서 내 음악을 열고 같은 구간을 반복하세요. 방에서 두 배치를 각각 저장하고 X가 어느 쪽인지 들어보세요. 서로 다른 방의 출력 레벨을 보정하지 않는 간이 비교입니다.
+
+
+### V12 · Speaker lab · 스피커와 좌석
+
+**Speakers** adjusts left/right heights, ear height and a shared directivity pattern. Compare three seats by direct arrival and level differences or apply a symmetric search. Turn on a mono sub with second-order low/high pass filters, adjustable crossover, position, distance gain and delay. This direct-only bass preview excludes sub reflections and room modes. Dry bypasses it. Head rotation uses the browser HRTF.
+
+**스피커**에서 좌우 높이와 귀 높이, 지향성을 설정하고 세 좌석을 비교하세요. 추천은 대칭 배치 후보 중 가구 충돌과 초기 반사 및 이동량을 고려합니다. 서브우퍼는 거리와 지연을 적용한 직접음 시연이며 실제 저역 공진을 예측하지 않습니다.
 
 
 ## Three ways to start · 시작하기
