@@ -61,6 +61,7 @@ with sync_playwright() as pw:
     p.tap('#gridLab')
     assert p.evaluate("design.grid && design.items.at(-1).type===5")
     tab(4)
+    p.tap("#externalMode")
     p.tap('#roomSetup summary')
     p.tap('[data-form="1"]')
     p.tap('#roomFit button[type="submit"]')
@@ -96,6 +97,7 @@ with sync_playwright() as pw:
     close()
     # Virtual cable. Never request real input or play the test sweep to hardware.
     tab(4)
+    p.tap("#externalMode")
     p.evaluate("""() => {
       const cable=ctx.createMediaStreamDestination();
       Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>cable.stream}});

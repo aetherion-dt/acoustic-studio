@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V20.1 · Plan a room, compare two layouts, hear the difference.**<br>
+**V21 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -138,6 +138,12 @@ Use a cropped overhead drawing or a straight-on photo of a printed plan. Tap the
 **Measure → Start measurement** with external stereo speakers. Keep the phone at ear height. Compare raw and fitted residuals, pin a channel’s largest gap, change one thing and retest. Clearing readings clears pins. The first two relative responses supply a three-band smoothed offset capped at ±4 dB. The third checks mean absolute error over 21 bands. Fitted views require high repeatability and ≥0.2 dB lower error. This is a same-seat check, with no physical material inference, playback EQ or independent accuracy claim.
 
 **측정 → 측정 시작** 전에 외부 스테레오 스피커를 연결하고 휴대폰을 귀 높이에 고정하세요. 채널별 최대 차이 대역을 저장하고 한 가지만 바꿔 재측정하세요. 측정 기록을 지우면 기준도 초기화됩니다. 처음 두 번의 상대 응답으로 인접 3대역을 평활화해 ±4 dB 안에서 보정합니다. 신뢰도가 높고 3회차 21대역 평균 절대 오차가 0.2 dB 이상 줄 때만 보정 비교가 열립니다. 같은 자리에서 예측을 점검하는 기능입니다. 벽 재질 추정이나 재생 EQ에는 적용되지 않습니다.
+
+### V21 · Phone only / 휴대폰 간편 측정
+
+Measure → Phone only. Disconnect other outputs, start low and keep the phone still. Three sweeps compare mean power at 80–240 ms with 20–80 ms after the dominant peak, subtracting a 400–520 ms floor estimate. Weak or inconsistent tails (spread over 3 dB) are rejected. This experimental indicator includes device processing and is unsuitable for SPL, bass or absolute RT60. Use Stereo pair for external speakers.
+
+측정 → 휴대폰만에서 외부 출력을 분리하고 낮은 음량으로 시작하세요. 3회 측정해 주 피크 뒤 20–80 ms 대비 80–240 ms 구간의 평균 에너지를 비교합니다. 신호가 약하거나 편차가 3 dB를 넘으면 판정을 보류합니다. 기기 처리 영향이 포함된 실험 지표이며 절대 음압·저역·잔향 시간 측정에는 부적합합니다.
 
 ## Three ways to start · 시작하기
 

@@ -576,13 +576,15 @@ function eqHints(fn){
 
 async function measureSweep(channel){
   if(lab.measuring)return;
+  const phone=channel==="phone";
+  $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=true;
   if(playing)$("play").click();
   $("roomSetup").open=false;$("roomSetup").hidden=true;
   $("importTools").open=false;$("importTools").hidden=true;$("lab").scrollTop=0;
   markProgress(channel==null?[0,1,0,1,0,1]:[channel],-1);
   $("beginSweep").hidden=true;
   $("repeatResults").replaceChildren();$("readingCSV").hidden=true;
-  lab.reading=null;lab.groups=null;showReading();
+  if(!phone){lab.reading=null;lab.groups=null;showReading()}
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
   lab.measuring=true;
@@ -594,6 +596,7 @@ async function measureSweep(channel){
     document.removeEventListener("visibilitychange",hide);
     window.removeEventListener("pagehide",leave);
     done=true;lab.measuring=false;
+    $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=false;
     mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
     try{source?.stop()}catch{}
@@ -640,13 +643,13 @@ async function measureSweep(channel){
     }
     if(done)return;
     const fs=ctx.sampleRate,x=sweep(fs);
-    const order=channel==null?[0,1,0,1,0,1]:[channel],runs=[];
+    const order=phone?[0,0,0]:channel==null?[0,1,0,1,0,1]:[channel],runs=[];
     mic=ctx.createMediaStreamSource(stream);
     const next=()=>{
       if(done)return;
-      const ch=order[runs.length],label="LR"[ch]+" · "+(runs.length+1)+" / "+order.length;
+      const ch=order[runs.length],label=(phone?"PHONE":"LR"[ch])+" · "+(runs.length+1)+" / "+order.length;
       const y=new Float32Array(Math.round(fs*4.4)),buf=ctx.createBuffer(2,x.length,fs);
-      buf.copyToChannel(x,ch);
+      buf.copyToChannel(x,ch);if(phone)buf.copyToChannel(x,1);
       source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
       tap=new AudioWorkletNode(ctx,"studio-capture");
       const capture=tap;
@@ -673,9 +676,17 @@ async function measureSweep(channel){
             return;
           }
           const {ir,response}=deconvolve(x,y,fs,true);
-          runs.push({rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[ch],channel:ch,stats:decayStats(ir,fs)});
+          if(phone)runs.push({tail:tailSample(ir,fs),processing});
+          else runs.push({rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[ch],channel:ch,stats:decayStats(ir,fs)});
           if(runs.length<order.length){timer=setTimeout(next,180);return}
           stop();
+          if(phone){
+            lab.phone=phoneSummary(runs);
+            phoneReport(lab.phone);
+            status.textContent="";
+            $("phoneResult").scrollIntoView({block:"center"});
+            return;
+          }
           markProgress(order,runs.length);
           if(order.length===1){lab.groups=null;lab.reading=runs[0];showReading()}
           else installRuns(runs);
@@ -736,7 +747,7 @@ function measureLab(){
   <p>${W("각 곡선은 200–1600 Hz 내 가용 구간의 평균 기준입니다. 마이크·기기 처리가 포함된 상대 응답이며 절대 SPL이 아닙니다. EQ는 자동 적용되지 않습니다.","Each trace references its available 200–1600 Hz mean. Device processing and mic response affect readings. No absolute SPL. EQ is advisory.")}</p>
   <button class="noPrint" id="printLab">↓ PDF · ${W("인쇄 / 저장","Print / save")}</button>
   <button class="noPrint" id="clearLab">${W("결과 지우기","Clear reading")}</button>`;
-  roomForm();
+  phoneSetup();roomForm();
   $("testChannel").value=lab.reading?.channel??0;
   $("testChannel").onchange=()=>{lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
   markProgress([0,1,0,1,0,1],-1);

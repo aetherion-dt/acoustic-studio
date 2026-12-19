@@ -59,6 +59,7 @@ with sync_playwright() as pw:
     p.wait_for_function('data.cfg.size[0]===5')
     p.tap('#theme')
     p.tap('[data-tab="4"]')
+    p.tap('#externalMode')
     p.evaluate("""()=>{
       const base=relativeBands(curveFromIR(modelIR(0),24000));
       const make=(gain)=>({channel:0,rows:repeatHz.map((hz,j)=>[hz,base[j]+(j<6?gain:0)])});

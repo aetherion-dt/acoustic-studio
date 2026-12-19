@@ -67,3 +67,4 @@ finally:
         server.wait()
 run('verify_pro.py')
 run('verify_floor.py')
+run('verify_quick.py')
