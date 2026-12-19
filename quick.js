@@ -16,12 +16,12 @@ function phoneSummary(runs){
   if(values.length!==3||!values.every(Number.isFinite))return null;
   const spread=Math.max(...values)-Math.min(...values);
   if(spread>3)return null;
-  return {value:middle(values),spread,processing:runs[0].processing};
+  return {values,value:middle(values),spread,processing:runs[0].processing};
 }
 function phoneSpots(){
   const key=JSON.stringify([design.plan,data.cfg.size]);
   if(lab.spotKey!==key){
-    lab.spotKey=key;lab.spots=[];lab.spot=null;lab.phone=null;lab.phoneRef=null;
+    lab.spotKey=key;lab.twin=null;lab.spots=[];lab.spot=null;lab.phone=null;lab.phoneRef=null;
   }
   const g=planGeometry(),[w,h]=data.cfg.size;
   const root=$("spotMap");
@@ -88,11 +88,54 @@ function phoneSetup(){
   $("externalMode").onclick=()=>choose(false);
   $("quickStart").onclick=()=>{
     $("phoneResult").replaceChildren();
-    lab.pendingSpot=null;lab.phone=null;measureSweep("phone");
+    lab.pendingSpot=null;lab.twin=null;designReport();lab.phone=null;measureSweep("phone");
   };
   choose(true);phoneSpots();
   if(lab.phone)phoneReport(lab.phone);
 }
+// A diffuse, single-slope energy decay scenario. Fit two repeats and
+// validate the direction of the update on a separate third capture.
+function tailPrediction(seconds){
+  const k=6*Math.LN10/seconds;
+  const mean=(a,b)=>(Math.exp(-a*k)-Math.exp(-b*k))/(k*(b-a));
+  return 10*Math.log10(mean(.08,.24)/mean(.02,.08));
+}
+function fitDecay(result){
+  if(!result?.values||result.spread>1.5||result.processing.includes("ON"))return null;
+  const [a,b,c]=result.values,target=(a+b)/2;
+  const base=roomEstimates().rt;
+  let factor=1;
+  for(let i=70;i<=130;i++){
+    const error=f=>Math.abs(tailPrediction(base/f)-target);
+    if(error(i/100)<error(factor))factor=i/100;
+  }
+  const raw=Math.abs(tailPrediction(base)-c),fit=Math.abs(tailPrediction(base/factor)-c);
+  if(!Number.isFinite(raw+fit)||fit>2||raw-fit<Math.max(.5,result.spread))return null;
+  return {factor,raw,fit,base,key:JSON.stringify([design.plan,data.cfg.size,data.cfg.alpha])};
+}
+function adjustedDecay(seconds){
+  return lab.twin?.key===JSON.stringify([design.plan,data.cfg.size,data.cfg.alpha])?
+    seconds/lab.twin.factor:seconds;
+}
+
+function twinCard(result){
+  const host=$("twinFit");
+  const candidate=fitDecay(result),active=lab.twin?.result===result;
+  host.innerHTML=`<summary>${W("내 방 모델과 비교","Compare with my room")} · ${data.cfg.size.join(" × ")} m</summary>
+    <p>${W("먼저 내 방 만들기에서 치수와 재질을 맞추세요. 단순한 지수 감쇠를 가정합니다.","Set dimensions and finishes first. Assumes exponential decay.")}</p>
+    <div class="tailRow"><span>${W("모델","Model")}</span><div><i style="width:${100*10**(tailPrediction(roomEstimates().rt)/20)}%"></i></div><b>${fixed(tailPrediction(roomEstimates().rt),1)} dB</b></div>
+    <div class="tailRow"><span>${W("측정","Phone")}</span><div><i style="width:${100*10**(result.value/20)}%"></i></div><b>${fixed(result.value,1)} dB</b></div>
+    ${candidate?`<h3>${W("3회차 오차","Sweep 3 error")}　${fixed(candidate.raw,1)} → ${fixed(candidate.fit,1)} dB</h3>
+      <p>${W("모델 잔향 추정","Model decay estimate")}　${fixed(candidate.base)} → ${fixed(candidate.base/candidate.factor)} s</p>
+      <button class="active" id="toggleTwin">${active?W("원본 복원","Restore original"):W("설계에 보정 적용","Use fit in design")}</button>`:
+      `<p>${W("보정 보류 · 반복 편차나 기기 처리, 3회차 오차를 확인하세요.","Fit withheld. Check repeat spread, device processing and third-sweep agreement.")}</p>`}
+    <p>${W("1·2회로 맞추고 3회로 점검한 실험적 추정입니다. 개별 벽이나 재생음은 바뀌지 않습니다.","Experimental estimate from two runs checked on the third. Does not change wall properties or playback.")}</p>`;
+  if(candidate)$("toggleTwin").onclick=()=>{
+    lab.twin=active?null:{...candidate,result};
+    designReport();twinCard(result);
+  };
+}
+
 function phoneReport(result){
   const panel=$("phoneResult");
   if(!result){
@@ -117,12 +160,14 @@ function phoneReport(result){
     <div class="nextTry">${tip}</div>
     <div class="line"><button id="pinPhone">${W("현재 기준 저장","Pin current")}</button>
     <button id="repeatPhone" class="active">${W("다시 측정","Retest")}</button></div>
+    <details id="twinFit"></details>
     <details><summary>${W("판정 기준과 한계","Method & limits")}</summary>
     <p>${W("20–80 ms 대비 80–240 ms의 평균 에너지입니다. 1 dB와 두 편차를 모두 넘는 변화만 표시합니다. 기기 처리 영향이 포함되며 절대 잔향 시간이나 명료도가 아닙니다.","Mean power at 80–240 ms relative to 20–80 ms. Changes must exceed 1 dB and both spreads. Includes device effects. Cannot establish RT60 or clarity.")}</p>
     <p>${result.processing}</p><button id="forgetPhone">${W("기록 지우기","Clear readings")}</button></details>`;
+  twinCard(result);
   $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result)};
   $("repeatPhone").onclick=()=>$("quickStart").click();
-  $("forgetPhone").onclick=()=>{lab.phoneRef=lab.phone=null;lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
+  $("forgetPhone").onclick=()=>{lab.twin=null;designReport();lab.phoneRef=lab.phone=null;lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
 #labBody.phoneOnly>:not(#phonePanel):not(#autoPanel),#labBody.phoneOnly #autoPanel>:not(#micStatus):not(#abortSweep):not(#runProgress){display:none!important}
@@ -130,6 +175,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #phoneCard{margin-top:12px;background:linear-gradient(145deg,#42cab217,transparent)}
 #lab #phoneCard small{color:var(--mint);font-weight:700;letter-spacing:2px}
 #lab #phoneCard h2{font-size:21px;letter-spacing:-.6px;margin:6px 0}
+#lab #twinFit{border:1px solid #819ab544;border-radius:10px;padding:10px;margin:12px 0}
 #lab #spotMap{margin:8px 0;padding:7px;background:#7f9cbe12;border-radius:12px}
 #lab #spotMap summary{color:var(--mint);padding:6px;cursor:pointer}
 #lab #quickStart{width:100%;font-size:16px;min-height:50px}

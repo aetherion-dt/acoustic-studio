@@ -25,10 +25,22 @@ with sync_playwright() as pw:
     assert '8.0' in p.inner_text('#phoneResult')
     p.tap('#pinPhone')
     p.evaluate("phoneReport({value:-12,spread:.5,processing:'Test'})")
-    assert len(p.locator('.tailRow').all())==2
+    assert len(p.locator('#phoneResult > .tailRow').all())==2
     assert '빨리' in p.inner_text('#phoneResult') or 'Faster' in p.inner_text('#phoneResult')
     p.locator('#phoneResult').evaluate('el=>el.scrollIntoView({block:"center"})')
     p.screenshot(path="output/report.png",scale="css")
+    assert p.evaluate("""()=>{
+      const v=tailPrediction(roomEstimates().rt/1.27);
+      const sample=phoneSummary([v,v,v].map(tail=>({tail,processing:'AEC OFF'})));
+      if(fitDecay({...sample,processing:'AGC ON'})||fitDecay({...sample,spread:3}))return false;
+      phoneReport(sample);
+      return !!fitDecay(sample);
+    }""")
+    p.tap('#twinFit summary')
+    p.tap('#toggleTwin')
+    assert p.evaluate('adjustedDecay(1)<1')
+    p.tap('#toggleTwin')
+    assert p.evaluate('adjustedDecay(1)===1')
     p.tap('#spotMap summary')
     p.tap('#pickSpot')
     assert p.is_enabled('#scanSpot')

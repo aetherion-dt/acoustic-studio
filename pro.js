@@ -468,9 +468,9 @@ function treatedAlpha(enabled=design.treated){
   return out;
 }
 function treatmentLab(){
-  const plain=roomEstimates(data.cfg.alpha).rt;
-  const after=roomEstimates(treatedAlpha(true)).rt;
-  $("labBody").innerHTML=`<h3>RT60　·　${W("면적 가중 예측","Area-weighted estimate")}</h3>
+  const plain=adjustedDecay(roomEstimates(data.cfg.alpha).rt);
+  const after=adjustedDecay(roomEstimates(treatedAlpha(true)).rt);
+  $("labBody").innerHTML=`<h3>RT60　·　${adjustedDecay(1)!==1?W("간편 보정 추정","Phone fit estimate"):W("면적 가중 예측","Area-weighted estimate")}</h3>
   ${[plain,after].map((v,i)=>`<div style="padding:9px 0">${i?W("적용","Treated"):W("기본","Original")}　<b>${fixed(v,3)} s</b>
   <div style="height:10px;margin-top:7px;border-radius:8px;width:${100*v/Math.max(plain,after)}%;background:${i?"#35bb9b":"#869bd1"}"></div></div>`).join("")}
   <div class="line"><button id="beforeLab">A · ${W("기본","Before")}</button><button id="afterLab">B · ${W("적용","After")}</button></div>

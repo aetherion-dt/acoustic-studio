@@ -97,7 +97,7 @@ function designReport(){
   const fmt=q=>q.map(v=>fixed(v)).join(" / ");
   const tile=(name,value,caption)=>'<div><small>'+name+'</small><strong>'+value+'</strong><small>'+caption+'</small></div>';
   $("insights").innerHTML=
-    tile(w("예상 잔향 RT60","Estimated RT60"),fixed(rt)+" s",w("사빈식 · 광대역","Sabine · broadband"))+
+    tile(w("예상 잔향 RT60","Estimated RT60"),fixed(adjustedDecay(rt))+" s",adjustedDecay(rt)!==rt?w("간편 보정 · 추정","Phone fit · estimate"):w("사빈식 · 광대역","Sabine · broadband"))+
     tile(w("저역 축 모드","Axial fundamentals"),fixed(modes[0].hz,1)+" Hz",w("최저 공진 후보","Lowest resonance"))+
     tile(w("경계 간섭 SBIR","Boundary interference"),gap>.001?Math.round(343/(2*gap))+" Hz":"—",w("최강 반사와 역위상","First opposition"))+
     tile(w("직접음 L − R","Direct L − R"),m.paths.some(t=>t.wall<0&&t.blocked)?"—":fixed(m.level,1)+" dB",w("머리 중심 기준","At head centre"));

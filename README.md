@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V24 · Plan a room, compare two layouts, hear the difference.**<br>
+**V25 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -162,6 +162,12 @@ Select up to six points on your current floor and run a phone check at each one.
 Build my room → Trace a floor plan → Detect outline. Tap inside one bright room with dark closed walls. Confirm the outline and enter the length of edge ①–②. Check ceiling height separately. The local pixel tracer ignores interior holes. Open doors, text and shadows can cause errors. Manual tracing remains available.
 
 내 방 만들기 → 평면도 사진으로 그리기 → 윤곽 자동 찾기에서 어두운 벽으로 닫힌 밝은 바닥을 누르세요. 윤곽을 확인하고 ①–② 길이와 천장 높이를 입력하세요. 기둥은 별도로 추가하세요. 열린 문·글자·그림자 때문에 인식이 어려우면 직접 그릴 수 있습니다.
+
+### V25 · Decay calibration / 감쇠 모델 보정
+
+Phone results → Compare with my room. A single exponential decay model maps the Sabine estimate to the two time windows. Fit an effective loss multiplier (0.70–1.30) on two sweeps. Offer the reversible design estimate only when sweep 3 error is ≤2 dB and improves by at least the larger of 0.5 dB or repeat spread. Spread above 1.5 dB or reported active processing blocks fitting. Unknown processing can still bias the result. Playback is unchanged.
+
+휴대폰 측정 결과의 내 방 모델과 비교에서 확인하세요. 단일 지수 감쇠 가정으로 사빈식 추정치에 보정 계수를 적용합니다. 3회차 오차가 2 dB 이하이고 개선 폭이 0.5 dB 및 반복 편차 이상일 때만 설계에 적용할 수 있습니다. 편차가 1.5 dB를 넘거나 기기 처리가 켜져 있다고 보고되면 보류합니다. 미보고 처리의 영향은 남을 수 있습니다. 실측 RT60이나 재질 판별이 아니며 재생음은 유지됩니다.
 
 ## Three ways to start · 시작하기
 
