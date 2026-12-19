@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V25 · Plan a room, compare two layouts, hear the difference.**<br>
+**V26 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -14,6 +14,18 @@
 **WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
 </div>
+
+### Start with your phone · 스마트폰으로 시작하기
+
+<p align="center">
+<img src="phone-check.png" width="31%" alt="Start three sweeps with a phone">
+<img src="phone-compare.png" width="31%" alt="Synthetic example comparing late energy before and after">
+<img src="layout-search.png" width="31%" alt="Simulated speaker and absorber placement options">
+</p>
+
+**Demo values are synthetic.** Disconnect headphones and Bluetooth. Start at a low volume, keep the phone at ear height and open **Measure → Phone only → Start phone check**. Allow microphone access. Pin a stable result and change just one thing before repeating. The phone may suppress its own sound. If there is no reliable decay, check the output route and room noise. Never turn up to maximum to force a reading.
+
+**위 수치는 합성 검증 예시입니다.** 이어폰과 Bluetooth를 분리하고 낮은 음량으로 시작하세요. 귀 높이에 고정한 뒤 **측정 → 휴대폰만 → 간편 측정 시작**을 누르고 마이크를 허용하세요. 결과가 안정적이면 기준을 저장하고 한 가지만 바꿔 다시 측정하세요. 기기가 자체 재생음을 제거할 수 있습니다. 결과가 나오지 않으면 출력 경로와 주변 소음을 확인하고 최대 음량으로 올리지 마세요.
 
 ### 10 editable templates · 방 템플릿 10종
 
@@ -39,7 +51,7 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 
 헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
 
-> **Model and measurement.** Only Measure uses imported response curves or microphone readings. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
+> **Model and measurement.** Measure collects readings. Design can use an optional phone-based decay fit. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
 
 <p align="center">
 <img src="room-v15.png" width="30%" alt="Mobile room controls in dark mode">
@@ -56,9 +68,9 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 
 *Illustrative synthetic input · 결과 예시는 합성 데이터입니다.*
 
-**Measure → My room** sets a rectangular room, speakers and listening position in metres. Square, long and wide are starting dimensions. Match the wall materials in Edit room. **Start measurement** requests microphone access and plays L1, R1, L2, R2, L3, R3 over about 30 seconds. Connect the phone to stereo speakers, remove headphones and begin at low volume. Keep the phone still at ear height with the page visible. Stop or leave the page to end capture. Verify that the speakers take turns. The browser cannot confirm physical routing.
+**Measure → Stereo pair → My room** sets a rectangular room, speakers and listening position in metres. Square, long and wide are starting dimensions. Match the wall materials in Edit room. **Start measurement** requests microphone access and plays L1, R1, L2, R2, L3, R3 over about 30 seconds. Connect the phone to stereo speakers, remove headphones and begin at low volume. Keep the phone still at ear height with the page visible. Stop or leave the page to end capture. Verify that the speakers take turns. The browser cannot confirm physical routing.
 
-**측정 → 내 방 설정**에서 정사각형·긴 방·넓은 방 중 하나를 선택하거나 실제 치수와 스피커 및 귀 위치를 입력하세요. 재질은 방 편집에서 바꿀 수 있습니다. 휴대폰을 외부 스테레오 스피커에 연결하고 헤드폰을 벗은 뒤 낮은 음량에서 **측정 시작**을 누르세요. 약 30초간 화면을 켜 두고 휴대폰을 귀 높이에 고정합니다. 실제로 좌우가 번갈아 울리는지 확인하세요. 중단 버튼을 누르거나 페이지를 떠나면 마이크 입력이 종료됩니다.
+**측정 → 외부 스피커 → 내 방 설정**에서 정사각형·긴 방·넓은 방 중 하나를 선택하거나 실제 치수와 스피커 및 귀 위치를 입력하세요. 재질은 방 편집에서 바꿀 수 있습니다. 휴대폰을 외부 스테레오 스피커에 연결하고 헤드폰을 벗은 뒤 낮은 음량에서 **측정 시작**을 누르세요. 약 30초간 화면을 켜 두고 휴대폰을 귀 높이에 고정합니다. 실제로 좌우가 번갈아 울리는지 확인하세요. 중단 버튼을 누르거나 페이지를 떠나면 마이크 입력이 종료됩니다.
 
 - **Repeatability / 반복 신뢰도** compares maximum minus minimum over the repeated relative responses in each of 21 third-octave bands from 50 Hz to 5 kHz. High requires median spread ≤1 dB and worst spread ≤3 dB. Fair requires ≤2 and ≤6 dB. Otherwise repeat. These app heuristics cannot establish microphone accuracy.
 - **Model gap / 예측 차이** averages absolute differences between the band medians and the current 18th-order main speaker model. Each curve is referenced to its 200–1600 Hz band mean. The gap includes real speaker response, microphone processing, positioning and room effects. It is not a measurement of simulator accuracy.
@@ -168,6 +180,12 @@ Build my room → Trace a floor plan → Detect outline. Tap inside one bright r
 Phone results → Compare with my room. A single exponential decay model maps the Sabine estimate to the two time windows. Fit an effective loss multiplier (0.70–1.30) on two sweeps. Offer the reversible design estimate only when sweep 3 error is ≤2 dB and improves by at least the larger of 0.5 dB or repeat spread. Spread above 1.5 dB or reported active processing blocks fitting. Unknown processing can still bias the result. Playback is unchanged.
 
 휴대폰 측정 결과의 내 방 모델과 비교에서 확인하세요. 단일 지수 감쇠 가정으로 사빈식 추정치에 보정 계수를 적용합니다. 3회차 오차가 2 dB 이하이고 개선 폭이 0.5 dB 및 반복 편차 이상일 때만 설계에 적용할 수 있습니다. 편차가 1.5 dB를 넘거나 기기 처리가 켜져 있다고 보고되면 보류합니다. 미보고 처리의 영향은 남을 수 있습니다. 실측 RT60이나 재질 판별이 아니며 재생음은 유지됩니다.
+
+### V26 · Layout optimizer / 배치 최적화
+
+Find a layout → Balanced, Less moving or Less reflection. Search shifted 60° stereo triangles, excluding blocked direct paths and collisions. Compare A/B, check the total move and try an absorber on a clear axis-aligned wall. Undo restores the previous rig. The weighted search is a heuristic, not a global optimum. Panel effects use wall-average absorption.
+
+배치 추천에서 균형·최소 이동·약한 반사 중 하나를 선택하세요. 중심을 옮긴 60° 삼각형 후보에서 가림과 충돌을 제외하고, 이동 거리와 초기 반사를 가중 비교합니다. 가능한 벽에 흡음 패널을 제안하며 적용 후 되돌릴 수 있습니다. 후보 안에서의 비교로, 실제 설치 전 창문과 통로를 확인하세요.
 
 ## Three ways to start · 시작하기
 

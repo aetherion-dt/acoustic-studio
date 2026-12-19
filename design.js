@@ -46,25 +46,96 @@ function metrics(rig){
     reflection:db(Math.sqrt(early[0]),Math.sqrt(early[1])),
     energy:db(Math.sqrt(early[0]+early[1]),Math.hypot(l.amp,r.amp)),paths};
 }
-function recommend(){
-  const A=snapshotRig(), [X,Y]=data.cfg.size, original=world(A);
-  let best=Infinity, B=null;
-  // Search symmetric 60 degree triangles facing +X. Prefer short moves
-  // and weaker, more symmetric first reflections within that family.
-  for(const fraction of [.10,.16,.22,.28])for(let span=1;span<=Y-.6;span+=.1){
-    const x=fraction*X, seatX=x+Math.sqrt(3)*span/2;
-    if(seatX>X-.45)continue;
-    const rig={...A,pair:[1,-1].map(sign=>[fraction,.5+sign*span/(2*Y)]),listener:[seatX/X,.5],toe:30};
-    const {pair,p}=world(rig);
-    if([...pair,p].some(collision))continue;
-    const moves=[...pair,p].reduce((sum,q,i)=>sum+Math.hypot(...q.map((v,k)=>v-[...original.pair,original.p][i][k])),0);
-    const m=metrics(rig), score=moves+.12*Math.abs(m.reflection)+.15*m.energy;
-    if(score<best){best=score;B=rig}
+
+// Search shifted 60-degree listening triangles with unobstructed direct paths.
+function searchRoom(A,goal){
+  const [X,Y]=data.cfg.size,original=world(A),g=planGeometry(),choices=[];
+  for(const center of [.5,.4,.6,.3,.7])
+    for(const fraction of [.1,.16,.22,.28])
+      for(let span=1;span<=Y-.6;span+=.15){
+        const seatX=fraction*X+Math.sqrt(3)*span/2;
+        if(seatX>X-.45||span/2+.3>Math.min(center,1-center)*Y)continue;
+        const pair=[1,-1].map(sign=>[fraction,center+sign*span/(2*Y)]);
+        const rig={...A,pair,listener:[seatX/X,center],toe:30};
+        const room=world(rig),points=[...room.pair,room.p];
+        if(points.some(q=>!inRoom(q,g,.21)||collision(q)))continue;
+        const m=metrics(rig);
+        if(m.paths.some(t=>t.wall<0&&t.blocked))continue;
+        const distance=points.reduce((sum,q,i)=>{
+          const old=[...original.pair,original.p][i];
+          return sum+Math.hypot(q[0]-old[0],q[1]-old[1]);
+        },0);
+        const score=distance*[1,3,.2][goal]+Math.abs(m.reflection)*.25+
+          m.energy*[.24,.1,.8][goal]+Math.abs(m.level)+m.ms;
+        choices.push({score,rig,distance});
+      }
+  choices.sort((a,b)=>goal===1?a.distance-b.distance||a.score-b.score:a.score-b.score);
+  return {best:choices[0],count:choices.length};
+}
+function suggestPanel(rig){
+  const [X,Y,Z]=data.cfg.size,g=planGeometry(),a=treatedAlpha(true);
+  const paths=metrics(rig).paths,candidates=[];
+  for(const {wall,bounce:[x,y,z],blocked} of paths){
+    if(blocked||wall<0||wall>3||a[wall]>=.85||z<.65||z>Z-.65)continue;
+    const turn=wall<2,along=turn?y:x;
+    if(Math.abs([x,x-X,y,y-Y][wall])>.01)continue;
+    if(!g.edges.some(e=>!e.open&&!e.post&&e.wall===wall&&
+      Math.abs(e.normal[turn?1:0])<1e-6&&segmentDistance([x,y],e.a,e.b)<.01&&
+      Math.min(...[e.a,e.b].map(p=>Math.hypot(p[0]-x,p[1]-y)))>=.6))continue;
+    const panel={type:5,turn,x,y};fitItem(panel);
+    const [w,h]=bounds(panel);
+    if(design.items.some(o=>{
+      const [u,v]=bounds(o);
+      return Math.abs(o.x-panel.x)<(w+u)/2&&Math.abs(o.y-panel.y)<(h+v)/2;
+    }))continue;
+    const loss=treatedAlpha(true,[...design.items,panel])[wall]-a[wall];
+    const energy=paths.filter(t=>t.wall===wall).reduce((s,t)=>s+t.amp*t.amp,0);
+    if(loss>0)candidates.push({panel,wall,along,score:energy*loss/(1-a[wall])});
   }
+  return candidates.sort((a,b)=>b.score-a.score)[0];
+}
+
+function goalControls(){
+  const box=$("goalChoices");
+  box.innerHTML=W(["균형","최소 이동","약한 반사"],["Balanced","Less moving","Less reflection"]).map((name,i)=>
+    `<button class="${i===design.goal?"on":""}" aria-pressed="${design.goal===i}" data-goal="${i}">${name}</button>`).join("");
+  box.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+    if(design.compare)Object.assign(stage,structuredClone(design.compare[0]));
+    recommend(+btn.dataset.goal);refreshStage();
+  });
+}
+function optimizerReport(A,B){
+  const panel=suggestPanel(B);
+  $("optStats").textContent=design.candidates+W("개 배치 비교 · 총 이동 "," layouts · total move ")+fixed(design.distance,1)+" m";
+  const preview=$("panelPreview");
+  if(!panel){
+    preview.textContent=W("빈 벽면에 맞는 패널 후보를 찾지 못했습니다.","No clear panel placement on supported walls.");
+    return;
+  }
+  const {panel:item,wall,along}=panel;
+  const now=adjustedDecay(roomEstimates(treatedAlpha(true)).rt);
+  const alpha=treatedAlpha(true,[...design.items,item]);
+  const after=adjustedDecay(roomEstimates(alpha).rt);
+  preview.innerHTML=`<strong>${W("B에서 시도할 흡음 패널","Panel to try in B")} · 120 × 130 cm</strong>
+    <p>${wallNames()[wall]} · ${wall<2?"Y":"X"} ${fixed(along)} m　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
+    <small>${W("벽 전체 평균 흡음 기준입니다. 패널을 실제로 설치하기 전에 창문과 통로를 확인하세요.","Wall-average absorption. Check windows and access before installation.")}</small>
+    <button id="tryPanel">${W("B 배치와 패널 적용","Apply B with panel")}</button>`;
+  $("tryPanel").onclick=()=>{
+    design.optUndo={rig:structuredClone(A),treated:design.treated,item};
+    Object.assign(stage,structuredClone(B));design.compare=null;
+    design.items.push(item);design.treated=true;design.selected=design.items.length-1;
+    refreshStage();$("iso").click();
+  };
+}
+
+function recommend(goal=0){
+  const A=snapshotRig(),result=searchRoom(A,goal),B=result.best?.rig;
+  design.goal=goal;design.distance=result.best?.distance;design.candidates=result.count;
+  goalControls();
   design.matched=!!B && A.toe===B.toe &&
     [...A.pair.flat(),...A.listener].every((v,i)=>Math.abs(v-[...B.pair.flat(),...B.listener][i])<1e-6);
   design.matchKey=JSON.stringify(A);
-  design.compare=B&&!design.matched?[A,B]:null;design.side=0;
+  design.compare=B?[A,B]:null;design.side=0;
   design.input=JSON.stringify(data.cfg);
   design.blocked=!B;
   report();
@@ -118,8 +189,11 @@ function designReport(){
   }
   $("abRig").hidden=!design.compare;
   $("noFit").textContent=design.matched?w("이미 추천 배치와 일치합니다. 추가 이동이 필요하지 않습니다.","Already in the suggested layout. No move needed."):design.blocked?w("가구와 겹치지 않는 대칭 배치를 찾지 못했습니다.","No clear symmetric layout found."):"";
+  const undo=design.optUndo;
+  $("undoOpt").hidden=!undo||!design.items.includes(undo.item);
   if(!design.compare)return;
   const [A,B]=design.compare, a=metrics(A), b=metrics(B);
+  optimizerReport(A,B);
   const from=world(A),to=world(B);
   const delta=(v)=>Math.abs(v)<.005?"0":(v>0?"+":"")+Math.round(v*100);
   const row=(label,x,y,unit)=>'<tr><th>'+label+'</th><td>'+fixed(x)+'</td><td>'+fixed(y)+' '+unit+'</td></tr>';
@@ -154,6 +228,14 @@ function initDesign(){
     $("closePanel").click();$("plan").click();refreshStage();
   };
   $("task01").onclick=openDraft;
+  $("undoOpt").onclick=()=>{
+    const undo=design.optUndo;
+    if(!undo)return;
+    design.items=design.items.filter(o=>o!==undo.item);
+    design.treated=undo.treated;design.selected=-1;
+    Object.assign(stage,undo.rig);design.optUndo=null;design.compare=null;
+    refreshStage();
+  };
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();

@@ -784,6 +784,13 @@
     .abGrid,#analytics {padding:16px;border-radius:16px;border:1px solid #88a7bd35;background:#527d9812;font-size:13px;line-height:1.6}
     .abGrid {align-items:center;margin-bottom:14px}
     #moveList {font:13px/1.7 monospace;color:var(--mint)}
+    #goalChoices{display:flex;gap:6px;padding:6px 0}
+    #goalChoices button{flex:1;min-height:44px;padding:6px;font-size:13px}
+    #optStats{color:var(--mint);font-size:13px;margin:4px 0 10px}
+    #panelPreview{grid-column:1/-1;border-top:1px solid #8599aa44;padding-top:10px}
+    #panelPreview p{margin:4px 0}
+    #panelPreview button{display:block;width:100%;margin-top:8px;min-height:44px}
+    #undoOpt[hidden]{display:none}
     #compareData td,#compareData th {padding:4px;font-size:12px}
     #analytics {order:3;margin-top:12px}
     #insights {grid-template-columns:repeat(4,1fr);margin-bottom:12px}
@@ -828,7 +835,7 @@
       body.consoleView #labDock button[aria-pressed=true]{background:var(--mint);color:#092535}
       body.consoleView #labDock button[aria-pressed=false]{background:transparent;color:inherit}
       body.consoleView.light #labDock button[aria-pressed=true]{color:white}
-      .consoleView #deskScroll #proposal:has(#abRig[hidden]):has(#noFit:empty){display:none}
+      .consoleView #deskScroll #proposal:has(#abRig[hidden]):has(#noFit:empty):has(#undoOpt[hidden]){display:none}
       .consoleView #deskScroll #proposal:has(#abRig:not([hidden])){margin-bottom:12px}
       .consoleView #designNav{grid-area:2/2;margin:0;gap:4px}
       .consoleView #designNav button{font-size:12px;justify-content:center;text-align:center;gap:4px;padding:4px;border-radius:10px}
@@ -892,7 +899,7 @@
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　25</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　26</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -937,11 +944,15 @@
     <div class="signal monoOnly"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</span></div>
   <div id="proposal" class="stageOnly" data-local>
     <div id="noFit"></div>
-    <div id="abRig" hidden><div class="abGrid">
+    <button id="undoOpt" hidden><span class="ko">↶ 배치와 패널 복원</span><span class="en">↶ Undo layout and panel</span></button>
+    <div id="abRig" hidden>
+      <div id="goalChoices"></div><p id="optStats"></p>
+      <div class="abGrid">
       <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">Move from A to B</span></h2>
         <div class="chips"><button id="exitAB" aria-label="Close A/B">×</button><button id="rigA">A · <span class="ko">현재 배치</span><span class="en">Original</span></button><button id="rigB">B · <span class="ko">추천 배치</span><span class="en">Suggested</span></button></div>
-        <small class="ko">중앙 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small></div>
+        <small class="ko">좌우 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small></div>
       <div id="moveList"></div><table id="compareData"></table>
+      <div id="panelPreview"></div>
     </div></div>
   </div>
   <div id="error"></div>

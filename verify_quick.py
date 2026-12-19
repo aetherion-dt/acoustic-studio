@@ -75,5 +75,19 @@ with sync_playwright() as pw:
         p.wait_for_function('!lab.measuring',timeout=42000)
         assert p.evaluate("lab.spots.length===1 && pulses===3 && phoneTrack.readyState==='ended' && !!lab.phone"),p.inner_text('#micStatus')
 
+    p.tap('#labClose')
+    p.tap('#task02')
+    assert p.evaluate("design.candidates>0&&!!design.compare")
+    p.tap('[data-goal="1"]')
+    short=p.evaluate("design.distance")
+    p.tap('[data-goal="2"]')
+    assert p.evaluate("design.distance")>=short-.001
+    p.locator('#proposal').evaluate("el=>el.scrollIntoView({block:'start'})")
+    p.wait_for_timeout(400)
+    p.screenshot(path='output/optimizer.png',scale='css')
+    p.tap('#tryPanel')
+    assert p.evaluate('design.items.at(-1).type===5')
+    p.tap('#undoOpt')
+    assert p.evaluate('!design.items.length')
     assert not errors, errors
     browser.close()

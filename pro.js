@@ -453,11 +453,11 @@ function analysisLab(ch=0){
 lab.tabs.push([()=>W("분석","Analysis"),analysisLab]);
 
 design.treated=true;
-function treatedAlpha(enabled=design.treated){
+function treatedAlpha(enabled=design.treated,items=design.items){
   const {alpha,size:[x,y,z]}=data.cfg;
-  if(!enabled||!design.items.length)return alpha;
+  if(!enabled||!items.length)return alpha;
   const areas=[y*z,y*z,x*z,x*z,x*y,x*y],used=areas.map(()=>0),out=alpha.slice();
-  for(const o of design.items){
+  for(const o of items){
     if(o.type<4)continue;
     const [, ,w,d,h]=catalog[o.type];
     const k=o.type===9?4:o.turn?+(o.x>x/2):2+Number(o.y>y/2);
