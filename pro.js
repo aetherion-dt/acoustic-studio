@@ -588,6 +588,15 @@ async function measureSweep(channel){
   if(!phone){lab.reading=null;lab.groups=null;showReading()}
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
+  let moved=false;
+  function motion(e){
+    const a=e.acceleration;
+    if(a&&Math.hypot(a.x,a.y,a.z)>2.5)moved=true;
+  }
+  if(phone){
+    $("quality").textContent=W("마이크 확인 중…","Checking microphone…");
+    window.addEventListener("devicemotion",motion);
+  }
   lab.measuring=true;
   const mutedControls=["singleSweep","repeatFiles","play","sound","lang","task02","task03","offset","align","rigA","rigB"];
   const savedDisabled=mutedControls.map(id=>$(id).disabled);
@@ -596,6 +605,8 @@ async function measureSweep(channel){
     if(done)return;
     document.removeEventListener("visibilitychange",hide);
     window.removeEventListener("pagehide",leave);
+    window.removeEventListener("devicemotion",motion);
+    if(phone&&!$("quality").children.length)$("quality").textContent="";
     done=true;lab.measuring=false;
     $("spotMap").hidden=false;
     $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=false;
@@ -671,14 +682,19 @@ async function measureSweep(channel){
           clearTimeout(timer);
           mic.disconnect();capture.port.postMessage("stop");capture.disconnect();capture.port.onmessage=null;
           source.disconnect();
-          if(peak>.995||peak<.0001||energy<=noise*60){
+          const quality=phone?inputCheck(y,fs,peak):null;
+          if(phone){
+            showCheck(quality,processing);
+            if(moved){stop();status.textContent=W("움직임 감지 · 고정 후 재시도","Movement detected. Stabilize and retry.");return}
+          }
+          if(quality?quality.reason:peak>.995||peak<.0001||energy<=noise*60){
             stop();
-            status.textContent=label+"　"+(peak>.995?W("입력 과부하 · 음량을 낮춰 다시 시작하세요.","Clipping. Lower volume and retry."):
+            status.textContent=label+"　"+(peak>=.995?W("입력 과부하 · 음량을 낮춰 다시 시작하세요.","Clipping. Lower volume and retry."):
               W("신호 부족 · 스피커 연결과 주변 소음을 확인하세요.","Weak signal. Check routing and background noise."));
             return;
           }
           const {ir,response}=deconvolve(x,y,fs,true);
-          if(phone)runs.push({tail:tailSample(ir,fs),processing});
+          if(phone)runs.push({tail:tailSample(ir,fs),processing,quality,fs});
           else runs.push({rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[ch],channel:ch,stats:decayStats(ir,fs)});
           if(runs.length<order.length){timer=setTimeout(next,180);return}
           stop();

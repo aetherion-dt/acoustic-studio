@@ -12,6 +12,12 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(Path('Acoustic-Studio.html').resolve().as_uri())
     p.wait_for_function('stage.view.length===3')
+    assert p.evaluate("""()=>{
+      const y=new Float32Array(4400).fill(.001);
+      if(inputCheck(y,1000,.001).reason!=="weak")return false;
+      y.fill(.05,500,3300);
+      return !inputCheck(y,1000,.05).reason&&inputCheck(y,1000,1).reason==="clip";
+    }""")
     p.tap('[data-tab="4"]')
     assert p.is_visible('#quickStart') and not p.is_visible('#beginSweep')
     assert p.evaluate("""()=>{

@@ -73,7 +73,7 @@ function phoneSetup(){
       return `<rect x="${i*4.9}" y="${35-h/2}" width="3" height="${h}" rx="1.5" fill="${i>30?"#db974d":"#38bca6"}"/>`;
     }).join("")}</svg>
     <p>${W("이어폰과 Bluetooth를 분리하고 음량을 낮추세요. 마이크와 스피커를 가리지 않게 귀 높이에 고정하세요.","Disconnect headphones and Bluetooth. Start at low volume. Keep the phone still at ear height with both ports clear.")}</p>
-    <details id="spotMap"></details>
+    <div id="quality" role="status"></div><details id="spotMap"></details>
     <button class="active" id="quickStart">◎　${W("간편 측정 시작","Start phone check")}</button>
     <p>${W("마이크 허용 후 소리가 3번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for three sweeps. Audio stays on this device.")}</p>
     <div id="phoneResult" role="status"></div></section></div>`);
@@ -190,4 +190,31 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 .tailRow:has(+.tailRow) i{background:#e49c4a}
 .tailRow b{text-align:right}
 .nextTry{background:#3bc9a417;border-left:3px solid var(--mint);padding:10px;margin:10px 0;border-radius:6px}
+</style>`);
+
+// Relative digital levels only. No absolute microphone calibration.
+function inputCheck(y,fs,peak){
+  const db=(a,b)=>{
+    let sum=0;
+    const start=Math.round(a*fs),end=Math.round(b*fs);
+    for(let i=start;i<end;i++)sum+=y[i]*y[i];
+    return 10*Math.log10(Math.max(1e-12,sum/(end-start)));
+  };
+  const before=db(.05,.25),after=db(4.15,4.38),signal=db(.5,3.3);
+  const margin=signal-Math.max(before,after);
+  return {before,after,margin,reason:peak>=.995?"clip":peak<.0001||margin<10?"weak":""};
+}
+function showCheck(q,processing){
+  const box=$("quality");
+  const v=n=>Math.round(n)+" dB";
+  box.innerHTML=`<div>${W("입력 여유도","Signal / background")} <b>${v(q.margin)}</b></div>
+    <div>${W("전후 배경","Background")} <b>${Math.round(q.before)} → ${Math.round(q.after)} dBFS</b></div>
+    <div>${W("기기 처리","Processing")} <b>${processing}</b></div>
+    ${processing.includes("?")?W("? = 기기 미보고","? = unreported"):""}`;
+  box.style.borderColor=q.reason?"#e49744":"#35bba5";
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+#quality:not(:empty){padding:10px 12px;border:1px solid #7496ac55;border-radius:14px;font-size:12px;line-height:1.8;background:#5683ad0b}
+#quality div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#quality b{font-variant-numeric:tabular-nums}
 </style>`);

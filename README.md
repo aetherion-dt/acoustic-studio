@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V26 · Plan a room, compare two layouts, hear the difference.**<br>
+**V27 · Phone input check**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
@@ -367,3 +367,11 @@ These figures compare the offline engine with the Python model. They do not meas
 ## License
 
 [MIT](LICENSE) · Copyright © 2026 Aetherion. See the [guide](docs/guide.md) for third-party software licenses.
+
+### V27 · Phone input check
+
+첫 회차부터 전후 배경 대비 10 dB 미만 또는 피크 0.995 이상이면 보류합니다. dBFS는 절대 음압이 아닙니다.
+
+Each sweep checks pre/post background and clipping. Motion rejection needs sensor events. Verify output routing manually. Unknown processing is marked ?.
+
+各回の前後の背景音と入力飽和を確認。出力先は手動で確認してください。
