@@ -577,6 +577,7 @@ function eqHints(fn){
 async function measureSweep(channel){
   if(lab.measuring)return;
   const phone=channel==="phone";
+  $("spotMap").hidden=true;
   $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=true;
   if(playing)$("play").click();
   $("roomSetup").open=false;$("roomSetup").hidden=true;
@@ -596,6 +597,7 @@ async function measureSweep(channel){
     document.removeEventListener("visibilitychange",hide);
     window.removeEventListener("pagehide",leave);
     done=true;lab.measuring=false;
+    $("spotMap").hidden=false;
     $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=false;
     mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
@@ -682,9 +684,16 @@ async function measureSweep(channel){
           stop();
           if(phone){
             lab.phone=phoneSummary(runs);
+            const spot=lab.pendingSpot;
+            lab.pendingSpot=null;
+            phoneSpots();
+            if(spot&&spot.key===lab.spotKey&&lab.phone){
+              lab.spots.push({...lab.phone,q:spot.q});
+              lab.spot=null;phoneSpots();$("spotMap").open=true;
+            }
             phoneReport(lab.phone);
             status.textContent="";
-            $("phoneResult").scrollIntoView({block:"center"});
+            $(spot&&lab.phone?"spotMap":"phoneResult").scrollIntoView({block:"center"});
             return;
           }
           markProgress(order,runs.length);

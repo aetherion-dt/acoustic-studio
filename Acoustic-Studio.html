@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　22</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　23</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -3577,6 +3577,7 @@ function eqHints(fn){
 async function measureSweep(channel){
   if(lab.measuring)return;
   const phone=channel==="phone";
+  $("spotMap").hidden=true;
   $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=true;
   if(playing)$("play").click();
   $("roomSetup").open=false;$("roomSetup").hidden=true;
@@ -3596,6 +3597,7 @@ async function measureSweep(channel){
     document.removeEventListener("visibilitychange",hide);
     window.removeEventListener("pagehide",leave);
     done=true;lab.measuring=false;
+    $("spotMap").hidden=false;
     $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=false;
     mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
@@ -3682,9 +3684,16 @@ async function measureSweep(channel){
           stop();
           if(phone){
             lab.phone=phoneSummary(runs);
+            const spot=lab.pendingSpot;
+            lab.pendingSpot=null;
+            phoneSpots();
+            if(spot&&spot.key===lab.spotKey&&lab.phone){
+              lab.spots.push({...lab.phone,q:spot.q});
+              lab.spot=null;phoneSpots();$("spotMap").open=true;
+            }
             phoneReport(lab.phone);
             status.textContent="";
-            $("phoneResult").scrollIntoView({block:"center"});
+            $(spot&&lab.phone?"spotMap":"phoneResult").scrollIntoView({block:"center"});
             return;
           }
           markProgress(order,runs.length);
@@ -4173,6 +4182,48 @@ function phoneSummary(runs){
   if(spread>3)return null;
   return {value:middle(values),spread,processing:runs[0].processing};
 }
+function phoneSpots(){
+  const key=JSON.stringify([design.plan,data.cfg.size]);
+  if(lab.spotKey!==key){
+    lab.spotKey=key;lab.spots=[];lab.spot=null;lab.phone=null;lab.phoneRef=null;
+  }
+  const g=planGeometry(),[w,h]=data.cfg.size;
+  const root=$("spotMap");
+  const marker=lab.spot;
+  const r=Math.max(w,h)*.042;
+  root.innerHTML=`<summary>${W("여러 자리 비교","Compare positions")}　${lab.spots.length} / 6</summary>
+    <p>${W("평면에서 실제 위치를 누른 뒤 측정하세요. 같은 높이·방향·음량을 유지하세요.","Tap your position, then measure. Keep height, orientation and volume fixed.")}</p>
+    <svg id="pickSpot" width="100%" height="170" viewBox="${-r} ${-r} ${w+2*r} ${h+2*r}" style="background:#0c192b;border-radius:14px;touch-action:manipulation">
+      <polygon points="${g.points.join(" ")}" fill="#19394b"/>
+      ${g.edges.map(e=>`<path d="M${e.a}L${e.b}" fill="none" stroke="#77dacb" stroke-width=".045" stroke-dasharray="${e.open?".16 .12":"none"}"/>`).join("")}
+      ${lab.spots.map(({q},i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#7fe7d4"/><text x="${q[0]}" y="${q[1]+r*.38}" text-anchor="middle" font-size="${r*1.2}" fill="#102039">${i+1}</text>`).join("")}
+      ${marker?`<circle cx="${marker[0]}" cy="${marker[1]}" r="${r*1.2}" stroke="#ffbb68" stroke-width=".06" fill="none"/>`:""}
+    </svg>
+    <p id="spotHint">${marker?marker.map(n=>fixed(n,1)).join(" × ")+" m":W("바닥 안을 누르세요.","Tap inside the room.")}</p>
+    <button id="scanSpot" class="active" ${!marker||lab.spots.length>=6?"disabled":""}>${W("이 자리 측정","Measure here")}</button>
+    <button id="clearSpots">${W("초기화","Reset")}</button>
+    ${lab.spots.map(({value,spread},i)=>`<div class="tailRow"><span>${i+1}</span><div><i style="width:${100*10**(value/20)}%"></i></div><b>${fixed(value,1)} dB</b></div>`).join("")}
+    <p id="spotAdvice"></p>`;
+  if(lab.spots.length>=2){
+    const sorted=lab.spots.slice().sort((a,b)=>a.value-b.value),a=sorted[0],b=sorted.at(-1);
+    $("spotAdvice").textContent=b.value-a.value>Math.max(1,a.spread,b.spread)?
+      W("후반 울림이 가장 약한 위치 후보 · ","Try the least lingering position · ")+(1+lab.spots.indexOf(a)):
+      W("차이가 작습니다. 다른 위치도 확인하세요.","Small difference. Try another position.");
+  }
+  $("pickSpot").onclick=e=>{
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($("pickSpot").getScreenCTM().inverse());
+    lab.spot=inRoom([p.x,p.y],g)?[p.x,p.y]:null;phoneSpots();
+  };
+  $("clearSpots").onclick=()=>{lab.spots=[];lab.spot=null;phoneSpots()};
+  $("scanSpot").onclick=()=>{
+    const q=lab.spot;
+    if(!q||lab.measuring)return;
+    root.open=false;
+    $("quickStart").click();
+    lab.pendingSpot={q,key};
+  };
+}
+
 function phoneSetup(){
   const root=$("labBody");
   root.insertAdjacentHTML("afterbegin",`<div id="phonePanel">
@@ -4186,6 +4237,7 @@ function phoneSetup(){
       return `<rect x="${i*4.9}" y="${35-h/2}" width="3" height="${h}" rx="1.5" fill="${i>30?"#db974d":"#38bca6"}"/>`;
     }).join("")}</svg>
     <p>${W("이어폰과 Bluetooth를 분리하고 음량을 낮추세요. 마이크와 스피커를 가리지 않게 귀 높이에 고정하세요.","Disconnect headphones and Bluetooth. Start at low volume. Keep the phone still at ear height with both ports clear.")}</p>
+    <details id="spotMap"></details>
     <button class="active" id="quickStart">◎　${W("간편 측정 시작","Start phone check")}</button>
     <p>${W("마이크 허용 후 소리가 3번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for three sweeps. Audio stays on this device.")}</p>
     <div id="phoneResult" role="status"></div></section></div>`);
@@ -4200,9 +4252,9 @@ function phoneSetup(){
   $("externalMode").onclick=()=>choose(false);
   $("quickStart").onclick=()=>{
     $("phoneResult").replaceChildren();
-    lab.phone=null;measureSweep("phone");
+    lab.pendingSpot=null;lab.phone=null;measureSweep("phone");
   };
-  choose(true);
+  choose(true);phoneSpots();
   if(lab.phone)phoneReport(lab.phone);
 }
 function phoneReport(result){
@@ -4234,7 +4286,7 @@ function phoneReport(result){
     <p>${result.processing}</p><button id="forgetPhone">${W("기록 지우기","Clear readings")}</button></details>`;
   $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result)};
   $("repeatPhone").onclick=()=>$("quickStart").click();
-  $("forgetPhone").onclick=()=>{lab.phoneRef=lab.phone=null;panel.replaceChildren()};
+  $("forgetPhone").onclick=()=>{lab.phoneRef=lab.phone=null;lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
 #labBody.phoneOnly>:not(#phonePanel):not(#autoPanel),#labBody.phoneOnly #autoPanel>:not(#micStatus):not(#abortSweep):not(#runProgress){display:none!important}
@@ -4242,10 +4294,13 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #phoneCard{margin-top:12px;background:linear-gradient(145deg,#42cab217,transparent)}
 #lab #phoneCard small{color:var(--mint);font-weight:700;letter-spacing:2px}
 #lab #phoneCard h2{font-size:21px;letter-spacing:-.6px;margin:6px 0}
+#lab #spotMap{margin:8px 0;padding:7px;background:#7f9cbe12;border-radius:12px}
+#lab #spotMap summary{color:var(--mint);padding:6px;cursor:pointer}
 #lab #quickStart{width:100%;font-size:16px;min-height:50px}
 #lab #phoneResult:not(:empty){margin-top:12px;border-top:1px solid #809abb55;padding-top:10px}
 #labBody.phoneOnly #runProgress{display:none!important}
-#labBody.phoneOnly #autoPanel{position:sticky;bottom:0;background:inherit;z-index:1}
+#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){position:sticky;bottom:0;background:#102038;color:white;z-index:1}
+#labBody.phoneOnly:has(#spotMap[open]) #quickStart{display:none}
 #labBody.phoneOnly #autoPanel:has(#micStatus:empty){display:none}
 .tailRow{display:grid;grid-template-columns:50px 1fr 80px;align-items:center;margin:10px 0;font-size:13px}
 .tailRow div{background:#8398ba33;border-radius:12px}

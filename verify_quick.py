@@ -29,6 +29,18 @@ with sync_playwright() as pw:
     assert '빨리' in p.inner_text('#phoneResult') or 'Faster' in p.inner_text('#phoneResult')
     p.locator('#phoneResult').evaluate('el=>el.scrollIntoView({block:"center"})')
     p.screenshot(path="output/report.png",scale="css")
+    p.tap('#spotMap summary')
+    p.tap('#pickSpot')
+    assert p.is_enabled('#scanSpot')
+    p.evaluate("""()=>{
+      lab.spots=[{q:[1,1],value:-6,spread:.4},{q:[4,3],value:-11,spread:.5}];
+      phoneSpots();
+    }""")
+    assert '2' in p.inner_text('#spotAdvice')
+    p.locator('#spotMap').evaluate('el=>el.scrollIntoView({block:"center"})')
+    p.screenshot(path='output/spots.png',scale='css')
+    p.tap('#clearSpots')
+    p.tap('#pickSpot')
     if not wk:
         # Simulated early and late echoes routed to a virtual microphone only.
         p.evaluate("""async()=>{
@@ -47,9 +59,9 @@ with sync_playwright() as pw:
             }
           };
         }""")
-        p.tap('#quickStart')
+        p.tap('#scanSpot')
         p.wait_for_function('!lab.measuring',timeout=42000)
-        assert p.evaluate("pulses===3 && phoneTrack.readyState==='ended' && !!lab.phone"),p.inner_text('#micStatus')
+        assert p.evaluate("lab.spots.length===1 && pulses===3 && phoneTrack.readyState==='ended' && !!lab.phone"),p.inner_text('#micStatus')
 
     assert not errors, errors
     browser.close()

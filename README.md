@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V22 · Plan a room, compare two layouts, hear the difference.**<br>
+**V23 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -150,6 +150,12 @@ Measure → Phone only. Disconnect other outputs, start low and keep the phone s
 Pin one result, change a single condition and retest. The bars show relative amplitude. The direction is highlighted only beyond both observed spreads and 1 dB. This is an app heuristic. Check speech by ear.
 
 현재 기준 저장 → 커튼 등 한 가지만 변경 → 다시 측정 순서로 확인하세요. 막대는 상대 진폭입니다. 두 측정의 편차와 1 dB를 모두 넘는 변화만 구분합니다. 앱 내부 기준이며 말소리의 명료도는 직접 확인하세요.
+
+### V23 · Position map / 여러 자리 비교
+
+Select up to six points on your current floor and run a phone check at each one. Positions are entered manually. Only recorded locations appear. Keep orientation and volume fixed. Changing room geometry resets this temporary map on reopening Measure.
+
+측정 → 휴대폰만 → 여러 자리 비교에서 평면의 실제 위치를 눌러 최대 6곳을 비교하세요. 자동 위치 추적이나 미측정 영역의 보간은 없습니다. 방 모양이나 치수를 수정하면 측정 창을 다시 열 때 임시 지도가 초기화됩니다.
 
 ## Three ways to start · 시작하기
 
