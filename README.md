@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V23 · Plan a room, compare two layouts, hear the difference.**<br>
+**V24 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -156,6 +156,12 @@ Pin one result, change a single condition and retest. The bars show relative amp
 Select up to six points on your current floor and run a phone check at each one. Positions are entered manually. Only recorded locations appear. Keep orientation and volume fixed. Changing room geometry resets this temporary map on reopening Measure.
 
 측정 → 휴대폰만 → 여러 자리 비교에서 평면의 실제 위치를 눌러 최대 6곳을 비교하세요. 자동 위치 추적이나 미측정 영역의 보간은 없습니다. 방 모양이나 치수를 수정하면 측정 창을 다시 열 때 임시 지도가 초기화됩니다.
+
+### V24 · Detect outlines / 도면 윤곽 자동 찾기
+
+Build my room → Trace a floor plan → Detect outline. Tap inside one bright room with dark closed walls. Confirm the outline and enter the length of edge ①–②. Check ceiling height separately. The local pixel tracer ignores interior holes. Open doors, text and shadows can cause errors. Manual tracing remains available.
+
+내 방 만들기 → 평면도 사진으로 그리기 → 윤곽 자동 찾기에서 어두운 벽으로 닫힌 밝은 바닥을 누르세요. 윤곽을 확인하고 ①–② 길이와 천장 높이를 입력하세요. 기둥은 별도로 추가하세요. 열린 문·글자·그림자 때문에 인식이 어려우면 직접 그릴 수 있습니다.
 
 ## Three ways to start · 시작하기
 

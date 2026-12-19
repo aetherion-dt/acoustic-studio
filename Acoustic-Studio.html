@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　23</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　24</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -4406,6 +4406,58 @@ function templateGrid(choose){
   });
 }
 
+// Flood-fill a light enclosed area on a downsampled plan. Trace its outer
+// pixel boundary and simplify each of two arcs against a chord tolerance.
+function detectFloor(image,point){
+  const canvas=document.createElement("canvas"),w=400,h=310;
+  canvas.width=w;canvas.height=h;
+  const c=canvas.getContext("2d"),scale=Math.min(w/image.width,h/image.height);
+  const dx=(w-scale*image.width)/2,dy=(h-scale*image.height)/2;
+  c.fillStyle="white";c.fillRect(0,0,w,h);
+  c.drawImage(image,dx,dy,w-2*dx,h-2*dy);
+  const pixels=c.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h);
+  const queue=[Math.floor(point[0]/2)+w*Math.floor(point[1]/2)];
+  for(let i=0;i<queue.length;i++){
+    const j=queue[i],x=j%w,y=Math.floor(j/w);
+    if(mask[j])continue;
+    mask[j]=1;
+    if(pixels[4*j]+pixels[4*j+1]+pixels[4*j+2]<525)continue;
+    if(x<=dx||y<=dy||x>=w-dx-1||y>=h-dy-1)return null;
+    mask[j]=2;
+    queue.push(j+1,j-1,j+w,j-w);
+  }
+  if(queue.length<1600)return null;
+  const links=new Map(),stride=w+1;
+  for(let j=0;j<mask.length;j++)if(mask[j]===2){
+    const a=j+Math.floor(j/w),b=a+1,d=a+stride;
+    if(mask[j-w]!==2)links.set(a,b);
+    if(mask[j+1]!==2)links.set(b,b+stride);
+    if(mask[j+w]!==2)links.set(d+1,d);
+    if(mask[j-1]!==2)links.set(d,a);
+  }
+  const start=links.keys().next().value,path=[];
+  let cur=start;
+  do{
+    if(!links.has(cur))return null;
+    path.push([cur%stride,Math.floor(cur/stride)]);
+    const next=links.get(cur);links.delete(cur);cur=next;
+  }while(cur!==start);
+  function simplify(points,depth=0){
+    if(depth>20)return points;
+    let far=3,index=0;
+    for(let i=1;i<points.length-1;i++){
+      const d=segmentDistance(points[i],points[0],points.at(-1));
+      if(d>far){far=d;index=i}
+    }
+    return index?[...simplify(points.slice(0,index+1),depth+1),...simplify(points.slice(index),depth+1)]:[points[0]];
+  }
+  const outline=simplify([...path,path[0]]);
+  if(outline.length<3||outline.length>16||planArea(outline)<400)return null;
+  const lengths=loopEdges(outline).map(([a,b])=>Math.hypot(a[0]-b[0],a[1]-b[1]));
+  const first=lengths.indexOf(Math.max(...lengths));
+  return [...outline.slice(first),...outline.slice(0,first)].map(q=>q.map(n=>2*n));
+}
+
 function openDraft(){
   if(!data)return;
   if($("lab").open)releaseWorkspace();
@@ -4439,11 +4491,12 @@ function openDraft(){
     f.onchange=()=>{remember();size[i]=clamp(Math.round(+f.value/+f.step)*+f.step,+f.min,+f.max);size[i]=+fixed(size[i]);f.value=size[i];draw()};
     return f;
   });
-  let photo=null,corners=[];
+  let photo=null,corners=[],detecting=false;
   $("traceSlot").innerHTML=`<button id="loadMap">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
     <input id="mapFile" hidden type="file" accept="image/png,image/jpeg,image/webp">
     <div id="traceControls" hidden>
     <p>${W("위에서 본 평면도의 모서리를 순서대로 누르세요. 첫 벽의 실제 길이를 입력하세요. 사진은 이 기기에서만 처리됩니다.","Tap corners in sequence on a top-down plan. Enter the first wall length. Photos stay on this device.")}</p>
+    <button id="detectPlan" aria-pressed="false">✧ ${W("윤곽 자동 찾기","Detect outline")}</button>
     <label>① → ②　m <input id="scaleM" style="width:6em;font-size:16px" type="number" inputmode="decimal" min=".1" step=".01" placeholder="4.00"></label>
     <div class="line"><button id="undoTrace">↶</button><button id="cancelTrace">${W("취소","Cancel")}</button><button class="active" id="useTrace">${W("윤곽 완성","Finish")}</button></div></div>
     <output id="traceError" role="status"></output>`;
@@ -4465,6 +4518,7 @@ function openDraft(){
   $("loadMap").onclick=()=>$("mapFile").click();
   function traceMode(img){
     gallery(false);$("browsePlans").style.display=img?"none":"";
+    detecting=false;$("detectPlan").classList.remove("active");$("detectPlan").setAttribute("aria-pressed","false");
     photo=img;canvas.style.width=img?"100%":"";corners=[];$("traceError").textContent="";
     $("traceControls").hidden=!img;
     for(const el of [$("loadMap"),$("footChoices"),$("planSize"),$("toolsPlan"),$("undoPlan").parentNode,$("finishRoom"),$("finishRoom").previousElementSibling,$("planHint")]){
@@ -4481,6 +4535,12 @@ function openDraft(){
       if(canvas.isConnected)traceMode(img);
     }catch{$("traceError").textContent=W("PNG 또는 JPEG 파일을 선택하세요.","Choose PNG or JPEG.")}
     finally{URL.revokeObjectURL(url)}
+  };
+  $("detectPlan").onclick=()=>{
+    detecting=!detecting;
+    $("detectPlan").classList.toggle("active",detecting);
+    $("detectPlan").setAttribute("aria-pressed",String(detecting));
+    $("traceError").textContent=detecting?W("닫힌 벽 안쪽의 밝은 바닥을 누르세요.","Tap a bright floor within closed walls."):"";
   };
   $("undoTrace").onclick=()=>{corners.pop();draw()};
   $("cancelTrace").onclick=()=>traceMode(null);
@@ -4507,6 +4567,7 @@ function openDraft(){
     c.drawImage(photo,(800-w)/2,(620-h)/2,w,h);
     c.fillStyle="#0c192b44";c.fillRect(0,0,800,620);
     c.beginPath();corners.forEach(q=>c.lineTo(...q));
+    if(corners.length>=3)c.closePath();
     c.strokeStyle="#28ecc4";c.lineWidth=6;c.stroke();
     c.textAlign="center";c.font="bold 26px sans-serif";
     corners.forEach(([x,y],i)=>{
@@ -4574,6 +4635,16 @@ function openDraft(){
   canvas.onpointerdown=e=>{
     if(drag)return;
     if(photo){
+      if(detecting){
+        const r=canvas.getBoundingClientRect();
+        const found=detectFloor(photo,[(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*620/r.height]);
+        $("detectPlan").click();
+        if(found)corners=found;
+        $("traceError").textContent=found?
+          W("윤곽을 확인하고 ① → ② 길이를 입력하세요.","Check the outline and enter the length from ① to ②."):
+          W("경계를 찾지 못했어요. 모서리를 직접 누르거나 다른 도면을 선택하세요.","No closed outline. Tap corners manually or choose another drawing.");
+        draw();return;
+      }
       if(corners.length<16){
         const r=canvas.getBoundingClientRect();
         corners.push([(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*620/r.height]);

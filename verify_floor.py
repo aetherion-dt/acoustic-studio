@@ -1,4 +1,5 @@
 """Touch checks for custom floor plans."""
+import base64
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
@@ -12,6 +13,18 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(Path('Acoustic-Studio.html').resolve().as_uri())
     p.wait_for_function('stage.view.length===3')
+    assert p.evaluate("""()=>{
+      const c=document.createElement('canvas');c.width=400;c.height=310;
+      const g=c.getContext('2d');g.fillStyle='white';g.fillRect(0,0,400,310);
+      g.lineWidth=6;g.beginPath();
+      for(const q of [[40,40],[340,40],[340,130],[220,130],[220,240],[40,240]])g.lineTo(...q);
+      g.closePath();g.stroke();
+      window.examplePlan=c.toDataURL().split(",")[1];
+      const l=detectFloor(c,[160,180]);
+      if(!l||l.length!==6||detectFloor(c,[8,8]))return false;
+      g.fillRect(70,30,24,20);
+      return !detectFloor(c,[160,180]);
+    }""")
     p.tap('#theme')
     p.tap('#task01')
     p.wait_for_timeout(300)
@@ -45,6 +58,15 @@ with sync_playwright() as pw:
       return blocked&&modelIR(0).every(Number.isFinite);
     }""")
     p.tap('#task01')
+    p.set_input_files('#mapFile',dict(name='outline.png',mimeType='image/png',buffer=base64.b64decode(p.evaluate('examplePlan'))))
+    p.tap('#detectPlan')
+    p.tap('#floorPad')
+    assert p.is_enabled('#useTrace'),p.inner_text('#traceError')
+    p.fill('#scaleM','6')
+    p.screenshot(path='output/outline.png',scale='css')
+    p.tap('#useTrace')
+    assert p.input_value('#dimension0')=='6'
+    p.tap('#undoPlan')
     png=p.locator('#floorPad').screenshot()
     p.set_input_files('#mapFile',dict(name='plan.png',mimeType='image/png',buffer=png))
     p.fill('#scaleM','5')
