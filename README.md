@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V18 · Plan a room, compare two layouts, hear the difference.**<br>
+**V19 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -106,6 +106,12 @@ The graph compares independent relative levels, referenced to each curve’s ava
 Custom floors use finite wall segments, specular post faces, line-of-sight checks and absorbing openings. Listen in stereo or headphones and turn on rays in Plan. Sabine uses the drawn area. Axial modes use the bounding box. No diffraction, adjoining-room return or late tail is modelled here. Wall finishes follow the closest axis.
 
 자유형 방에서는 평면의 반사선을 켜고 스테레오나 헤드폰으로 들어 보세요. 벽 길이, 기둥, 개방부와 가림을 반영합니다. 재질은 가장 가까운 축 방향을 따릅니다. 사빈식은 그린 면적 기준이고 축 모드는 외곽 치수 기준입니다. 회절, 옆방에서 돌아오는 소리와 후기 잔향은 제외합니다.
+
+### V19 · Trace a floor plan / 도면으로 방 만들기
+
+Use a cropped overhead drawing or a straight-on photo of a printed plan. Tap the corners in order, enter the first edge length in metres and check the rounded dimensions before applying. The browser decodes the image locally and drops it after tracing. Perspective distortion and tap precision affect the scale.
+
+평면도나 도면을 정면에서 찍은 사진을 준비하세요. 모서리를 차례로 누르고 첫 벽 길이(m)를 입력한 뒤 반올림된 치수를 확인하세요. 사진은 기기에서만 처리합니다. 원근 왜곡과 터치 위치가 축척에 영향을 줍니다. 일반 실내 사진에서 3D 구조를 자동 복원하지 않습니다.
 
 ## Three ways to start · 시작하기
 

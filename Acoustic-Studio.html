@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　18</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　19</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -4157,6 +4157,67 @@ function openDraft(){
     f.onchange=()=>{remember();size[i]=clamp(Math.round(+f.value/+f.step)*+f.step,+f.min,+f.max);size[i]=+fixed(size[i]);f.value=size[i];draw()};
     return f;
   });
+  let photo=null,corners=[];
+  $("traceSlot").innerHTML=`<button id="loadMap" style="margin-top:8px">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
+    <input id="mapFile" hidden type="file" accept="image/png,image/jpeg,image/webp">
+    <div id="traceControls" hidden>
+    <p>${W("위에서 본 평면도의 모서리를 순서대로 누르세요. 첫 벽의 실제 길이를 입력하세요. 사진은 이 기기에서만 처리됩니다.","Tap corners in sequence on a top-down plan. Enter the first wall length. Photos stay on this device.")}</p>
+    <label>① → ②　m <input id="scaleM" style="width:6em;font-size:16px" type="number" inputmode="decimal" min=".1" step=".01" placeholder="4.00"></label>
+    <div class="line"><button id="undoTrace">↶</button><button id="cancelTrace">${W("취소","Cancel")}</button><button class="active" id="useTrace">${W("윤곽 완성","Finish")}</button></div></div>
+    <output id="traceError" role="status"></output>`;
+  $("loadMap").onclick=()=>$("mapFile").click();
+  function traceMode(img){
+    photo=img;canvas.style.width=img?"100%":"";corners=[];$("traceError").textContent="";
+    $("traceControls").hidden=!img;
+    for(const el of [$("loadMap"),$("footChoices"),$("planSize"),$("toolsPlan"),$("undoPlan").parentNode,$("finishRoom"),$("finishRoom").previousElementSibling,$("planHint")]){
+      el.style.display=img?"none":"";
+    }
+    draw();
+  }
+  $("mapFile").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    e.target.value="";
+    const img=new Image(),url=URL.createObjectURL(f);
+    try{
+      img.src=url;await img.decode();
+      if(canvas.isConnected)traceMode(img);
+    }catch{$("traceError").textContent=W("PNG 또는 JPEG 파일을 선택하세요.","Choose PNG or JPEG.")}
+    finally{URL.revokeObjectURL(url)}
+  };
+  $("undoTrace").onclick=()=>{corners.pop();draw()};
+  $("cancelTrace").onclick=()=>traceMode(null);
+  $("useTrace").onclick=()=>{
+    const [a,b]=corners,scale=Number($("scaleM").value)/Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const min=[0,1].map(j=>Math.min(...corners.map(q=>q[j])));
+    const span=min.map((v,j)=>Math.max(...corners.map(q=>q[j]))-v);
+    const dims=span.map((n,j)=>+fixed(Math.round(n*scale/fields[j].step)*fields[j].step));
+    const next=emptyPlan();
+    next.points=corners.map(q=>q.map((v,j)=>(v-min[j])/span[j]));
+    if(planArea(next.points)<0)next.points.reverse();
+    if(dims.some((n,j)=>!Number.isFinite(n)||n<+fields[j].min||n>+fields[j].max)){
+      $("traceError").textContent=W("첫 벽 길이를 확인하세요. 허용 범위 ","Check scale. Allowed ")+fields.slice(0,2).map(f=>f.min+"–"+f.max).join(" × ")+" m";return;
+    }
+    const nextSize=[...dims,size[2]];
+    if(!validPlan(planGeometry(next,nextSize))){
+      $("traceError").textContent=W("겹치는 벽과 짧은 구간을 확인하세요.","Check crossings and short edges.");return;
+    }
+    remember();size=nextSize;plan=next;selection=null;mode=0;
+    fields.forEach((f,i)=>f.value=size[i]);traceMode(null);
+  };
+  function drawPhoto(c){
+    const k=Math.min(800/photo.width,620/photo.height),w=k*photo.width,h=k*photo.height;
+    c.drawImage(photo,(800-w)/2,(620-h)/2,w,h);
+    c.fillStyle="#0c192b44";c.fillRect(0,0,800,620);
+    c.beginPath();corners.forEach(q=>c.lineTo(...q));
+    c.strokeStyle="#28ecc4";c.lineWidth=6;c.stroke();
+    c.textAlign="center";c.font="bold 26px sans-serif";
+    corners.forEach(([x,y],i)=>{
+      c.fillStyle=i<2?"#ffc066":"#46f3d1";c.beginPath();c.arc(x,y,21,0,7);c.fill();
+      c.fillStyle="#102034";c.fillText(i+1,x,y+9);
+    });
+    $("planInfo").textContent=corners.length+" / 16 · "+W("꼭짓점 3개 이상","At least 3 corners");
+    $("useTrace").disabled=corners.length<3;
+  }
   function coords(){
     const s=Math.min(680/size[0],490/size[1]);
     return {s,x:(800-s*size[0])/2,y:(620-s*size[1])/2};
@@ -4165,6 +4226,7 @@ function openDraft(){
     const {x,y,s}=coords(),g=planGeometry(plan,size),c=ctx2;
     const point=q=>[x+q[0]*s,y+q[1]*s];
     c.fillStyle="#0c192b";c.fillRect(0,0,800,620);
+    if(photo)return drawPhoto(c);
     for(let i=0;i<=size[0];i+=.5)for(let j=0;j<=size[1];j+=.5){
       c.fillStyle="#42617b";c.fillRect(x+i*s,y+j*s,3,3);
     }
@@ -4213,6 +4275,14 @@ function openDraft(){
   const snap=p=>p.map((n,i)=>clamp(Math.round(n*20)/20/size[i],0,1));
   canvas.onpointerdown=e=>{
     if(drag)return;
+    if(photo){
+      if(corners.length<16){
+        const r=canvas.getBoundingClientRect();
+        corners.push([(e.clientX-r.left)*800/r.width,(e.clientY-r.top)*620/r.height]);
+        draw();
+      }
+      return;
+    }
     const p=pos(e),g=planGeometry(plan,size),{s}=coords();
     const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*s<48;
     const edge=g.edges.findIndex(t=>!t.post&&segmentDistance(p,t.a,t.b)*s<38);
@@ -4257,6 +4327,9 @@ function openDraft(){
   draw();labFrame();
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
+#lab #loadMap{width:100%;border-style:dashed}
+#lab #traceError{font-size:13px;color:#dc8551}
+#lab #traceControls .line{margin:8px 0}
 #lab #planSize{margin:8px 0}
 #planSize input{display:block;width:100%;background:#83a5d017;color:inherit;border:1px solid #879dc74a;border-radius:9px;padding:9px 6px;font-size:16px}
 #lab :is(#footChoices,#toolsPlan) button{padding:6px 2px;font-size:12px}

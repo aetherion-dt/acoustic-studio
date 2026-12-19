@@ -35,5 +35,18 @@ with sync_playwright() as pw:
       design.plan=old;
       return blocked&&modelIR(0).every(Number.isFinite);
     }""")
+    p.tap('#task01')
+    png=p.locator('#floorPad').screenshot()
+    p.set_input_files('#mapFile',dict(name='plan.png',mimeType='image/png',buffer=png))
+    p.fill('#scaleM','5')
+    p.locator('#floorPad').scroll_into_view_if_needed()
+    box=p.locator('#floorPad').bounding_box()
+    for x,y in [(0.1,0.1),(0.9,0.1),(0.9,0.9),(0.1,0.9)]:
+        p.touchscreen.tap(box['x']+x*box['width'],box['y']+y*box['height'])
+    p.screenshot(path='output/trace.png',scale='css')
+    p.tap('#useTrace')
+    assert p.input_value('#dimension0')=='5',p.inner_text('#traceError')
+    p.tap('#applyPlan')
+    p.wait_for_function('data.cfg.size[0]===5')
     assert not errors
     browser.close()
