@@ -566,15 +566,23 @@ function eqHints(fn){
 
 async function measureSweep(channel){
   if(lab.measuring)return;
-  lab.reading=null;showReading();
+  if(playing)$("play").click();
+  $("roomSetup").open=false;$("roomSetup").hidden=true;
+  $("importTools").open=false;$("importTools").hidden=true;$("lab").scrollTop=0;
+  markProgress(channel==null?[0,1,0,1,0,1]:[channel],-1);
+  $("beginSweep").hidden=true;
+  $("repeatResults").replaceChildren();$("readingCSV").hidden=true;
+  lab.reading=null;lab.groups=null;showReading();
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
   lab.measuring=true;
-  const mutedControls=["play","sound","lang","task02","task03","offset","align","rigA","rigB"];
+  const mutedControls=["singleSweep","repeatFiles","play","sound","lang","task02","task03","offset","align","rigA","rigB"];
   const savedDisabled=mutedControls.map(id=>$(id).disabled);
   for(const id of mutedControls)$(id).disabled=true;
   const stop=()=>{
+    if(done)return;
     document.removeEventListener("visibilitychange",hide);
+    window.removeEventListener("pagehide",leave);
     done=true;lab.measuring=false;
     mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
@@ -582,16 +590,19 @@ async function measureSweep(channel){
     tap?.port.postMessage("stop");tap?.disconnect();mic?.disconnect();
     stream?.getTracks().forEach(t=>t.stop());
     button.disabled=play.disabled=$("clearLab").disabled=$("printLab").disabled=$("testChannel").disabled=$("rewFile").disabled=false;
-    $("abortSweep").hidden=true;
+    $("roomSetup").hidden=false;$("importTools").hidden=false;
+    $("abortSweep").hidden=true;$("beginSweep").hidden=false;
+    markProgress([0,1,0,1,0,1],-1);
     lab.cleanup=null;
   };
   const hide=()=>{if(document.hidden){stop();status.textContent=W("중단됨","Stopped")}};
+  const leave=()=>stop();
+  window.addEventListener("pagehide",leave);
   document.addEventListener("visibilitychange",hide);
   lab.cleanup=stop;
   $("abortSweep").onclick=()=>{stop();status.textContent=W("중단됨","Stopped")};
   $("abortSweep").hidden=false;
   button.disabled=play.disabled=$("clearLab").disabled=$("printLab").disabled=$("testChannel").disabled=$("rewFile").disabled=true;
-  if(playing)$("play").click();
   status.textContent=W("마이크 권한 대기 중","Waiting for microphone access");
   try{
     ctx??=new AudioContext();
@@ -600,8 +611,14 @@ async function measureSweep(channel){
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false,channelCount:1}});
     if(done){stream.getTracks().forEach(t=>t.stop());return}
     const settings=stream.getAudioTracks()[0].getSettings();
+    if(channel==null&&ctx.destination.maxChannelCount===1){
+      stop();status.textContent=W("스테레오 출력 장치를 연결하세요.","Connect a stereo output.");return;
+    }
     const processing=["echoCancellation","autoGainControl","noiseSuppression"].map((k,i)=>
       ["AEC","AGC","NS"][i]+" "+(settings[k]==null?"?":settings[k]?"ON":"OFF")).join(" · ");
+    stream.getAudioTracks()[0].onended=()=>{
+      if(!done){stop();status.textContent=W("마이크 연결이 끊겼습니다.","Microphone disconnected.")}
+    };
     const worker=`class Capture extends AudioWorkletProcessor{
       constructor(){super();this.port.onmessage=()=>this.closed=true}
       process(inputs){if(this.closed)return false;if(inputs[0][0])this.port.postMessage(inputs[0][0]);return true}
@@ -612,33 +629,56 @@ async function measureSweep(channel){
       lab.captureLoaded=true;
     }
     if(done)return;
-    const fs=ctx.sampleRate,x=sweep(fs),y=new Float32Array(Math.round(fs*4.4));
-    const buf=ctx.createBuffer(2,x.length,fs);buf.copyToChannel(x,channel);
-    source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+    const fs=ctx.sampleRate,x=sweep(fs);
+    const order=channel==null?[0,1,0,1,0,1]:[channel],runs=[];
     mic=ctx.createMediaStreamSource(stream);
-    tap=new AudioWorkletNode(ctx,"studio-capture");
-    let cursor=0,peak=0,energy=0,noise=0;
-    status.textContent=W("측정 중 · 움직이지 마세요","Capturing · keep still");
-    tap.port.onmessage=({data:chunk})=>{
+    const next=()=>{
       if(done)return;
-      if(!cursor)source.start(ctx.currentTime+.35);
-      for(const v of chunk){
-        if(cursor>=y.length)break;
-        y[cursor++]=v;peak=Math.max(peak,Math.abs(v));energy+=v*v;
-        if(cursor<fs*.2)noise+=v*v;
-      }
-      if(cursor<y.length)return;
-      stop();
-      if(peak>.995||peak<.0001||energy<noise*60){
-        status.textContent=W("클리핑 또는 신호 부족 · 배경 소음과 입력을 확인하세요.","Clipping or weak signal. Check input and background noise.");return;
-      }
-      const {ir,response}=deconvolve(x,y,fs,true);
-      lab.reading={rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
-      showReading();
-      status.textContent=W("완료 · 보정되지 않은 상대값","Done · uncalibrated relative levels");
+      const ch=order[runs.length],label="LR"[ch]+" · "+(runs.length+1)+" / "+order.length;
+      const y=new Float32Array(Math.round(fs*4.4)),buf=ctx.createBuffer(2,x.length,fs);
+      buf.copyToChannel(x,ch);
+      source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+      tap=new AudioWorkletNode(ctx,"studio-capture");
+      const capture=tap;
+      let cursor=0,peak=0,energy=0,noise=0;
+      status.textContent=label+W("　측정 중 · 움직이지 마세요","　Keep still");
+      markProgress(order,runs.length);
+      tap.port.onmessage=({data:chunk})=>{
+        if(done||tap!==capture||cursor>=y.length)return;
+        try{
+          if(!cursor)source.start(ctx.currentTime+.35);
+          for(const v of chunk){
+            if(cursor>=y.length)break;
+            y[cursor++]=v;peak=Math.max(peak,Math.abs(v));energy+=v*v;
+            if(cursor<fs*.2)noise+=v*v;
+          }
+          if(cursor<y.length)return;
+          clearTimeout(timer);
+          mic.disconnect();capture.port.postMessage("stop");capture.disconnect();capture.port.onmessage=null;
+          source.disconnect();
+          if(peak>.995||peak<.0001||energy<=noise*60){
+            stop();
+            status.textContent=label+"　"+(peak>.995?W("입력 과부하 · 음량을 낮춰 다시 시작하세요.","Clipping. Lower volume and retry."):
+              W("신호 부족 · 스피커 연결과 주변 소음을 확인하세요.","Weak signal. Check routing and background noise."));
+            return;
+          }
+          const {ir,response}=deconvolve(x,y,fs,true);
+          runs.push({rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[ch],channel:ch,stats:decayStats(ir,fs)});
+          if(runs.length<order.length){timer=setTimeout(next,180);return}
+          stop();
+          markProgress(order,runs.length);
+          if(order.length===1){lab.groups=null;lab.reading=runs[0];showReading()}
+          else installRuns(runs);
+          status.textContent=W("완료 · 같은 자리의 상대 응답","Complete · relative response at this seat");
+          $("lab").scrollTop=Math.max(0,$("lab").scrollTop+status.getBoundingClientRect().top-$("labTop").getBoundingClientRect().bottom-8);
+        }catch{
+          stop();status.textContent=W("분석 중단 · 입력과 출력 장치를 확인하세요.","Analysis stopped. Check input and output devices.");
+        }
+      };
+      mic.connect(tap);tap.connect(ctx.destination);
+      timer=setTimeout(()=>{stop();status.textContent=W("입력 시간 초과","Input timed out")},11000);
     };
-    mic.connect(tap);tap.connect(ctx.destination);
-    timer=setTimeout(()=>{stop();status.textContent=W("입력 시간 초과","Input timed out")},11000);
+    next();
   }catch{
     if(!done){stop();status.textContent=W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
   }
@@ -656,28 +696,29 @@ function showReading(){
   $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
   $("captureInfo").textContent=m?.processing?m.fs+" Hz · "+m.processing+" · "+W("? 미보고","? unreported"):"";
   $("readingCSV").hidden=!m;
-  $("readingCSV").onclick=()=>{
-    const csv=["* "+m.type+" | "+(m.processing||"import"),"Frequency_Hz,Relative_dB",
-      ...m.rows.map(([hz])=>hz.toFixed(4)+","+actual(hz).toFixed(4))].join("\n");
-    const a=document.createElement("a");
-    a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
-    a.download="Acoustic-"+("LR"[m.channel])+"-"+Date.now()+".csv";a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-  };
-  const eq=actual?eqHints(actual):[];
+  $("readingCSV").onclick=()=>saveCurve(m);
+  renderRepeats(m);
+  const eq=actual&&m.grade!==0?eqHints(actual):[];
   $("eqLab").innerHTML=eq.map(b=>`<div class="line"><b>${b.hz} Hz</b><output>${fixed(b.gain,1)} dB</output><span>Q ${b.q}</span></div>`).join("")||
-    (m?W("감쇠 후보 없음","No cuts suggested"):W("측정 후 표시","Waiting for measurement"));
+    (m?.grade===0?W("재측정 후 확인하세요.","Retest first."):m?W("감쇠 후보 없음","No cuts suggested"):W("측정 후 표시","Waiting for measurement"));
 }
 function measureLab(){
-  $("labBody").innerHTML=`<div class="noPrint card"><h3>01　REW · TXT / CSV</h3>
-  <p>${W("주파수와 dB가 앞 두 열인 파일을 선택하세요. 기기에서만 처리합니다.","Choose frequency and dB in columns 1 and 2. Processing stays local.")}</p>
+  $("labBody").innerHTML=`<details class="noPrint" id="roomSetup"></details><div class="noPrint card" id="autoPanel">
+  <h3>STEREO　/　${W("내 방 자동 측정","Measure my room")}</h3>
+  <strong>${W("왼쪽 3회 · 오른쪽 3회","3 left · 3 right")}　≈ 30 s</strong>
+  <p>${W("이 기기를 외부 스테레오 스피커에 연결하세요. 헤드폰을 벗고 음량을 낮춘 뒤, 휴대폰을 귀 높이에 고정하세요.","Connect this device to external stereo speakers. Remove headphones, lower volume and fix the phone at ear height.")}</p>
+  <div id="runProgress"></div>
+  <button class="active" id="beginSweep">◎　${W("측정 시작","Start measurement")}</button>
+  <button hidden id="abortSweep">■　${W("측정 중단","Stop measurement")}</button>
+  <p id="micStatus" role="status">${W("30 Hz–8 kHz · 녹음은 기기에서만 처리합니다.","30 Hz–8 kHz · Audio stays on your device.")}</p></div>
+  <div id="repeatResults"></div>
+  <details class="noPrint" id="importTools"><summary>${W("기존 CSV 비교 · REW · 한 번만 측정","Compare CSVs · REW · single sweep")}</summary>
+  <p>${W("채널당 개별 측정 CSV 3개 이상 · 최대 20개","At least 3 individual CSVs per channel · up to 20")}</p>
+  <input type="file" id="repeatFiles" multiple accept=".csv" aria-label="Repeat CSV">
   <div class="line"><select id="testChannel" aria-label="Channel"><option value="0">L</option><option value="1">R</option></select>
-  <input style="flex:3" type="file" accept=".txt,.csv" id="rewFile" aria-label="REW"></div>
-  <h3>02　${W("또는 마이크로 측정","Or use microphone")}</h3>
-  <p>${W("헤드폰을 벗고 스피커 음량을 낮추세요. 선택한 채널로 30 Hz–8 kHz 스윕을 3초간 재생합니다. 녹음은 업로드하지 않습니다.","Remove headphones and lower speaker volume. Plays a 3 s sweep from 30 Hz to 8 kHz on the selected channel. No audio is uploaded.")}</p>
-  <button id="beginSweep">◎ ${W("마이크 허용 후 측정","Allow mic & measure")}</button>
-  <button hidden id="abortSweep">■ ${W("중단","Stop")}</button>
-  <p id="micStatus" role="status"></p></div>
+  <button id="singleSweep">${W("1회 측정","Single sweep")}</button></div>
+  <p>REW · TXT / CSV　${W("앞 두 열은 Hz와 dB","First two columns in Hz and dB")}</p>
+  <input type="file" accept=".txt,.csv" id="rewFile" aria-label="REW"></details>
   <p id="captureInfo"></p><button class="noPrint" id="readingCSV">↓ CSV · dB</button>
   <h3 id="roomLab"></h3>${labChart("compareLab")}
   <p id="legendLab"></p><div id="modelLab"></div><div id="readLab"></div>
@@ -685,21 +726,25 @@ function measureLab(){
   <p>${W("각 곡선은 200–1600 Hz 내 가용 구간의 평균 기준입니다. 마이크·기기 처리가 포함된 상대 응답이며 절대 SPL이 아닙니다. EQ는 자동 적용되지 않습니다.","Each trace references its available 200–1600 Hz mean. Device processing and mic response affect readings. No absolute SPL. EQ is advisory.")}</p>
   <button class="noPrint" id="printLab">↓ PDF · ${W("인쇄 / 저장","Print / save")}</button>
   <button class="noPrint" id="clearLab">${W("결과 지우기","Clear reading")}</button>`;
+  roomForm();
   $("testChannel").value=lab.reading?.channel??0;
-  $("testChannel").onchange=()=>{lab.reading=null;$("rewFile").value="";$("micStatus").textContent="";showReading()};
-  $("beginSweep").onclick=()=>measureSweep(+$("testChannel").value);
+  $("testChannel").onchange=()=>{lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  markProgress([0,1,0,1,0,1],-1);
+  $("beginSweep").onclick=()=>measureSweep(null);
+  $("singleSweep").onclick=()=>measureSweep(+$("testChannel").value);
+  $("repeatFiles").onchange=e=>importRuns(e.target);
   $("rewFile").onchange=async e=>{
     const f=e.target.files[0],channel=+$("testChannel").value;
     if(!f)return;
     try{
       if(f.size>5000000)throw Error();
       const rows=parseREW(await f.text());relativeCurve(rows);
-      if(!e.target.isConnected)return;
-      lab.reading={rows,channel,type:"REW · "+"LR"[channel]};
+      if(!e.target.isConnected||lab.measuring)return;
+      lab.groups=null;lab.reading={rows,channel,type:"REW · "+"LR"[channel]};
       $("micStatus").textContent=rows.length+" "+W("개 주파수","frequencies");showReading();
     }catch{$("micStatus").textContent=W("REW 형식과 주파수 범위를 확인하세요.","Check REW format and range.")}
   };
-  $("clearLab").onclick=()=>{lab.reading=null;$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  $("clearLab").onclick=()=>{lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
   $("printLab").onclick=()=>window.print();
   showReading();
 }
@@ -778,7 +823,7 @@ function refreshInspector(){
     if(lab.tab===1)lab.redrawRig?.();
     if(lab.tab===2)analysisLab(lab.analysisSide);
     if(lab.tab===3)treatmentLab();
-    if(lab.tab===4)showReading();
+    if(lab.tab===4){if(!$("roomSetup").open)roomForm();showReading()}
     $("lab").scrollTop=y;
   },180);
 }

@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V15.1 · Plan a room, compare two layouts, hear the difference.**<br>
+**V16 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -26,6 +26,25 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 <img src="seats-v15.png" width="30%" alt="Speaker and ear height adjustments">
 <img src="analysis-v15.png" width="30%" alt="Predicted left and right frequency response">
 </p>
+
+### V16 · Stereo room check / 내 방 자동 측정
+
+<p align="center">
+<img src="measure-v16.png" width="37%" alt="Start six alternating sweeps on mobile">
+<img src="repeat-v16.png" width="37%" alt="Illustrative synthetic result with a 100 Hz peak">
+</p>
+
+*Illustrative synthetic input · 결과 예시는 합성 데이터입니다.*
+
+**Measure → My room** sets a rectangular room, speakers and listening position in metres. Square, long and wide are starting dimensions. Match the wall materials in Edit room. **Start measurement** requests microphone access and plays L1, R1, L2, R2, L3, R3 over about 30 seconds. Connect the phone to stereo speakers, remove headphones and begin at low volume. Keep the phone still at ear height with the page visible. Stop or leave the page to end capture. Verify that the speakers take turns. The browser cannot confirm physical routing.
+
+**측정 → 내 방 설정**에서 정사각형·긴 방·넓은 방 중 하나를 선택하거나 실제 치수와 스피커 및 귀 위치를 입력하세요. 재질은 방 편집에서 바꿀 수 있습니다. 휴대폰을 외부 스테레오 스피커에 연결하고 헤드폰을 벗은 뒤 낮은 음량에서 **측정 시작**을 누르세요. 약 30초간 화면을 켜 두고 휴대폰을 귀 높이에 고정합니다. 실제로 좌우가 번갈아 울리는지 확인하세요. 중단 버튼을 누르거나 페이지를 떠나면 마이크 입력이 종료됩니다.
+
+- **Repeatability / 반복 신뢰도** compares maximum minus minimum over the repeated relative responses in each of 21 third-octave bands from 50 Hz to 5 kHz. High requires median spread ≤1 dB and worst spread ≤3 dB. Fair requires ≤2 and ≤6 dB. Otherwise repeat. These app heuristics cannot establish microphone accuracy.
+- **Model gap / 예측 차이** averages absolute differences between the band medians and the current 18th-order main speaker model. Each curve is referenced to its 200–1600 Hz band mean. The gap includes real speaker response, microphone processing, positioning and room effects. It is not a measurement of simulator accuracy.
+- **Compare CSVs / 기존 CSV 비교** accepts 3–20 distinct individual files, at least three per included channel. Open the criteria panel to save individual takes. Aggregate CSV and PDF are available separately. Readings stay in this tab until cleared or reloaded.
+
+반복 신뢰도는 21개 대역의 측정값이 얼마나 일정한지 나타냅니다. 예측 차이는 현재 방 모델과의 상대 응답 차이이며 실제 스피커와 마이크의 특성도 포함합니다. 한 번에 한 가지 조건만 바꾼 뒤 재측정하세요. 결과에서 개별 CSV를 저장할 수 있으며, 기존 파일은 채널당 3개 이상 불러와 비교할 수 있습니다. 직사각형 방만 지원하며 카메라 스캔은 제공하지 않습니다.
 
 ### V15.1 · Desktop workspace / 데스크톱 작업 화면
 

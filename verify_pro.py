@@ -61,6 +61,11 @@ with sync_playwright() as pw:
     p.tap('#gridLab')
     assert p.evaluate("design.grid && design.items.at(-1).type===5")
     tab(4)
+    p.tap('#roomSetup summary')
+    p.tap('[data-form="1"]')
+    p.tap('#roomFit button[type="submit"]')
+    assert p.evaluate("data.cfg.size[0]===7 && data.cfg.size[1]===3.6 && !roomSetup.open")
+    p.tap('#importTools summary')
     p.set_input_files('#rewFile',{'name':'reference.txt','mimeType':'text/plain',
         'buffer':b'* Freq SPL Phase\n40 70 0\n60 71 0\n80 82 0\n100 73 0\n200 70 0\n400 70 0\n800 70 0\n1600 70 0\n5000 70 0'})
     p.wait_for_function("lab.reading?.rows.length===9")
@@ -76,25 +81,55 @@ with sync_playwright() as pw:
         assert len(p.pdf(path="output/report-test.pdf"))>10000
     p.tap("#clearLab")
     assert p.evaluate("!lab.reading")
+    def curve(i):
+        csv="* Mic · L | test\nFrequency_Hz,Relative_dB\n"+"\n".join(
+            f"{hz},{i*4 if 90<=hz<=112 else 0}" for hz in range(40,6001))
+        return dict(name=f"take{i}.csv",mimeType="text/csv",buffer=csv.encode())
+    p.set_input_files("#repeatFiles",[curve(0),curve(0),curve(2)])
+    p.wait_for_function('document.querySelector("#micStatus").textContent.includes("CSV")')
+    assert p.evaluate("!lab.reading")
+    p.set_input_files("#repeatFiles",[curve(i) for i in range(3)])
+    p.wait_for_function("lab.reading?.runs?.length===3")
+    assert p.evaluate("lab.reading.grade===0 && Math.abs(lab.reading.max-8)<.01")
+    assert p.locator("#repeatResults tbody tr").count()==21
+    p.tap("#clearLab")
     close()
-    if not wk:
-        # Virtual cable. Never request real input or play the test sweep to hardware.
-        tab(4)
-        p.evaluate("""() => {
-          const cable=ctx.createMediaStreamDestination();
-          Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>cable.stream}});
-          const connect=AudioBufferSourceNode.prototype.connect;
-          AudioBufferSourceNode.prototype.connect=function(){return connect.call(this,cable)};
-          window.testTrack=cable.stream.getAudioTracks()[0];
-        }""")
-        p.tap("#beginSweep")
-        p.wait_for_function("lab.reading?.type==='Mic · L'",timeout=18000)
-        assert "AEC" in p.inner_text("#captureInfo")
-        with p.expect_download() as download:
-            p.click("#readingCSV")
-        assert "Relative_dB" in download.value.path().read_text()
-        assert p.evaluate("testTrack.readyState==='ended' && !lab.measuring")
-        close()
+    # Virtual cable. Never request real input or play the test sweep to hardware.
+    tab(4)
+    p.evaluate("""() => {
+      const cable=ctx.createMediaStreamDestination();
+      Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>cable.stream}});
+      const mono=ctx.createGain();
+      mono.channelCountMode="explicit";mono.channelCount=1;mono.connect(cable);
+      window.sequence=[];
+      const connect=AudioBufferSourceNode.prototype.connect;
+      AudioBufferSourceNode.prototype.connect=function(){
+        sequence.push(this.buffer.getChannelData(0).some(v=>v!==0)?"L":"R");
+        return connect.call(this,mono);
+      };
+      window.testTrack=cable.stream.getAudioTracks()[0];
+    }""")
+    p.tap("#beginSweep")
+    p.wait_for_function("!lab.measuring",timeout=65000)
+    assert p.evaluate("sequence.join('')==='LRLRLR' && lab.groups?.every(g=>g.runs.length===3 && g.grade===2)"),p.inner_text("#micStatus")
+    p.tap('[data-result="1"]')
+    assert p.evaluate('lab.reading.channel===1')
+    assert p.locator('#repeatResults tbody tr').count()==21
+    assert "AEC" in p.inner_text("#captureInfo")
+    with p.expect_download() as download:
+        p.click("#readingCSV")
+    assert "Relative_dB" in download.value.path().read_text()
+    assert p.evaluate("testTrack.readyState==='ended' && !lab.measuring")
+    p.evaluate("""() => {
+      const cable=ctx.createMediaStreamDestination();
+      navigator.mediaDevices.getUserMedia=async()=>cable.stream;
+      window.cancelTrack=cable.stream.getAudioTracks()[0];
+    }""")
+    p.tap('#beginSweep')
+    p.wait_for_function("lab.measuring && !abortSweep.hidden")
+    p.tap('#abortSweep')
+    assert p.evaluate("!lab.measuring && cancelTrack.readyState==='ended' && !lab.reading")
+    close()
     for width,height in [(1024,600),(1280,720),(1440,900)]:
         p.set_viewport_size({"width":width,"height":height})
         p.wait_for_selector("#deskLinks")
