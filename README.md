@@ -2,14 +2,14 @@
 
 # Aetherion · Acoustic Studio
 
-**V14 · Plan a room, compare two layouts, hear the difference.**<br>
+**V15 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
 
 [Offline / 오프라인](#offline)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
 
-<a href="https://acoustic.atrn.ai/"><img src="studio-v10.jpg" width="960" alt="Acoustic Studio V10 showing the room editor and a stereo pair"></a>
+<a href="https://acoustic.atrn.ai/"><img src="studio-v15.jpg" width="960" alt="Acoustic Studio V15 showing the room editor and a stereo pair"></a>
 
 **WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
@@ -19,7 +19,13 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 
 헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
 
-> **Simulation only.** Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
+> **Model and measurement.** Only Measure uses imported response curves or microphone readings. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
+
+<p align="center">
+<img src="room-v15.png" width="30%" alt="Mobile room controls in dark mode">
+<img src="seats-v15.png" width="30%" alt="Speaker and ear height adjustments">
+<img src="analysis-v15.png" width="30%" alt="Predicted left and right frequency response">
+</p>
 
 ### V11 · Listening Lab · 청취 비교
 
@@ -47,6 +53,15 @@ Select **Analysis** for L/R response, a bass waterfall, energy-time curve, C50/C
 Choose **Treat** for a comparison with the untreated room. Place a panel at the strongest side-wall bounce, drag objects in Plan, or inspect the ear-height pressure grid in 3D. The model averages nominal absorption by covered area, capped per surface. Overlaps are counted until the cap. Diffusers and bass traps use broadband proxies only. No scattering, tuned bass response or diffraction is simulated. Mono lab keeps its own surface-only reference.
 
 **설계**에서 반사 지점에 패널을 놓고 시공 전후를 비교하세요. 평면에서 위치를 바꾸고 3D에서 귀 높이의 상대 음압을 확인합니다. 면적 가중 흡음 근사이므로 같은 벽 안에서 옮겨도 흡음량은 같습니다. 실제 제품 성능이나 산란·회절을 예측하지 않습니다.
+
+
+### V15 · Measurement & calibration · 측정과 보정
+
+Open **Measure** to import a REW text/CSV export (frequency in Hz, dB, optional phase, decimal point) or explicitly run a 3 s, 30 Hz–8 kHz sweep on L or R. Use speakers at low volume, remove headphones and place a measurement microphone at the seat. HTTPS, mic permission and AudioWorklet are required for live input. Capture is local. The app deconvolves the sweep, aligns the largest early peak and uses the following 550 ms. A peak can be a reflection. The microphone path is tested with a synthetic loopback, not calibrated hardware. Mic response, automatic processing and routing can dominate. No SPL calibration or phase alignment is claimed.
+
+The graph compares independent relative levels, referenced to each curve’s available 200–1600 Hz log mean. PEQ suggests up to three separated cuts between 40 and 605 Hz (Q 3, maximum 6 dB). Verify each by remeasuring. Filters are never applied automatically. Use **Print / save** to create a PDF via the browser. Clear readings or reload to discard them.
+
+**측정**에서 REW 텍스트를 불러오거나 마이크 측정을 직접 시작합니다. 헤드폰을 벗고 스피커 음량을 낮춘 뒤 청취 위치에 마이크를 두세요. 녹음은 기기에서 처리합니다. 마이크 특성과 기기 보정이 포함된 상대 응답입니다. 큰 초기 반사가 기준점으로 잡힐 수 있습니다. 감쇠 제안은 자동 적용되지 않으며 적용 후 다시 측정하세요. **인쇄 / 저장**에서 브라우저 PDF 내보내기를 사용합니다.
 
 
 ## Three ways to start · 시작하기
@@ -182,6 +197,7 @@ For the original experiment, open **Mono lab**.
 |:--|:--|
 | [실험 안내서 · Guide](docs/guide.md) | Controls, model assumptions, validation results, exports and dependency licenses |
 | [Simulation](simulate.py) · [Live preview](live.py) | Seeded synthesis, image sources, impulse responses and level matching |
+| [Pro workspace](pro.js) · [Touch tests](verify_pro.py) | File playback, loop editing, crossover, synthetic decay, treatment bypass, REW, virtual audio sweep and PDF |
 | [Browser checks](verify.py) · [Offline checks](verify_portable.py) | Stereo routing, headphone channel energy, seat alignment, camera controls and downloads |
 | [Demo capture](tour.py) · [Short film](render.py) | Recreate the editor tour and vertical listening comparison locally |
 
@@ -193,7 +209,7 @@ Try the listening room, treated studio, open gallery, wood lounge, meeting room 
 
 ## Verification / 검증
 
-[GitHub Actions](.github/workflows/verify.yml) runs the simulation and Chrome checks on pushes and pull requests to main. The same checks can be started manually in the Actions tab. Only verified pushes to main deploy the standalone HTML to GitHub Pages.
+[GitHub Actions](.github/workflows/verify.yml) runs the simulation and Chrome checks on pushes and pull requests to main. The same checks can be started manually in the Actions tab. Only verified pushes to main deploy the lightweight web edition with on-demand FLAC to GitHub Pages.
 
 메인 브랜치에 변경을 푸시하거나 풀 리퀘스트를 열면 시뮬레이션과 브라우저 검증이 실행됩니다. 메인 브랜치에 푸시한 버전은 검증을 통과하면 GitHub Pages에 자동 배포됩니다.
 

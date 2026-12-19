@@ -60,6 +60,37 @@ with sync_playwright() as pw:
     p.tap('#afterLab')
     p.tap('#gridLab')
     assert p.evaluate("design.grid && design.items.at(-1).type===5")
+    tab(4)
+    p.set_input_files('#rewFile',{'name':'reference.txt','mimeType':'text/plain',
+        'buffer':b'* Freq SPL Phase\n40 70 0\n60 71 0\n80 82 0\n100 73 0\n200 70 0\n400 70 0\n800 70 0\n1600 70 0\n5000 70 0'})
+    p.wait_for_function("lab.reading?.rows.length===9")
+    assert "Hz" in p.inner_text("#eqLab")
+    assert p.evaluate("""() => {
+        const x=sweep(24000),y=new Float32Array(96000);
+        y.set(x,3000);
+        for(let i=0;i<x.length;i++) y[3000+720+i]+=.35*x[i];
+        const ir=deconvolve(x,y,24000);
+        return Math.abs(ir[720]/ir[0]-.35)<.02;
+    }""")
+    if not wk:
+        assert len(p.pdf(path="output/report-test.pdf"))>10000
+    p.tap("#clearLab")
+    assert p.evaluate("!lab.reading")
+    close()
+    if not wk:
+        # Virtual cable. Never request real input or play the test sweep to hardware.
+        tab(4)
+        p.evaluate("""() => {
+          const cable=ctx.createMediaStreamDestination();
+          Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>cable.stream}});
+          const connect=AudioBufferSourceNode.prototype.connect;
+          AudioBufferSourceNode.prototype.connect=function(){return connect.call(this,cable)};
+          window.testTrack=cable.stream.getAudioTracks()[0];
+        }""")
+        p.tap("#beginSweep")
+        p.wait_for_function("lab.reading?.type==='Mic · L'",timeout=18000)
+        assert p.evaluate("testTrack.readyState==='ended' && !lab.measuring")
+        close()
     assert not errors,errors
     browser.close()
     print("Touch workspace passed")

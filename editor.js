@@ -178,7 +178,7 @@ function mapView(time = -1) {
   // A constant bounding circle prevents the room from zooming as a finger rotates it.
   const stable=iso && (navigator.maxTouchPoints>0 || w<=760);
   const k = zoom * Math.min((w - 46) / (stable?Math.hypot(X,Y):W),
-    (h - 64) / (stable?Math.hypot(X,Y,Z):H));
+    (h - (stable?34:64)) / (stable?Math.hypot(X,Y,Z):H));
   const P = ([x, y, z = 0]) => [
     panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
     panY +

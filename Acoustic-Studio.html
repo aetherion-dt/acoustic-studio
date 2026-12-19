@@ -788,7 +788,7 @@ SOFTWARE.
       body:not([data-listen="mono"]):not(.wide) #scene #map {min-height:385px}
     }
     @media(max-width:760px){
-      body:not([data-listen="mono"]):not(.wide) #scene #map {flex:none;height:clamp(230px,31svh,340px)}
+      body:not([data-listen="mono"]):not(.wide) #scene #map {flex:none;height:clamp(272px,38svh,360px)}
       #panelToggle {font-size:11px}
       #roomSize {font-size:11px}
       #scene .ears {margin:6px 0}
@@ -837,7 +837,7 @@ SOFTWARE.
     #sound {min-height:38px}
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　14</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　15</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -1240,7 +1240,7 @@ function mapView(time = -1) {
   // A constant bounding circle prevents the room from zooming as a finger rotates it.
   const stable=iso && (navigator.maxTouchPoints>0 || w<=760);
   const k = zoom * Math.min((w - 46) / (stable?Math.hypot(X,Y):W),
-    (h - 64) / (stable?Math.hypot(X,Y,Z):H));
+    (h - (stable?34:64)) / (stable?Math.hypot(X,Y,Z):H));
   const P = ([x, y, z = 0]) => [
     panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
     panY +
@@ -2899,6 +2899,30 @@ body:has(#lab[open]){overflow:hidden}
 #lab .card{padding:11px}
 #labTop strong{font-size:15px}
 }
+#labDock{display:grid;grid-template-columns:1.35fr repeat(4,1fr);background:#7797c012;padding:5px;border:1px solid #869cc12e;border-radius:14px}
+#labDock button{font-weight:650;white-space:nowrap;padding-inline:2px}
+#labDock button:not(:first-child){background:transparent;border-color:transparent}
+#labDock button:hover{border-color:var(--mint)}
+#lab .line button{margin:3px 0}
+#lab canvas{margin:7px 0}
+#lab .card input[type=file]{min-width:0;width:100%}
+#lab #labClose{min-width:44px}
+#labTop strong{color:var(--mint)}
+#labBody>p:first-child{margin-top:0}
+#lab button[hidden],body[data-listen="mono"] #labDock{display:none}
+@media(max-width:500px){
+#labDock{grid-template-columns:1.22fr 1.12fr 1fr .88fr 1fr;gap:0;padding:3px}
+#labDock button{font-size:clamp(10px,3vw,13px);min-width:0}
+#labDock button:first-child{white-space:normal}
+#trackInfo a{display:inline-block;max-width:100%;padding:4px 7px;font-size:11px}
+}
+@media print{
+body:has(#lab[open])>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
+body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
+#lab::backdrop{background:white}
+#labTop{position:static}
+#lab canvas{width:94%;print-color-adjust:exact}
+}
 </style>`);
 document.body.insertAdjacentHTML("beforeend",`<dialog data-local id="lab" aria-labelledby="labTitle">
 <div id="labTop"><strong id="labTitle"></strong><button id="labPlay"></button><button id="labClose" aria-label="닫기 / Close">✕</button></div>
@@ -2909,7 +2933,7 @@ function labDock(){
     const i=e.target.dataset.tab;
     if(i==null||!data)return;
     lab.tab=+i;
-    $("labTitle").textContent=lab.tabs[i][0]();
+    $("labTitle").textContent="0"+(+i+1)+"　"+lab.tabs[i][0]();
     $("lab").showModal();
     $("lab").scrollTop=0;
     lab.tabs[i][1]();
@@ -2921,14 +2945,16 @@ document.getElementById("labPlay").onclick=()=>$("play").click();
 document.getElementById("lab").onclose=()=>{cancelAnimationFrame(lab.raf);lab.cleanup?.();lab.cleanup=null};
 function labFrame(){
   if(!$("lab").open)return;
-  $("labPlay").textContent=playing?W("Ⅱ 정지","Ⅱ Stop"):W("▶ 재생","▶ Play");
+  const title=playing?W("Ⅱ 정지","Ⅱ Stop"):W("▶ 재생","▶ Play");
+  if($("labPlay").textContent!==title)$("labPlay").textContent=title;
   if(lab.tab===0)drawScope();
   lab.raf=requestAnimationFrame(labFrame);
 }
 function monitor(bus){
   bus.connect(ctx.destination);
-  const split=ctx.createChannelSplitter(2);
-  bus.connect(split);
+  const split=ctx.createChannelSplitter(2),stereo=ctx.createGain();
+  stereo.channelCountMode="explicit";stereo.channelCount=2;
+  bus.connect(stereo).connect(split);
   lab.meters=[0,1].map(i=>{
     const a=ctx.createAnalyser();a.fftSize=2048;split.connect(a,i);return a;
   });
@@ -3007,7 +3033,7 @@ function listeningLab(){
 function drawScope(){
   const c=$("scope"),g=c.getContext("2d"),b=node?.buffer;
   g.fillStyle="#091426";g.fillRect(0,0,720,310);g.fillStyle="#8ce9de";g.font="20px system-ui";
-  if(!playing||!b){g.fillText("▶  "+W("재생하여 분석","Play to analyse"),40,155);return}
+  if(!playing||!b){if(lab.drawn){$("trim").replaceChildren();lab.drawn=null;$("clockLab").textContent=""}g.fillText("▶  "+W("재생하여 분석","Play to analyse"),40,155);return}
   if(lab.drawn!==b){
     lab.drawn=b;
     const x=b.getChannelData(0),step=Math.max(1,Math.floor(x.length/350));
@@ -3203,7 +3229,7 @@ function graphBase(id,title){
 }
 function trace(g,points,color){
   g.lineWidth=2.6;g.strokeStyle=color;g.beginPath();
-  points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+  points.forEach(([x,y],i)=>{if(Number.isFinite(y))i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
 }
 function responsePlot(id,curves,title){
   const g=graphBase(id,title);
@@ -3211,8 +3237,8 @@ function responsePlot(id,curves,title){
     const x=54+636*Math.log(f/20)/Math.log(250);
     g.fillText(f>=1000?f/1000+"k":f,x-13,319);
   }
-  for(let i=0;i<6;i++)g.fillText(10-i*6,9,57+48*i);
-  curves.forEach((fn,i)=>trace(g,Array.from({length:637},(_,j)=>[54+j,130-8*clamp(fn(20*250**(j/636)),-20,10)]),["#70edd6","#ffba7a"][i]));
+  for(let i=0;i<6;i++)g.fillText(20-i*8,9,57+48*i);
+  curves.forEach((fn,i)=>trace(g,Array.from({length:637},(_,j)=>[54+j,170-6*clamp(fn(20*250**(j/636)),-20,20)]),["#70edd6","#ffba7a"][i]));
 }
 const metricText=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"—";
 const labChart=(id,h=334)=>`<canvas width="720" height="${h}" id="${id}"></canvas>`;
@@ -3239,8 +3265,15 @@ function analysisLab(ch=0){
     $(id).onclick=()=>analysisLab(i);
   });
   responsePlot("frLab",irs.map(x=>{
-    const db=spectrum(x);return f=>db[Math.round(f*x.length/24000)]-20*Math.log10(Math.max(1e-7,x[0]));
-  }),"L / R     ·     dB    /    Hz");
+    const db=spectrum(x);
+    return f=>{
+      const k=f*x.length/24000;
+      const lo=Math.round(k/2**(1/24)),hi=Math.round(k*2**(1/24));
+      let sum=0;
+      for(let j=lo;j<=hi;j++)sum+=10**(db[j]/10);
+      return 10*Math.log10(sum/(hi-lo+1))-20*Math.log10(Math.max(1e-7,x[0]));
+    };
+  }),"L / R     ·     dB    /    Hz     ·     1/12 oct");
   const g=graphBase("waterLab","WATERFALL    ·    20 – 300 Hz     /     0 – 160 ms");
   for(let i=20;i>=0;i--){
     const db=spectrum(ir,i*192);
@@ -3248,6 +3281,7 @@ function analysisLab(ch=0){
     trace(g,pts,`hsl(${169+3*i} 78% ${72-i}%)`);
     g.lineTo(580+i*5,290-i*6);g.lineTo(48+i*5,290-i*6);g.fillStyle="#0a1c30db";g.fill();
   }
+  g.fillStyle="#c6dcf6";
   [20,100,200,300].forEach(f=>g.fillText(f,38+(f-20)*1.9,318));
   const h=graphBase("etcLab","ETC    ·    0 to −60 dB     /     ms");
   const peak=Math.max(...ir.map(Math.abs));
@@ -3307,6 +3341,213 @@ function treatmentLab(){
   $("gridLab").onclick=()=>{design.grid=!design.grid;$("lab").close();$("iso").click();refreshStage()};
 }
 lab.tabs.push([()=>W("설계","Treat"),treatmentLab]);
+
+// Import REW frequency/SPL text. Retain only numeric values, never file paths.
+function parseREW(text){
+  const rows=[];
+  for(const line of text.split(/\r?\n/)){
+    if(!/^\s*\d/.test(line))continue;
+    const [hz,level]=line.trim().split(/[,;\s]+/).map(Number);
+    if(hz>=10&&hz<=24000&&Number.isFinite(level)&&Math.abs(level)<300)rows.push([hz,level]);
+  }
+  rows.sort((a,b)=>a[0]-b[0]);
+  const unique=rows.filter((r,i)=>!i||rows[i-1][0]!==r[0]);
+  if(unique.length<8)throw Error("No spectrum");
+  return unique;
+}
+function sweep(fs){
+  const x=new Float32Array(3*fs),k=3/Math.log(8000/30);
+  for(let i=0;i<x.length;i++){
+    const t=i/fs;
+    x[i]=.032*Math.min(1,t*20,(3-t)*20)*Math.sin(2*Math.PI*30*k*Math.expm1(t/k));
+  }
+  return x;
+}
+function deconvolve(x,y,fs){
+  const n=2**Math.ceil(Math.log2(x.length+y.length));
+  const [a,b]=transform(x,n),[r,i]=transform(y,n);
+  let max=0;
+  for(let k=0;k<n;k++)max=Math.max(max,a[k]**2+b[k]**2);
+  for(let k=0;k<n;k++){
+    const d=a[k]**2+b[k]**2+max*1e-6;
+    const t=(a[k]*r[k]+b[k]*i[k])/d;
+    i[k]=(a[k]*i[k]-b[k]*r[k])/d;r[k]=t;
+  }
+  fft(r,i,true);
+  let peak=0;
+  for(let k=0;k<Math.min(fs*1.2,r.length);k++)if(Math.abs(r[k])>Math.abs(r[peak]))peak=k;
+  return r.slice(peak,peak+Math.round(fs*.55));
+}
+function curveFromIR(ir,fs){
+  const n=2**Math.ceil(Math.log2(ir.length)),padded=new Float64Array(n);
+  padded.set(ir);
+  const db=spectrum(padded);
+  return Array.from({length:Math.floor(6000*n/fs)},(_,k)=>[k*fs/n,db[k]]).filter(q=>q[0]>=40);
+}
+function relativeCurve(rows){
+  const low=rows[0][0],high=rows.at(-1)[0];
+  const average=f=>{
+    let lo=0,hi=rows.length-1;
+    while(hi-lo>1){const j=(lo+hi)>>1;if(rows[j][0]<f)lo=j;else hi=j}
+    const [a,x]=rows[lo],[b,y]=rows[hi];
+    return x+(y-x)*Math.log(f/a)/Math.log(b/a);
+  };
+  const mid=Array.from({length:37},(_,k)=>200*2**(k/12)).filter(f=>f>=low&&f<=high);
+  if(!mid.length)throw Error("Missing reference frequencies");
+  const ref=mid.reduce((s,f)=>s+average(f),0)/mid.length;
+  return f=>f<low||f>high?NaN:average(f)-ref;
+}
+function eqHints(fn){
+  const bands=Array.from({length:48},(_,k)=>{
+    const hz=40*2**(k/12);
+    const gain=[-1,0,1].reduce((s,j)=>s+fn(hz*2**(j/12)),0)/3;
+    return {hz:Math.round(hz),gain:-Math.min(6,gain*.7),q:3};
+  });
+  const cuts=[];
+  for(const b of bands.filter(b=>b.gain<=-2).sort((a,b)=>a.gain-b.gain)){
+    if(cuts.every(c=>Math.abs(Math.log2(c.hz/b.hz))>.45))cuts.push(b);
+    if(cuts.length===3)break;
+  }
+  return cuts;
+}
+
+async function measureSweep(channel){
+  if(lab.measuring)return;
+  lab.reading=null;showReading();
+  const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
+  let stream,source,tap,mic,url,timer,done=false;
+  lab.measuring=true;
+  const stop=()=>{
+    document.removeEventListener("visibilitychange",hide);
+    done=true;lab.measuring=false;
+    clearTimeout(timer);
+    try{source?.stop()}catch{}
+    tap?.port.postMessage("stop");tap?.disconnect();mic?.disconnect();
+    stream?.getTracks().forEach(t=>t.stop());
+    button.disabled=play.disabled=$("clearLab").disabled=$("printLab").disabled=$("testChannel").disabled=$("rewFile").disabled=false;
+    $("abortSweep").hidden=true;
+    lab.cleanup=null;
+  };
+  const hide=()=>{if(document.hidden){stop();status.textContent=W("중단됨","Stopped")}};
+  document.addEventListener("visibilitychange",hide);
+  lab.cleanup=stop;
+  $("abortSweep").onclick=()=>{stop();status.textContent=W("중단됨","Stopped")};
+  $("abortSweep").hidden=false;
+  button.disabled=play.disabled=$("clearLab").disabled=$("printLab").disabled=$("testChannel").disabled=$("rewFile").disabled=true;
+  if(playing)$("play").click();
+  status.textContent=W("마이크 권한 대기 중","Waiting for microphone access");
+  try{
+    ctx??=new AudioContext();
+    await ctx.resume();
+    if(done)return;
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false,channelCount:1}});
+    if(done){stream.getTracks().forEach(t=>t.stop());return}
+    const worker=`class Capture extends AudioWorkletProcessor{
+      constructor(){super();this.port.onmessage=()=>this.closed=true}
+      process(inputs){if(this.closed)return false;if(inputs[0][0])this.port.postMessage(inputs[0][0]);return true}
+    }registerProcessor("studio-capture",Capture)`;
+    if(!lab.captureLoaded){
+      url="data:text/javascript;charset=utf-8,"+encodeURIComponent(worker);
+      await ctx.audioWorklet.addModule(url);
+      lab.captureLoaded=true;
+    }
+    if(done)return;
+    const fs=ctx.sampleRate,x=sweep(fs),y=new Float32Array(Math.round(fs*4.4));
+    const buf=ctx.createBuffer(2,x.length,fs);buf.copyToChannel(x,channel);
+    source=ctx.createBufferSource();source.buffer=buf;source.connect(ctx.destination);
+    mic=ctx.createMediaStreamSource(stream);
+    tap=new AudioWorkletNode(ctx,"studio-capture");
+    let cursor=0,peak=0,energy=0,noise=0;
+    status.textContent=W("측정 중 · 움직이지 마세요","Capturing · keep still");
+    tap.port.onmessage=({data:chunk})=>{
+      if(done)return;
+      if(!cursor)source.start(ctx.currentTime+.35);
+      for(const v of chunk){
+        if(cursor>=y.length)break;
+        y[cursor++]=v;peak=Math.max(peak,Math.abs(v));energy+=v*v;
+        if(cursor<fs*.2)noise+=v*v;
+      }
+      if(cursor<y.length)return;
+      stop();
+      if(peak>.995||peak<.0001||energy<noise*60){
+        status.textContent=W("클리핑 또는 신호 부족 · 배경 소음과 입력을 확인하세요.","Clipping or weak signal. Check input and background noise.");return;
+      }
+      const ir=deconvolve(x,y,fs);
+      lab.reading={rows:curveFromIR(ir,fs),type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
+      showReading();
+      status.textContent=W("완료 · 보정되지 않은 상대값","Done · uncalibrated relative levels");
+    };
+    mic.connect(tap);tap.connect(ctx.destination);
+    timer=setTimeout(()=>{stop();status.textContent=W("입력 시간 초과","Input timed out")},11000);
+  }catch{
+    if(!done){stop();status.textContent=W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
+  }
+}
+function showReading(){
+  const m=lab.reading;
+  const ch=m?.channel??Number($("testChannel").value),ir=modelIR(ch);
+  const pred=relativeCurve(curveFromIR(ir,24000)),actual=m&&relativeCurve(m.rows);
+  responsePlot("compareLab",m?[pred,actual]:[pred],"LR"[ch]+"   ·   relative dB   /   Hz");
+  const stats=decayStats(ir);
+  const fmt=s=>`EDT ${metricText(s.edt)} s　C50 ${metricText(s.c50,1)} dB　C80 ${metricText(s.c80,1)} dB`;
+  $("roomLab").textContent="AETHERION　/　"+data.cfg.size.join(" × ")+" m　·　XYZ "+layout().p.map(v=>fixed(v)).join(" / ")+" m";
+  $("legendLab").textContent=W("민트 · 예측","Mint · model")+(m?W("　주황 · ","　Amber · ")+m.type:"");
+  $("modelLab").textContent=W("예측　","Model　")+fmt(stats);
+  $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
+  const eq=actual?eqHints(actual):[];
+  $("eqLab").innerHTML=eq.map(b=>`<div class="line"><b>${b.hz} Hz</b><output>${fixed(b.gain,1)} dB</output><span>Q ${b.q}</span></div>`).join("")||
+    (m?W("감쇠 후보 없음","No cuts suggested"):W("측정 후 표시","Waiting for measurement"));
+}
+function measureLab(){
+  $("labBody").innerHTML=`<div class="noPrint card"><h3>01　REW · TXT / CSV</h3>
+  <p>${W("주파수와 dB가 앞 두 열인 파일을 선택하세요. 기기에서만 처리합니다.","Choose frequency and dB in columns 1 and 2. Processing stays local.")}</p>
+  <div class="line"><select id="testChannel" aria-label="Channel"><option value="0">L</option><option value="1">R</option></select>
+  <input style="flex:3" type="file" accept=".txt,.csv" id="rewFile" aria-label="REW"></div>
+  <h3>02　${W("또는 마이크로 측정","Or use microphone")}</h3>
+  <p>${W("헤드폰을 벗고 스피커 음량을 낮추세요. 선택한 채널로 30 Hz–8 kHz 스윕을 3초간 재생합니다. 녹음은 업로드하지 않습니다.","Remove headphones and lower speaker volume. Plays a 3 s sweep from 30 Hz to 8 kHz on the selected channel. No audio is uploaded.")}</p>
+  <button id="beginSweep">◎ ${W("마이크 허용 후 측정","Allow mic & measure")}</button>
+  <button hidden id="abortSweep">■ ${W("중단","Stop")}</button>
+  <p id="micStatus" role="status"></p></div>
+  <h3 id="roomLab"></h3>${labChart("compareLab")}
+  <p id="legendLab"></p><div id="modelLab"></div><div id="readLab"></div>
+  <div class="card"><h3>PEQ　·　${W("감쇠 제안","Suggested cuts")}</h3><div id="eqLab"></div></div>
+  <p>${W("각 곡선은 200–1600 Hz 내 가용 구간의 평균 기준입니다. 마이크·기기 처리가 포함된 상대 응답이며 절대 SPL이 아닙니다. EQ는 자동 적용되지 않습니다.","Each trace references its available 200–1600 Hz mean. Device processing and mic response affect readings. No absolute SPL. EQ is advisory.")}</p>
+  <button class="noPrint" id="printLab">↓ PDF · ${W("인쇄 / 저장","Print / save")}</button>
+  <button class="noPrint" id="clearLab">${W("결과 지우기","Clear reading")}</button>`;
+  $("testChannel").value=lab.reading?.channel??0;
+  $("testChannel").onchange=()=>{lab.reading=null;$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  $("beginSweep").onclick=()=>measureSweep(+$("testChannel").value);
+  $("rewFile").onchange=async e=>{
+    const f=e.target.files[0],channel=+$("testChannel").value;
+    if(!f)return;
+    try{
+      if(f.size>5000000)throw Error();
+      const rows=parseREW(await f.text());relativeCurve(rows);
+      if(!e.target.isConnected)return;
+      lab.reading={rows,channel,type:"REW · "+"LR"[channel]};
+      $("micStatus").textContent=rows.length+" "+W("개 주파수","frequencies");showReading();
+    }catch{$("micStatus").textContent=W("REW 형식과 주파수 범위를 확인하세요.","Check REW format and range.")}
+  };
+  $("clearLab").onclick=()=>{lab.reading=null;$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  $("printLab").onclick=()=>window.print();
+  showReading();
+}
+lab.tabs.push([()=>W("측정","Measure"),measureLab]);
+
+// Keep the room in the first phone viewport with the controls immediately below it.
+const compactStudio=matchMedia("(max-width:760px)");
+function arrangeStudio(){
+  const find=id=>document.getElementById(id);
+  const guide=document.querySelector(".lab"),credit=find("trackInfo");
+  if(compactStudio.matches){
+    find("camera").after(guide,credit);
+  }else{
+    find("labDock").after(credit);
+    find("modes").after(guide);
+  }
+}
+compactStudio.addEventListener("change",arrangeStudio);
+arrangeStudio();
 </script>
   <script>const $ = (id) => document.getElementById(id);
 let currentTrack;
