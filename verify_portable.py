@@ -37,6 +37,14 @@ with sync_playwright() as p:
         Math.abs(Math.hypot(pair[0][0]-p[0],pair[0][1]-p[1])-m.width)<1e-6;
     }""")
     assert page.evaluate("node.buffer.numberOfChannels===2 && Math.abs(node.buffer.duration-42.98)<0.02")
+    for key, seconds, channels in [('jazz',24,2),('voice',15,1),('strings',24,2),('snare',28,2)]:
+        page.select_option('#sound',key)
+        page.wait_for_function("key=>currentTrack===key && node?.buffer && stage.routes.length===14",arg=key)
+        assert page.evaluate("[node.buffer.duration,node.buffer.numberOfChannels]")==[seconds,channels]
+        assert page.evaluate("Math.abs(node.inputGain.gain.value-sourceLevel(recordings[currentTrack]))<1e-5")
+    page.uncheck('#matchLevel')
+    page.wait_for_function("Math.abs(node.inputGain.gain.value-1)<.001")
+    page.check('#matchLevel')
     page.select_option('#sound','trio')
     page.wait_for_function('node?.buffer.duration===20')
     assert page.evaluate("node.buffer.numberOfChannels===2 && node.buffer.sampleRate===48000 && node.buffer.duration===20")

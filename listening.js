@@ -88,17 +88,51 @@ function listeningPiece(name){
   }
   return [L,R];
 }
-const concertSource="canon.flac";
-let studioChoice="canon",monoChoice="guitar";
+// Integrated loudness measured on each distributed excerpt with FFmpeg ebur128.
+const recordings={
+  canon:{file:"canon.flac",lufs:-18.7,format:"24 bit / 48 kHz · Stereo · 43 s",
+    title:"Chopin · Canon in F minor",artist:"Aya Higuchi · Musopen",url:"https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac",
+    cue:["피아노의 잔향","Piano decay"]},
+  jazz:{file:"jazz.flac",lufs:-23.9,format:"16 bit / 44.1 kHz · Stereo · 24 s",
+    title:"Buenas noches Blues",artist:"P. F. Arrizabalaga & A. Martínez",url:"https://archive.org/details/hr067",
+    cue:["두 알토 색소폰의 위치","Locate the two alto saxes"]},
+  voice:{file:"voice.flac",lufs:-15.9,format:"16 bit / 44.1 kHz · Mono · 15 s",
+    title:"Better Days",artist:"Courtney Odom",url:"https://archive.org/details/femaleacapellavocals",
+    cue:["무반주 보컬의 중앙 음상","Listen for a centred solo voice"]},
+  strings:{file:"strings.flac",lufs:-27.9,format:"24 bit / 48 kHz · Stereo · 24 s",
+    title:"Haydn · The Lark I",artist:"Musopen String Quartet",url:"https://commons.wikimedia.org/wiki/File:Haydn_-_String_Quartet,_Op._64_No._5_in_D_major_'The_Lark'_-_I._Allegro_moderato_(Musopen_String_Quartet).flac",
+    cue:["현악기의 분리감","Listen for separation between strings"]},
+  snare:{file:"snare.flac",lufs:-23.7,format:"16 bit / 44.1 kHz · Stereo · 28 s",
+    title:"Snare",artist:"San Antonio Regional Band Tryouts 2004",url:"https://archive.org/details/2004SanAntonioRegionalBandPercussionTryouts-Snare",
+    cue:["타격 직후의 반사음","Hear reflections after each strike"]}
+};
+let studioChoice="canon",monoChoice="guitar",matchLevel=true;
 function trackInfo(){
-  if($("sound").value==="canon"){
+  const track=recordings[$("sound").value];
+  if(track){
     const link=document.createElement("a");
-    link.href="https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac";
+    link.href=track.url;
     link.rel="noopener noreferrer";
     link.target="_blank";
-    link.textContent="Aya Higuchi · Musopen ↗";
-    $("trackInfo").replaceChildren(words("쇼팽 카논 바단조 · 피아노 실연","Chopin Canon in F minor · Piano recording"),
-      " · ",link," · FLAC 24 bit / 48 kHz · Stereo · 43 s");
+    link.textContent=track.artist+" ↗";
+    const label=document.createElement("label"),box=document.createElement("input");
+    box.type="checkbox";
+    box.id="matchLevel";
+    box.checked=matchLevel;
+    box.onchange=()=>{
+      matchLevel=box.checked;
+      if(playing && node?.inputGain && currentTrack===$("sound").value)
+        node.inputGain.gain.setTargetAtTime(sourceLevel(track),ctx.currentTime,.02);
+    };
+    label.append(box,words("실연 음량 맞춤","Match recordings")+" · −24 LUFS");
+    $("trackInfo").replaceChildren(track.title+" · ",link," · FLAC "+track.format,
+      document.createElement("br"),words(...track.cue),label);
+    if(track===recordings.snare){
+      const license=link.cloneNode(false);
+      license.href="https://creativecommons.org/licenses/by/4.0/";
+      license.textContent="CC BY 4.0 ↗";
+      $("trackInfo").append(document.createElement("br"),words("발췌 및 페이드 적용","Excerpt with fades")+" · ",license);
+    }
     return;
   }
   const info=listeningTracks[$("sound").value];
@@ -106,7 +140,7 @@ function trackInfo(){
 }
 function chooseTrack(mode){
   const mono=mode==="mono";
-  for(const option of $("sound").options)if(option.value==="canon" || listeningTracks[option.value])option.hidden=option.disabled=mono;
+  for(const option of $("sound").options)if(recordings[option.value] || listeningTracks[option.value])option.hidden=option.disabled=mono;
   $("sound").value=mono?monoChoice:studioChoice;
   trackInfo();
 }

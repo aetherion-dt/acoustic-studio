@@ -178,9 +178,9 @@ function initStage(){
 // applied before the acoustic paths. A single bus preserves channel ratios.
 async function dryLoop(name) {
   if(stage.buffers.has(name)) return stage.buffers.get(name);
-  if(name==="canon"){
-    const response=await fetch(concertSource);
-    if(!response.ok)throw Error("Piano recording unavailable");
+  if(recordings[name]){
+    const response=await fetch(recordings[name].file);
+    if(!response.ok)throw Error("Recording unavailable");
     const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
     stage.buffers.set(name,buffer);
     return buffer;
@@ -205,16 +205,26 @@ async function dryLoop(name) {
   stage.buffers.set(name,buf);
   return buf;
 }
+function sourceLevel(track){
+  return matchLevel ? 10**((-24-track.lufs)/20) : 1;
+}
 function connectStage(src,bus) {
+  const track=recordings[$("sound").value];
+  let input=src;
+  if(track && spatial()){
+    input=src.inputGain=ctx.createGain();
+    input.gain.value=sourceLevel(track);
+    src.connect(input);
+  }
   stage.routes=[];
-  if(stage.mode==="dry" || !spatial()) {src.connect(bus);return}
+  if(stage.mode==="dry" || !spatial()) {input.connect(bus);return}
   const limiter=ctx.createDynamicsCompressor();
   limiter.threshold.value=-8;
   limiter.ratio.value=12;
   limiter.knee.value=5;
   limiter.connect(bus);
   const split=src.buffer.numberOfChannels===2?ctx.createChannelSplitter(2):null;
-  if(split)src.connect(split);
+  if(split)input.connect(split);
   for(const path of stagePaths()){
     const delay=ctx.createDelay(1), volume=ctx.createGain();
     const pan=stage.mode==="phones"?ctx.createPanner():ctx.createStereoPanner();
@@ -223,7 +233,7 @@ function connectStage(src,bus) {
       pan.rolloffFactor=0;
     } else pan.pan.value=path.i?1:-1;
     if(split)split.connect(delay,path.i);
-    else src.connect(delay);
+    else input.connect(delay);
     delay.connect(volume).connect(pan).connect(limiter);
     stage.routes.push({delay,volume,pan});
   }

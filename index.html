@@ -805,6 +805,8 @@
       #analytics {padding:10px}
       #scene .tools button {padding:6px}
     }
+    #trackInfo label {display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:6px 0 6px 10px}
+    #trackInfo input {width:16px;height:16px;margin:0}
     #trackInfo {font-size:12px;color:var(--muted);text-align:right;margin:-8px 0 14px;line-height:1.6}
     @media(max-width:760px){#trackInfo {margin:3px 0 9px;font-size:11px;text-align:left}}
     .gesture .direction {float:right;display:flex;align-items:center;gap:4px;padding:4px 0 6px 8px;font-size:11px;accent-color:var(--mint)}
@@ -824,6 +826,10 @@
     <div class="tools">
       <select id="sound" aria-label="음원">
         <option value="canon">쇼팽 · 실연</option>
+        <option value="jazz">재즈 · 색소폰</option>
+        <option value="voice">여성 보컬</option>
+        <option value="strings">현악 사중주</option>
+        <option value="snare">타악 · 스네어</option>
         <option value="trio">트리오 · 합성</option>
         <option value="prism">유리 종 · 합성</option>
         <option value="guitar">기타 현</option>

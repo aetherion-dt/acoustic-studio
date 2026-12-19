@@ -77,6 +77,19 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 
 - **Chopin · Canon in F minor, B. 129a** — [Aya Higuchi, piano · Musopen, public domain](https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac). The default [stereo FLAC](canon.flac) preserves the complete 24-bit, 48 kHz recording with tags removed. Dry retains the original recording ambience. The room simulation adds reflections. The MIT license covers the project code.
   기본 음원은 히구치 아야가 연주한 쇼팽 카논 바단조의 공개 도메인 녹음입니다. 약 43초 전곡으로 원음에도 녹음 공간의 울림이 남아 있습니다. 실제 출력 사양은 기기에 따라 달라집니다.
+| Live recordings · 실연 발췌 | Source and rights · 출처 및 이용 조건 | Segment · 구간 (s) | FLAC |
+|---|---|---:|---|
+| [Jazz · 알토 색소폰 듀오](jazz.flac) | [Buenas noches Blues, Dúo de saxos, hr067](https://archive.org/details/hr067) · Pelayo F. Arrizabalaga & Agustí Martínez · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 174–198 | 16 bit / 44.1 kHz stereo |
+| [Voice · 무반주 여성 보컬](voice.flac) | [Better Days, Courtney Odom](https://archive.org/details/femaleacapellavocals) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 1.8–16.8 | 16 bit / 44.1 kHz mono |
+| [Strings · 현악 사중주](strings.flac) | [Haydn Op. 64 No. 5, The Lark, I. Allegro moderato](https://commons.wikimedia.org/wiki/File:Haydn_-_String_Quartet,_Op._64_No._5_in_D_major_'The_Lark'_-_I._Allegro_moderato_(Musopen_String_Quartet).flac) · Musopen String Quartet · Public domain | 0–24 | 24 bit / 48 kHz stereo |
+| [Percussion · 스네어](snare.flac) | [2004 San Antonio Regional Band Percussion Tryouts – Snare](https://archive.org/details/2004SanAntonioRegionalBandPercussionTryouts-Snare) · performer uncredited · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 3–31 | 16 bit / 44.1 kHz stereo |
+
+These excerpts use original WAV (jazz, voice) or FLAC (strings, snare) sources. Edits consist of trimming, 20 ms fade-in, 180 ms fade-out and stripping tags. The original rates and channel counts are preserved. The recordings retain their own terms. Match recordings applies a constant gain per source targeting −24 LUFS before room processing, based on FFmpeg ebur128. Disable it for the original level. Browser playback may resample.
+
+네 발췌본은 원래 채널 수와 샘플레이트를 유지하고 시작과 끝에 짧은 페이드를 적용했습니다. 실연 음량 맞춤은 다섯 녹음의 입력 음량을 −24 LUFS로 맞춥니다. 공간 처리 이후의 출력 음량은 달라질 수 있습니다. 모노 보컬은 두 스피커에 같은 신호를 보내 중앙 음상을 비교합니다.
+
+#### Synthetic probes · 합성 테스트
+
 - **Jazz trio · 재즈 트리오** — 20 s of original synthesised keys, bass and brushes. Listen for the centre bass and separated upper voices. 가운데 베이스와 좌우 악기 분리감을 비교하세요.
 - **Glass bells · 유리 종** — 12 s of left, centre and right probes. Start in Dry to check channel order, then switch to Headphones to hear reflections. 원음에서 좌우 순서를 확인하고 헤드폰 모드에서 반사를 비교하세요.
 
