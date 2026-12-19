@@ -42,6 +42,16 @@ with sync_playwright() as pw:
     p.wait_for_function("Math.abs(lab.bass.high.frequency.value-100)<.1")
     p.tap("#labPlay")
     close()
+    tab(2)
+    p.tap('#anaR')
+    assert p.evaluate("""() => {
+      const ir=modelIR(1,Array(6).fill(1));
+      const exp=Float64Array.from({length:24000},(_,i)=>10**(-3*i/12000));
+      const m=decayStats(exp);
+      return Math.abs(m.edt-.5)<.002 && Math.abs(m.rt-.5)<.002 &&
+        Math.abs(ir[0]-stagePaths()[7].amp)<1e-8 && ir.slice(2).every(x=>x===0);
+    }""")
+    close()
     assert not errors,errors
     browser.close()
     print("Touch workspace passed")

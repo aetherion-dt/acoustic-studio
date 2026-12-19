@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V12 · Plan a room, compare two layouts, hear the difference.**<br>
+**V13 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -33,6 +33,13 @@ Open **Pro** to import a local WAV or FLAC, select a waveform loop and monitor o
 **Speakers** adjusts left/right heights, ear height and a shared directivity pattern. Compare three seats by direct arrival and level differences or apply a symmetric search. Turn on a mono sub with second-order low/high pass filters, adjustable crossover, position, distance gain and delay. This direct-only bass preview excludes sub reflections and room modes. Dry bypasses it. Head rotation uses the browser HRTF.
 
 **스피커**에서 좌우 높이와 귀 높이, 지향성을 설정하고 세 좌석을 비교하세요. 추천은 대칭 배치 후보 중 가구 충돌과 초기 반사 및 이동량을 고려합니다. 서브우퍼는 거리와 지연을 적용한 직접음 시연이며 실제 저역 공진을 예측하지 않습니다.
+
+
+### V13 · Room analysis · 음향 분석
+
+Select **Analysis** for L/R response, a bass waterfall, energy-time curve, C50/C80, octave-band EDT and T20-derived RT60. The offline analysis uses a rectangular image model through order 18 at 24 kHz with linear fractional delays, fixed broadband absorption and a directional source. Graphs use the main cabinets only. The waterfall shows successive remaining IR spectra at 8 ms intervals. Decay estimates use backward integration after a second-order octave bandpass. Late truncation and filter ringing can bias estimates. These are illustrative, not ISO measurements. Live audio remains first-order for responsiveness.
+
+**분석**에서 좌우 주파수 응답과 저역 감쇠, 반사 도착 시간, 대역별 잔향을 읽습니다. 18차 반사로 계산한 가상 응답이며 실측이 아닙니다. 서브우퍼는 분석에서 제외합니다. 실시간 청취는 1차 반사를 유지합니다.
 
 
 ## Three ways to start · 시작하기

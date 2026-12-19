@@ -837,7 +837,7 @@ SOFTWARE.
     #sound {min-height:38px}
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　12</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　13</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -3075,6 +3075,165 @@ function speakersLab(){
   update();
 }
 lab.tabs.push([()=>W("스피커","Speakers"),speakersLab]);
+function fft(re, im, inverse = false) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
+    j |= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let span = 2; span <= n; span *= 2) {
+    const angle = ((inverse ? 2 : -2) * Math.PI) / span,
+      c = Math.cos(angle),
+      s = Math.sin(angle);
+    for (let start = 0; start < n; start += span) {
+      let a = 1,
+        b = 0;
+      for (let i = start; i < start + span / 2; i++) {
+        const j = i + span / 2,
+          x = a * re[j] - b * im[j],
+          y = b * re[j] + a * im[j];
+        re[j] = re[i] - x;
+        im[j] = im[i] - y;
+        re[i] += x;
+        im[i] += y;
+        const next = a * c - b * s;
+        b = b * c + a * s;
+        a = next;
+      }
+    }
+  }
+  if (inverse)
+    for (let i = 0; i < n; i++) {
+      re[i] /= n;
+      im[i] /= n;
+    }
+}
+function transform(samples, n) {
+  const r = new Float64Array(n),
+    i = new Float64Array(n);
+  r.set(samples);
+  fft(r, i);
+  return [r, i];
+}
+
+// Sample times are relative to the direct arrival at the head centre.
+function modelIR(channel,alpha=data.cfg.alpha){
+  const {p,pair}=layout(),s=pair[channel],dims=data.cfg.size;
+  const dist=Math.hypot(...s.map((v,k)=>v-p[k])),ir=new Float64Array(16384);
+  const axes=s.map((v,k)=>Array.from({length:37},(_,j)=>{
+    const n=j-18,h=Math.abs(n),odd=h%2,pairs=h>>1;
+    const gain=Math.sqrt((1-alpha[2*k])**(pairs+(odd&&n<0?1:0))*
+      (1-alpha[2*k+1])**(pairs+(odd&&n>0?1:0)));
+    return {h,gain,d:(n+odd)*dims[k]+(odd?-v:v)-p[k],sign:odd?1:-1};
+  }));
+  const a=(channel?1:-1)*stage.toe*Math.PI/180;
+  for(const x of axes[0])for(const y of axes[1])for(const z of axes[2]){
+    if(x.h+y.h+z.h>18)continue;
+    const d=Math.hypot(x.d,y.d,z.d);
+    const aim=(x.sign*x.d*Math.cos(a)+y.sign*y.d*Math.sin(a))/Math.max(d,.001);
+    const amp=(1-stage.pattern+stage.pattern*aim)*x.gain*y.gain*z.gain/Math.max(.35,d);
+    const t=Math.max(0,(d-dist)*24000/343),k=Math.floor(t);
+    if(k+1<ir.length){ir[k]+=amp*(1-t+k);ir[k+1]+=amp*(t-k)}
+  }
+  return ir;
+}
+function spectrum(ir,from=0){
+  const [r,i]=transform(ir.subarray(from),ir.length);
+  return r.map((v,k)=>10*Math.log10(1e-14+v*v+i[k]*i[k]));
+}
+function decayStats(x,fs=24000){
+  const e=new Float64Array(x.length);
+  let sum=0;
+  for(let i=x.length-1;i>=0;i--)e[i]=sum+=x[i]*x[i];
+  const time=db=>{
+    const k=e.findIndex(v=>v<=sum*10**(-db/10));
+    return k<0||!sum?NaN:k/fs;
+  };
+  const clarity=t=>{
+    const late=e[Math.round(fs*t)];
+    return late>0&&sum>late?10*Math.log10((sum-late)/late):NaN;
+  };
+  return {edt:6*time(10),rt:3*(time(25)-time(5)),c50:clarity(.05),c80:clarity(.08)};
+}
+function bandStats(ir,hz){
+  const w=2*Math.PI*hz/24000,a=Math.sin(w)/Math.sqrt(8),c=2*Math.cos(w);
+  const y=new Float64Array(ir.length);
+  for(let i=0;i<ir.length;i++)
+    y[i]=(a*(ir[i]-(ir[i-2]||0))+c*(y[i-1]||0)-(1-a)*(y[i-2]||0))/(1+a);
+  return decayStats(y);
+}
+function graphBase(id,title){
+  const g=$(id).getContext("2d");
+  g.fillStyle="#0a1527";g.fillRect(0,0,720,334);
+  g.strokeStyle="#233950";g.lineWidth=1;g.font="20px system-ui";
+  for(let i=0;i<6;i++){g.beginPath();g.moveTo(54,50+48*i);g.lineTo(690,50+48*i);g.stroke()}
+  g.fillStyle="#c6dcf6";g.fillText(title,18,30);return g;
+}
+function trace(g,points,color){
+  g.lineWidth=2.6;g.strokeStyle=color;g.beginPath();
+  points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+}
+function responsePlot(id,curves,title){
+  const g=graphBase(id,title);
+  for(const f of [20,50,100,250,500,1000,2000,5000]){
+    const x=54+636*Math.log(f/20)/Math.log(250);
+    g.fillText(f>=1000?f/1000+"k":f,x-13,319);
+  }
+  for(let i=0;i<6;i++)g.fillText(10-i*6,9,57+48*i);
+  curves.forEach((fn,i)=>trace(g,Array.from({length:637},(_,j)=>[54+j,130-8*clamp(fn(20*250**(j/636)),-20,10)]),["#70edd6","#ffba7a"][i]));
+}
+const metricText=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"—";
+const labChart=(id,h=334)=>`<canvas width="720" height="${h}" id="${id}"></canvas>`;
+function analysisLab(ch=0){
+  const irs=[modelIR(0),modelIR(1)],ir=irs[ch],stats=decayStats(ir);
+  const rows=[125,250,500,1000,2000,4000].map(f=>[f,bandStats(ir,f)]);
+  const {modes}=roomEstimates();
+  const paths=stagePaths().filter(t=>t.i===ch);
+  const first=paths.slice(1).sort((a,b)=>b.amp-a.amp)[0],delta=first.d-paths[0].d;
+  $("labBody").innerHTML=`<p>${W("18차 반사 예측 · 서브 제외 · 청취는 1차 반사","Order 18 prediction · mains only · first-order playback")}</p>
+  ${labChart("frLab")}<p>${W("민트 L · 주황 R · 직접음 기준","Mint L · amber R · relative to direct sound")}</p>
+  <div class="line"><button id="anaL">L</button><button id="anaR">R</button></div>
+  <div class="card"><h3>SBIR · ${wallNames()[first.wall]}　${delta>.001?Math.round(343/(2*delta))+" Hz":"—"}</h3>
+  <p>${W("가장 강한 반사의 첫 역위상 후보 · 축 모드","First opposition of strongest reflection · axial modes")}</p>
+  <output>${modes.slice(0,6).map(m=>m.axis+m.n+" "+fixed(m.hz,1)).join("　")} Hz</output></div>
+  ${labChart("waterLab")}<p>${W("뒤로 갈수록 늦은 잔향 · 8 ms 간격","Later decay toward the back · 8 ms spacing")}</p>
+  ${labChart("etcLab")}
+  <div class="card"><h3>C50　${metricText(stats.c50,1)} dB　　 C80　${metricText(stats.c80,1)} dB</h3><p>${W("초기 대 후기 에너지 · 말소리 50 ms / 음악 80 ms","Early to late energy · speech 50 ms / music 80 ms")}</p>
+  <div class="line"><b>Hz</b><b>EDT · s</b><b>RT60 · s</b></div>
+  ${rows.map(([f,m])=>`<div class="line"><span>${f}</span><output>${metricText(m.edt)}</output><output>${metricText(m.rt)}</output></div>`).join("")}
+  <p>${W("T20 외삽 · 반사 차수 제한으로 잔향이 짧게 추정될 수 있습니다.","T20 extrapolation · finite reflection order can shorten estimates.")}</p></div>`;
+  ["anaL","anaR"].forEach((id,i)=>{
+    $(id).classList.toggle("active",ch===i);
+    $(id).onclick=()=>analysisLab(i);
+  });
+  responsePlot("frLab",irs.map(x=>{
+    const db=spectrum(x);return f=>db[Math.round(f*x.length/24000)]-20*Math.log10(Math.max(1e-7,x[0]));
+  }),"L / R     ·     dB    /    Hz");
+  const g=graphBase("waterLab","WATERFALL    ·    20 – 300 Hz     /     0 – 160 ms");
+  for(let i=20;i>=0;i--){
+    const db=spectrum(ir,i*192);
+    const pts=Array.from({length:191},(_,k)=>[48+2.8*k+5*i,286-i*6-3*clamp(db[14+k]-20*Math.log10(Math.max(1e-7,ir[0]))+36,0,46)]);
+    trace(g,pts,`hsl(${169+3*i} 78% ${72-i}%)`);
+    g.lineTo(580+i*5,290-i*6);g.lineTo(48+i*5,290-i*6);g.fillStyle="#0a1c30db";g.fill();
+  }
+  [20,100,200,300].forEach(f=>g.fillText(f,38+(f-20)*1.9,318));
+  const h=graphBase("etcLab","ETC    ·    0 to −60 dB     /     ms");
+  const peak=Math.max(...ir.map(Math.abs));
+  for(let i=0;i<600;i++){
+    const v=Math.max(...ir.slice(i*6,i*6+6).map(Math.abs));
+    h.fillStyle=i<200?"#77ebd7":"#f5af77";h.fillRect(55+i,290,1,-4*clamp(60+20*Math.log10(v/peak),0,60));
+  }
+  for(let i=0;i<=150;i+=25)h.fillText(i,48+4*i,319);
+}
+lab.tabs.push([()=>W("분석","Analysis"),analysisLab]);
 </script>
   <script>const $ = (id) => document.getElementById(id);
 let currentTrack;
