@@ -399,3 +399,11 @@ Launch directly into measurement. The installed web shortcut requires a connecti
 The ring shows late/early mean power. Consistent requires three attempts, ≤1 dB spread, ≥20 dB minimum margin and processing reported off. Suggestions are experiments, not diagnoses. Different sample rates or processing settings suppress direction.
 
 音楽・映画・録音・会議・日常から選択。円は後期と初期の平均パワー比です。
+
+#### V30 · Synthetic reference
+
+At 44.1 and 48 kHz, the automated test places the direct sweep at 400 ms and adds two echoes at +40 and +120 ms with gains 0.35 and 0.12. The expected power ratio is `10 log10((0.12² / 160) / (0.35² / 60)) ≈ −13.56 dB`. The test allows 0.05 dB numerical error and one sample of timing error.
+
+합성 신호로 계산을 검사합니다. 실제 아이폰의 측정 오차는 별도 검증이 필요합니다.
+
+合成信号による計算テストです。実機の測定精度は別途検証が必要です。
