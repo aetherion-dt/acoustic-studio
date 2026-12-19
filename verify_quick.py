@@ -1,4 +1,4 @@
-"""Touch checks for custom floor plans."""
+"""Touch checks for phone-only acoustic reports."""
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
@@ -23,5 +23,33 @@ with sync_playwright() as pw:
     p.screenshot(path="output/quick.png",scale="css")
     p.evaluate("phoneReport({value:-8,spread:1,processing:'Test'})")
     assert '8.0' in p.inner_text('#phoneResult')
+    p.tap('#pinPhone')
+    p.evaluate("phoneReport({value:-12,spread:.5,processing:'Test'})")
+    assert len(p.locator('.tailRow').all())==2
+    assert '빨리' in p.inner_text('#phoneResult') or 'Faster' in p.inner_text('#phoneResult')
+    p.locator('#phoneResult').evaluate('el=>el.scrollIntoView({block:"center"})')
+    p.screenshot(path="output/report.png",scale="css")
+    if not wk:
+        # Simulated early and late echoes routed to a virtual microphone only.
+        p.evaluate("""async()=>{
+          ctx??=new AudioContext();
+          const cable=ctx.createMediaStreamDestination();
+          Object.defineProperty(navigator,"mediaDevices",{value:{getUserMedia:async()=>cable.stream}});
+          window.phoneTrack=cable.stream.getAudioTracks()[0];
+          window.pulses=0;
+          const connect=AudioBufferSourceNode.prototype.connect;
+          AudioBufferSourceNode.prototype.connect=function(){
+            window.pulses++;
+            for(const [seconds,level] of [[0,1],[.04,.4],[.12,.16]]){
+              const delay=ctx.createDelay(),gain=ctx.createGain();
+              delay.delayTime.value=seconds;gain.gain.value=level;
+              connect.call(this,delay);delay.connect(gain);gain.connect(cable);
+            }
+          };
+        }""")
+        p.tap('#quickStart')
+        p.wait_for_function('!lab.measuring',timeout=42000)
+        assert p.evaluate("pulses===3 && phoneTrack.readyState==='ended' && !!lab.phone"),p.inner_text('#micStatus')
+
     assert not errors, errors
     browser.close()

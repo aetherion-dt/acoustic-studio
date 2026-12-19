@@ -583,7 +583,7 @@ async function measureSweep(channel){
   $("importTools").open=false;$("importTools").hidden=true;$("lab").scrollTop=0;
   markProgress(channel==null?[0,1,0,1,0,1]:[channel],-1);
   $("beginSweep").hidden=true;
-  $("repeatResults").replaceChildren();$("readingCSV").hidden=true;
+  if(!phone){$("repeatResults").replaceChildren();$("readingCSV").hidden=true}
   if(!phone){lab.reading=null;lab.groups=null;showReading()}
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;

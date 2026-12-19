@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　21</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　22</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -3583,7 +3583,7 @@ async function measureSweep(channel){
   $("importTools").open=false;$("importTools").hidden=true;$("lab").scrollTop=0;
   markProgress(channel==null?[0,1,0,1,0,1]:[channel],-1);
   $("beginSweep").hidden=true;
-  $("repeatResults").replaceChildren();$("readingCSV").hidden=true;
+  if(!phone){$("repeatResults").replaceChildren();$("readingCSV").hidden=true}
   if(!phone){lab.reading=null;lab.groups=null;showReading()}
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
@@ -4194,21 +4194,47 @@ function phoneSetup(){
     $("quickMode").classList.toggle("active",on);
     $("externalMode").classList.toggle("active",!on);
     $("phoneCard").hidden=!on;
+    if(!on&&lab.reading)showReading();
   }
   $("quickMode").onclick=()=>choose(true);
   $("externalMode").onclick=()=>choose(false);
   $("quickStart").onclick=()=>{
     $("phoneResult").replaceChildren();
-    measureSweep("phone");
+    lab.phone=null;measureSweep("phone");
   };
   choose(true);
   if(lab.phone)phoneReport(lab.phone);
 }
 function phoneReport(result){
-  $("phoneResult").innerHTML=result?`<h3>${W("후반 울림","Late energy")}　${fixed(result.value,1)} dB</h3>
-    <p>${W("3회 편차","Spread")} ${fixed(result.spread,1)} dB · ${result.processing}</p>
-    <p>${W("같은 기기에서 위치나 커튼 변경 전후를 비교하세요. 절대 잔향 시간이 아닙니다.","Compare positions or curtains on this device. This is a relative indicator, not RT60.")}</p>`:
-    W("울림을 분리하지 못했습니다. 조용한 곳에서 휴대폰을 고정하고 다시 시도하세요.","No stable decay detected. Retry in quiet conditions with a steady phone.");
+  const panel=$("phoneResult");
+  if(!result){
+    panel.textContent=W("울림을 분리하지 못했습니다. 조용한 곳에서 휴대폰을 고정하고 다시 시도하세요.","No stable decay detected. Retry in quiet conditions with a steady phone.");
+    return;
+  }
+  const ref=lab.phoneRef,delta=ref?result.value-ref.value:0;
+  const clear=ref&&Math.abs(delta)>Math.max(1,ref.spread,result.spread);
+  const title=!ref?W("첫 비교 기준을 만드세요","Set a starting point"):
+    !clear?W("뚜렷한 변화가 없어요","No clear change"):
+    delta<0?W("울림이 더 빨리 줄었어요","Faster decay"):W("울림이 더 오래 남아요","More lingering energy");
+  const tip=!ref?W("기준을 저장한 뒤 두꺼운 커튼을 닫아 보세요. 같은 위치와 음량으로 다시 측정하세요.","Pin this reading. Close heavy curtains and repeat at the same position and volume."):
+    !clear?W("전화기 방향을 유지하고 벽에서 30 cm 더 떨어져 비교하세요.","Keep the same orientation and try another 30 cm away from the wall."):
+    delta<0?W("바뀐 상태에서 말소리가 더 또렷한지 직접 들어 보세요.","Listen to speech and check whether you prefer the change."):
+    W("이전 상태로 돌아가 차이가 반복되는지 확인하세요.","Restore the previous setup and check that the change repeats.");
+  const bar=(r,name)=>`<div class="tailRow"><span>${name}</span>
+    <div><i style="width:${100*Math.pow(10,r.value/20)}%"></i></div><b>${fixed(r.value,1)} dB</b></div>`;
+  panel.innerHTML=`<small>${W("3회 편차","3-run spread")}　${fixed(result.spread,1)} dB</small>
+    <h2>${title}</h2>
+    ${ref?bar(ref,W("기준","Before")):""}${bar(result,W("현재","Now"))}
+    <p>${W("막대가 짧을수록 초반 대비 후반 울림이 약합니다.","Shorter bars indicate less late energy relative to early energy.")}</p>
+    <div class="nextTry">${tip}</div>
+    <div class="line"><button id="pinPhone">${W("현재 기준 저장","Pin current")}</button>
+    <button id="repeatPhone" class="active">${W("다시 측정","Retest")}</button></div>
+    <details><summary>${W("판정 기준과 한계","Method & limits")}</summary>
+    <p>${W("20–80 ms 대비 80–240 ms의 평균 에너지입니다. 1 dB와 두 편차를 모두 넘는 변화만 표시합니다. 기기 처리 영향이 포함되며 절대 잔향 시간이나 명료도가 아닙니다.","Mean power at 80–240 ms relative to 20–80 ms. Changes must exceed 1 dB and both spreads. Includes device effects. Cannot establish RT60 or clarity.")}</p>
+    <p>${result.processing}</p><button id="forgetPhone">${W("기록 지우기","Clear readings")}</button></details>`;
+  $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result)};
+  $("repeatPhone").onclick=()=>$("quickStart").click();
+  $("forgetPhone").onclick=()=>{lab.phoneRef=lab.phone=null;panel.replaceChildren()};
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
 #labBody.phoneOnly>:not(#phonePanel):not(#autoPanel),#labBody.phoneOnly #autoPanel>:not(#micStatus):not(#abortSweep):not(#runProgress){display:none!important}
@@ -4218,7 +4244,15 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #phoneCard h2{font-size:21px;letter-spacing:-.6px;margin:6px 0}
 #lab #quickStart{width:100%;font-size:16px;min-height:50px}
 #lab #phoneResult:not(:empty){margin-top:12px;border-top:1px solid #809abb55;padding-top:10px}
-#labBody.phoneOnly #runProgress{display:none}
+#labBody.phoneOnly #runProgress{display:none!important}
+#labBody.phoneOnly #autoPanel{position:sticky;bottom:0;background:inherit;z-index:1}
+#labBody.phoneOnly #autoPanel:has(#micStatus:empty){display:none}
+.tailRow{display:grid;grid-template-columns:50px 1fr 80px;align-items:center;margin:10px 0;font-size:13px}
+.tailRow div{background:#8398ba33;border-radius:12px}
+.tailRow i{display:block;height:12px;border-radius:12px;background:#32b49b}
+.tailRow:has(+.tailRow) i{background:#e49c4a}
+.tailRow b{text-align:right}
+.nextTry{background:#3bc9a417;border-left:3px solid var(--mint);padding:10px;margin:10px 0;border-radius:6px}
 </style>`);
 </script>
   <script>// Clockwise in screen coordinates. Geometry is normalized to the room bounds.
