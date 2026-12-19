@@ -5,20 +5,36 @@
 **V26 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
-**[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
+**[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
 
 [Offline / 오프라인](#offline)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
 
-<a href="https://acoustic.atrn.ai/"><img src="studio-v15.jpg" width="960" alt="Acoustic Studio V15 showing the room editor and a stereo pair"></a>
+<a href="https://acoustic.atrn.ai/"><img src="acoustic-v26.png" width="960" alt="Acoustic Studio V26 · simulated room, stereo speakers and listening position"></a>
 
 **WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
 </div>
 
-### Start with your phone · 스마트폰으로 시작하기
+### Start with your phone · 스마트폰으로 시작하기 · スマホで測定
+
+[English](#english-guide)　·　[한국어](#korean-guide)　·　[日本語](#japanese-guide)
+
+<a id="english-guide"></a>
+
+**No installation required.** Choose **EN** for English. Open **Build my room** to select a template or trace a floor plan. Use **Find a layout** to compare speaker and seat positions. The phone check works independently of the model.
+
+<a id="korean-guide"></a>
+
+**설치 없이 시작하세요.** 내 방 만들기에서 템플릿을 선택하거나 평면도의 윤곽을 찾으세요. 배치 추천에서 스피커와 좌석 위치를 비교할 수 있습니다. 방을 그리기 전에도 간편 측정을 사용할 수 있습니다.
+
+<a id="japanese-guide"></a>
+
+**インストールは不要です。** 画面は韓国語と英語に対応しています。右上の **EN** で英語に切り替えられます。イヤホンと Bluetooth を外し、音量を下げてスマホを耳の高さに固定します。**Measure → Phone only → Start phone check** を選び、マイクの使用を許可してください。3回の測定が終わったら **Pin current** で基準を保存します。カーテンを閉めるなど一つだけ条件を変え、**Retest** で比べます。音声は端末内で処理されます。端末の音声処理によっては結果が出ないことがあります。
+
+**Build my room** で10種類の間取りから選ぶか、平面図の輪郭を読み取ります。**Find a layout** でスピーカーと座席の配置を比較できます。スマホの測定値は同じ端末で響きの変化を見るための相対値です。以下の数値は合成データによる表示例です。
 
 <p align="center">
-<img src="phone-check.png" width="31%" alt="Start three sweeps with a phone">
+<img src="phone-tour.gif" width="31%" alt="Start three sweeps with a phone">
 <img src="phone-compare.png" width="31%" alt="Synthetic example comparing late energy before and after">
 <img src="layout-search.png" width="31%" alt="Simulated speaker and absorber placement options">
 </p>
@@ -147,9 +163,9 @@ Use a cropped overhead drawing or a straight-on photo of a printed plan. Tap the
 
 ### V20 · Seat diagnosis / 내 자리 진단
 
-**Measure → Start measurement** with external stereo speakers. Keep the phone at ear height. Compare raw and fitted residuals, pin a channel’s largest gap, change one thing and retest. Clearing readings clears pins. The first two relative responses supply a three-band smoothed offset capped at ±4 dB. The third checks mean absolute error over 21 bands. Fitted views require high repeatability and ≥0.2 dB lower error. This is a same-seat check, with no physical material inference, playback EQ or independent accuracy claim.
+**Measure → Stereo pair → Start measurement** with external stereo speakers. Keep the phone at ear height. Compare raw and fitted residuals, pin a channel’s largest gap, change one thing and retest. Clearing readings clears pins. The first two relative responses supply a three-band smoothed offset capped at ±4 dB. The third checks mean absolute error over 21 bands. Fitted views require high repeatability and ≥0.2 dB lower error. This is a same-seat check, with no physical material inference, playback EQ or independent accuracy claim.
 
-**측정 → 측정 시작** 전에 외부 스테레오 스피커를 연결하고 휴대폰을 귀 높이에 고정하세요. 채널별 최대 차이 대역을 저장하고 한 가지만 바꿔 재측정하세요. 측정 기록을 지우면 기준도 초기화됩니다. 처음 두 번의 상대 응답으로 인접 3대역을 평활화해 ±4 dB 안에서 보정합니다. 신뢰도가 높고 3회차 21대역 평균 절대 오차가 0.2 dB 이상 줄 때만 보정 비교가 열립니다. 같은 자리에서 예측을 점검하는 기능입니다. 벽 재질 추정이나 재생 EQ에는 적용되지 않습니다.
+**측정 → 외부 스피커 → 측정 시작** 전에 외부 스테레오 스피커를 연결하고 휴대폰을 귀 높이에 고정하세요. 채널별 최대 차이 대역을 저장하고 한 가지만 바꿔 재측정하세요. 측정 기록을 지우면 기준도 초기화됩니다. 처음 두 번의 상대 응답으로 인접 3대역을 평활화해 ±4 dB 안에서 보정합니다. 신뢰도가 높고 3회차 21대역 평균 절대 오차가 0.2 dB 이상 줄 때만 보정 비교가 열립니다. 같은 자리에서 예측을 점검하는 기능입니다. 벽 재질 추정이나 재생 EQ에는 적용되지 않습니다.
 
 ### V21 · Phone only / 휴대폰 간편 측정
 
