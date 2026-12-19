@@ -835,9 +835,87 @@ SOFTWARE.
     .gesture .direction {float:right;display:flex;align-items:center;gap:4px;padding:4px 0 6px 8px;font-size:11px;accent-color:var(--mint)}
     .gesture span.orbit {color:var(--mint)}
     #sound {min-height:38px}
+    @media screen and (min-width:981px) and (min-height:560px){
+      body.consoleView{max-width:2000px;height:100dvh;overflow:hidden;display:grid;padding:0 clamp(12px,1.6vw,32px) 12px;
+        grid-template-columns:minmax(0,1fr) clamp(354px,31vw,490px);grid-template-rows:56px 50px minmax(0,1fr);gap:9px 14px}
+      .consoleView header{grid-area:1/2;padding:0;justify-content:flex-end;gap:6px;border:0}
+      .consoleView header small{display:none}
+      .consoleView header b{margin-right:auto;font-size:12px}
+      .consoleView nav{grid-area:1/1;margin:0;gap:6px;flex-wrap:nowrap}
+      .consoleView h1{margin:0;font-size:clamp(16px,1.5vw,25px)}
+      .consoleView nav>div:first-child{display:flex;align-items:center;gap:14px}
+      .consoleView nav .tools{gap:5px}
+      .consoleView #roomSize{display:none}
+      .consoleView #labDock{grid-area:2/1;margin:0;padding:3px;gap:2px}
+      .consoleView #labDock button{min-height:40px}
+      body.consoleView #labDock button[aria-pressed=true]{background:var(--mint);color:#092535}
+      body.consoleView #labDock button[aria-pressed=false]{background:transparent;color:inherit}
+      body.consoleView.light #labDock button[aria-pressed=true]{color:white}
+      .consoleView #deskScroll #proposal:has(#abRig[hidden]):has(#noFit:empty){display:none}
+      .consoleView #deskScroll #proposal:has(#abRig:not([hidden])){margin-bottom:12px}
+      .consoleView #designNav{grid-area:2/2;margin:0;gap:4px}
+      .consoleView #designNav button{font-size:12px;justify-content:center;text-align:center;gap:4px;padding:4px;border-radius:10px}
+      .consoleView #designNav button:after{display:none}
+      .consoleView #designNav b{font-size:10px}
+      .consoleView main{grid-area:3/1/4/3;display:grid;grid-template-columns:inherit;gap:14px;min-height:0;grid-template-rows:minmax(0,1fr)}
+      .consoleView #deskView{display:flex;min-height:0;min-width:0;flex-direction:column;gap:7px}
+      .consoleView #scene{min-height:0;flex:1;padding:12px 16px;grid-area:auto}
+      body.consoleView #scene #map{min-height:0!important;height:0!important;max-height:none!important;flex:1 1 0!important}
+      .consoleView #scene .row:first-child{justify-content:center}
+      .consoleView #scene h2,.consoleView .stageHint,.consoleView #meters,.consoleView #scene .mouseHelp{display:none}
+      .consoleView #scene .tools{flex-wrap:wrap;justify-content:center}
+      .consoleView #camera{position:static;display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0}
+      .consoleView #camera .keyName{display:inline;font-size:11px;margin-left:4px}
+      .consoleView #camera button,.consoleView #scene .tools button{padding:6px 10px;min-height:32px;width:auto;height:auto}
+      .consoleView #scene .ears{margin:4px auto 0}
+      .consoleView .ears button{min-height:32px;padding:6px 10px}
+      .consoleView #modes{margin:0;padding:3px;gap:3px;width:100%}
+      .consoleView #modes button{min-height:32px;flex:1;padding:6px}
+      .consoleView .lab{margin:0;padding:9px 14px;display:flex;gap:9px;flex-wrap:wrap}
+      .consoleView .lab>div:first-child{display:none}
+      .consoleView[data-listen=dry] .lab>div:first-child{display:block}
+      .consoleView #finding{font-size:15px;margin:0}
+      .consoleView .lab button{min-height:36px;padding:7px 10px}
+      .consoleView #deskSide{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;gap:7px}
+      .consoleView #deskScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#70839a80 transparent}
+      .consoleView #deskScroll>section,.consoleView #deskScroll>#analytics,.consoleView #trackInfo{padding:14px;margin:0 0 10px;max-width:100%;min-width:0;overflow-wrap:anywhere}
+      .consoleView #analytics,.consoleView #trackInfo,.consoleView #proposal:not(:empty){border-radius:14px;background:#819abb10}
+      .consoleView #trackInfo{text-align:left}
+      .consoleView #proposal .abGrid{grid-template-columns:1fr;padding:10px}
+      .consoleView #insights{grid-template-columns:1fr 1fr}
+      .consoleView #deskLinks{display:flex;gap:3px;flex-wrap:wrap}
+      .consoleView #deskLinks button{flex:auto;min-height:38px;padding:5px;font-size:12px}
+      .consoleView #deskLinks button[aria-current=true]{color:var(--mint);border-color:var(--mint)}
+      .consoleView #deskSide #lab[open]{position:absolute;inset:45px 0 0;width:100%;max-width:none;height:calc(100% - 45px);max-height:none;margin:0;z-index:5;overflow:auto;border-radius:15px;box-shadow:none}
+      .consoleView #deskSide:has(#lab[open]) #deskScroll{visibility:hidden}
+      .consoleView #labBody{padding:12px}
+      .consoleView #labTop{padding:9px 12px}
+      .consoleView #labTop strong{font-size:15px}
+      .consoleView #lab button{padding:7px 9px}
+      .consoleView #lab .card{padding:11px}
+      .consoleView #error{position:fixed;bottom:10px;left:20px;z-index:8;background:#391928}
+      .consoleView.wide main #deskView{grid-column:1/-1}
+      .consoleView.wide #deskSide{display:none}
+      .consoleView[data-listen=mono] #designNav,.consoleView[data-listen=mono] #labDock{display:none}
+      .consoleView[data-listen=mono] .signal{grid-area:2/1/3/3;margin:0}
+      .consoleView .stats strong{font-size:17px}
+      .consoleView #editor select{max-width:100%}
+      .consoleView #deskScroll #chart{max-width:100%}
+      @media(max-height:700px){
+        .consoleView #scene{padding:6px 12px}
+        .consoleView #action,.consoleView #scene #legend{display:none}
+        .consoleView .lab{padding:5px 10px}
+      }
+      @media(max-width:1180px){
+        .consoleView #designNav b,.consoleView #camera .keyName,.consoleView nav #room{display:none}
+        .consoleView .lab #action{display:none}
+        .consoleView nav .tools>*{max-width:138px;padding-inline:7px}
+        .consoleView[data-listen=mono] nav h1{display:none}
+      }
+    }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　15</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　15.1</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -2008,11 +2086,13 @@ function refreshStage() {
   report();
   mapView();
   tuneStage();
+  refreshInspector();
 }
 function modeChange(mode) {
   $("closePanel").click();
   design.pov=false;$("pov").classList.remove("on");
   stage.mode=mode;
+  if(desktopView.matches){deskMenu();deskJump("editor")}
   chooseTrack(mode);
   document.body.dataset.listen=mode;
   $("rays").checked=mode==="mono";
@@ -2063,6 +2143,7 @@ function initStage(){
   };
   $("pairReset").onclick=resetPair;
   $("panelToggle").onclick=()=>{
+    if(desktopView.matches){deskJump("editor");return}
     if(innerWidth>980){
       $("editor").focus();
       $("editor").scrollIntoView({block:"nearest"});
@@ -2606,12 +2687,12 @@ function initDesign(){
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();
-    $("proposal").scrollIntoView({block:"nearest"});
+    if(desktopView.matches)deskJump("proposal");else $("proposal").scrollIntoView({block:"nearest"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();
     if(!playing)$("play").click();
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("exitAB").onclick=()=>{design.compare=null;design.blocked=false;design.matched=false;refreshStage()};
   $("rigA").onclick=()=>compareSide(0);$("rigB").onclick=()=>compareSide(1);
@@ -2620,12 +2701,12 @@ function initDesign(){
   function setFrequency(hz){
     design.freq=hz;$("freq").value=hz;$("hz").textContent=hz+" Hz";
     design.heat=true;$("field").classList.add("on");$("plan").click();
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   }
   $("field").onclick=()=>{
     if(!design.heat || iso)setFrequency(design.freq);
     else{design.heat=false;$("field").classList.remove("on");mapView()}
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("pov").onclick=()=>{
     const next=!design.pov;
@@ -2917,8 +2998,9 @@ body:has(#lab[open]){overflow:hidden}
 #trackInfo a{display:inline-block;max-width:100%;padding:4px 7px;font-size:11px}
 }
 @media print{
-body:has(#lab[open])>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
-body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
+body:has(#lab[open])>*:not(#lab):not(main),body:has(#lab[open]):not(.consoleView)>main,
+body.consoleView:has(#lab[open]) main>*:not(#deskSide),body.consoleView:has(#lab[open]) #deskSide>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
+body.consoleView:has(#lab[open]) main,body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
 #lab::backdrop{background:white}
 #labTop{position:static}
 #lab canvas{width:94%;print-color-adjust:exact}
@@ -2928,21 +3010,33 @@ document.body.insertAdjacentHTML("beforeend",`<dialog data-local id="lab" aria-l
 <div id="labTop"><strong id="labTitle"></strong><button id="labPlay"></button><button id="labClose" aria-label="닫기 / Close">✕</button></div>
 <div id="labBody"></div></dialog>`);
 function labDock(){
+  if($("lab").open)$("lab").close();
   $("labDock").innerHTML=lab.tabs.map(([title],i)=>`<button data-tab="${i}">${i?"":"◈ PRO　"}${title()}</button>`).join("");
   $("labDock").onclick=e=>{
     const i=e.target.dataset.tab;
     if(i==null||!data)return;
     lab.tab=+i;
     $("labTitle").textContent="0"+(+i+1)+"　"+lab.tabs[i][0]();
-    $("lab").showModal();
+    if(desktopView.matches){
+      if(document.body.classList.contains("wide"))$("focus").click();
+      if($("lab").open)releaseWorkspace();
+      else $("lab").show();
+    }else $("lab").showModal();
     $("lab").scrollTop=0;
+    for(const b of $("labDock").children)b.setAttribute("aria-pressed",String(b.dataset.tab===i));
     lab.tabs[i][1]();
     labFrame();
   };
 }
 document.getElementById("labClose").onclick=()=>$("lab").close();
 document.getElementById("labPlay").onclick=()=>$("play").click();
-document.getElementById("lab").onclose=()=>{cancelAnimationFrame(lab.raf);lab.cleanup?.();lab.cleanup=null};
+function releaseWorkspace(){
+  clearTimeout(lab.plotTimer);cancelAnimationFrame(lab.raf);lab.cleanup?.();lab.cleanup=null;
+}
+document.getElementById("lab").onclose=()=>{if(!$("lab").open){releaseWorkspace();for(const b of $("labDock").children)b.removeAttribute("aria-pressed")}};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&desktopView.matches&&$("lab").open)$("lab").close();
+});
 function labFrame(){
   if(!$("lab").open)return;
   const title=playing?W("Ⅱ 정지","Ⅱ Stop"):W("▶ 재생","▶ Play");
@@ -3079,9 +3173,10 @@ function speakersLab(){
   <button id="subOn"></button><p>${W("직접음만 적용 · 원음 모드 및 좌우 단독 재생 제외","Direct path only · bypassed in Dry, muted in solo")}</p><div id="subTools"></div></div>
   <div class="card"><h3>03　${W("좌석 비교","Seat comparison")}</h3>
   <p>${W("평면에서 내 자리를 옮기고 저장하세요. 차이가 작을수록 좌우가 균형을 이룹니다.","Move in Plan and save each seat. Smaller differences indicate better symmetry.")}</p><div id="seatRows"></div></div>`;
+  lab.redrawRig=()=>update(false);
   const summary=r=>{const m=metrics(r);return "Δ "+fixed(m.ms)+" ms　L−R "+fixed(m.level,1)+" dB"};
-  function update(){
-    refreshStage();
+  function update(push=true){
+    if(push)refreshStage();
     $("rigDelta").textContent=summary(stage);
     $("subOn").textContent=s.on?"● SUB ON":"○ SUB OFF";
     $("subOn").classList.toggle("active",s.on);
@@ -3243,6 +3338,7 @@ function responsePlot(id,curves,title){
 const metricText=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"—";
 const labChart=(id,h=334)=>`<canvas width="720" height="${h}" id="${id}"></canvas>`;
 function analysisLab(ch=0){
+  lab.analysisSide=ch;
   const irs=[modelIR(0),modelIR(1)],ir=irs[ch],stats=decayStats(ir);
   const rows=[125,250,500,1000,2000,4000].map(f=>[f,bandStats(ir,f)]);
   const {modes}=roomEstimates();
@@ -3363,7 +3459,7 @@ function sweep(fs){
   }
   return x;
 }
-function deconvolve(x,y,fs){
+function deconvolve(x,y,fs,withLead=false){
   const n=2**Math.ceil(Math.log2(x.length+y.length));
   const [a,b]=transform(x,n),[r,i]=transform(y,n);
   let max=0;
@@ -3376,7 +3472,10 @@ function deconvolve(x,y,fs){
   fft(r,i,true);
   let peak=0;
   for(let k=0;k<Math.min(fs*1.2,r.length);k++)if(Math.abs(r[k])>Math.abs(r[peak]))peak=k;
-  return r.slice(peak,peak+Math.round(fs*.55));
+  // Preserve both sides of the band-limited pulse for the magnitude response.
+  // Decay timing keeps the largest peak as zero.
+  const end=peak+Math.round(fs*.55);
+  return withLead ? {ir:r.slice(peak,end),response:r.slice(Math.max(0,peak-Math.round(.012*fs)),end)} : r.slice(peak,end);
 }
 function curveFromIR(ir,fs){
   const n=2**Math.ceil(Math.log2(ir.length)),padded=new Float64Array(n);
@@ -3417,9 +3516,13 @@ async function measureSweep(channel){
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
   lab.measuring=true;
+  const mutedControls=["play","sound","lang","task02","task03","offset","align","rigA","rigB"];
+  const savedDisabled=mutedControls.map(id=>$(id).disabled);
+  for(const id of mutedControls)$(id).disabled=true;
   const stop=()=>{
     document.removeEventListener("visibilitychange",hide);
     done=true;lab.measuring=false;
+    mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
     try{source?.stop()}catch{}
     tap?.port.postMessage("stop");tap?.disconnect();mic?.disconnect();
@@ -3442,6 +3545,9 @@ async function measureSweep(channel){
     if(done)return;
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false,channelCount:1}});
     if(done){stream.getTracks().forEach(t=>t.stop());return}
+    const settings=stream.getAudioTracks()[0].getSettings();
+    const processing=["echoCancellation","autoGainControl","noiseSuppression"].map((k,i)=>
+      ["AEC","AGC","NS"][i]+" "+(settings[k]==null?"?":settings[k]?"ON":"OFF")).join(" · ");
     const worker=`class Capture extends AudioWorkletProcessor{
       constructor(){super();this.port.onmessage=()=>this.closed=true}
       process(inputs){if(this.closed)return false;if(inputs[0][0])this.port.postMessage(inputs[0][0]);return true}
@@ -3472,8 +3578,8 @@ async function measureSweep(channel){
       if(peak>.995||peak<.0001||energy<noise*60){
         status.textContent=W("클리핑 또는 신호 부족 · 배경 소음과 입력을 확인하세요.","Clipping or weak signal. Check input and background noise.");return;
       }
-      const ir=deconvolve(x,y,fs);
-      lab.reading={rows:curveFromIR(ir,fs),type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
+      const {ir,response}=deconvolve(x,y,fs,true);
+      lab.reading={rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
       showReading();
       status.textContent=W("완료 · 보정되지 않은 상대값","Done · uncalibrated relative levels");
     };
@@ -3494,6 +3600,16 @@ function showReading(){
   $("legendLab").textContent=W("민트 · 예측","Mint · model")+(m?W("　주황 · ","　Amber · ")+m.type:"");
   $("modelLab").textContent=W("예측　","Model　")+fmt(stats);
   $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
+  $("captureInfo").textContent=m?.processing?m.fs+" Hz · "+m.processing+" · "+W("? 미보고","? unreported"):"";
+  $("readingCSV").hidden=!m;
+  $("readingCSV").onclick=()=>{
+    const csv=["* "+m.type+" | "+(m.processing||"import"),"Frequency_Hz,Relative_dB",
+      ...m.rows.map(([hz])=>hz.toFixed(4)+","+actual(hz).toFixed(4))].join("\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    a.download="Acoustic-"+("LR"[m.channel])+"-"+Date.now()+".csv";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
   const eq=actual?eqHints(actual):[];
   $("eqLab").innerHTML=eq.map(b=>`<div class="line"><b>${b.hz} Hz</b><output>${fixed(b.gain,1)} dB</output><span>Q ${b.q}</span></div>`).join("")||
     (m?W("감쇠 후보 없음","No cuts suggested"):W("측정 후 표시","Waiting for measurement"));
@@ -3508,6 +3624,7 @@ function measureLab(){
   <button id="beginSweep">◎ ${W("마이크 허용 후 측정","Allow mic & measure")}</button>
   <button hidden id="abortSweep">■ ${W("중단","Stop")}</button>
   <p id="micStatus" role="status"></p></div>
+  <p id="captureInfo"></p><button class="noPrint" id="readingCSV">↓ CSV · dB</button>
   <h3 id="roomLab"></h3>${labChart("compareLab")}
   <p id="legendLab"></p><div id="modelLab"></div><div id="readLab"></div>
   <div class="card"><h3>PEQ　·　${W("감쇠 제안","Suggested cuts")}</h3><div id="eqLab"></div></div>
@@ -3548,6 +3665,69 @@ function arrangeStudio(){
 }
 compactStudio.addEventListener("change",arrangeStudio);
 arrangeStudio();
+
+// Desktop keeps the stage mounted while only the inspector scrolls.
+const desktopView=matchMedia("(min-width:981px) and (min-height:560px)");
+const deskOrigins=new Map();
+function deskJump(id){
+  if(!desktopView.matches)return;
+  if($("lab").open)$("lab").close();
+  if(document.body.classList.contains("wide"))$("focus").click();
+  const target=$(id),side=$("deskScroll");
+  side.scrollTop+=target.getBoundingClientRect().top-side.getBoundingClientRect().top-8;
+  for(const b of $("deskLinks").children)b.setAttribute("aria-current",String(id===b.dataset.jump));
+}
+function deskMenu(){
+  if(!$("deskLinks"))return;
+  const links=spatial()?
+    [["editor","방","Room"],["furnish","가구","Items"],["pairEdit","배치","Pair"],["surfaces","재질","Walls"],["analytics","음압","Field"],["trackInfo","음원","Track"]]:
+    [["editor","방","Room"],["surfaces","재질","Walls"],["comparePanel","좌석","Seats"],["chart","응답","Curve"],["pathsPanel","반사","Paths"]];
+  $("deskLinks").replaceChildren(...links.map(([id,ko,en])=>{
+    const b=document.createElement("button");
+    b.dataset.jump=id;b.textContent=W(ko,en);
+    b.onclick=()=>deskJump(id);
+    return b;
+  }));
+}
+function desktopLayout(){
+  if(matchMedia("print").matches || desktopView.matches===document.body.classList.contains("consoleView"))return;
+  const main=document.querySelector("main");
+  if($("lab").open)$("lab").close();
+  if(desktopView.matches&&!$("deskView")){
+    document.body.classList.add("consoleView");
+    main.insertAdjacentHTML("beforeend",'<div id="deskView"></div><aside id="deskSide"><div id="deskLinks" data-local></div><div id="deskScroll"></div></aside>');
+    function move(dest,...elements){
+      for(const el of elements){
+        const mark=document.createComment("return");
+        el.before(mark);deskOrigins.set(el,mark);$(dest).append(el);
+      }
+    }
+    move("deskView",$("modes"),$("scene"),document.querySelector(".lab"));
+    move("deskScroll",$("proposal"),$("editor"),$("analytics"),$("comparePanel"),$("chart").closest("section"),$("pathsPanel"),$("trackInfo"),...document.querySelectorAll("body>footer"));
+    move("deskSide",$("lab"));
+    deskMenu();
+  }else if(!desktopView.matches&&$("deskView")){
+    document.body.classList.remove("consoleView");
+    for(const [el,mark] of deskOrigins)mark.replaceWith(el);
+    deskOrigins.clear();$("deskView").remove();$("deskSide").remove();arrangeStudio();
+  }
+  if(seat!=null){mapView();chart()}
+}
+
+// Debounce the expensive response plots during pointer drags.
+function refreshInspector(){
+  if(!desktopView.matches||!$("lab").open)return;
+  clearTimeout(lab.plotTimer);
+  lab.plotTimer=setTimeout(()=>{
+    if(!$("lab").open||!desktopView.matches||lab.measuring)return;
+    const y=$("lab").scrollTop;
+    if(lab.tab===1)lab.redrawRig?.();
+    if(lab.tab===2)analysisLab(lab.analysisSide);
+    if(lab.tab===3)treatmentLab();
+    if(lab.tab===4)showReading();
+    $("lab").scrollTop=y;
+  },180);
+}
 </script>
   <script>const $ = (id) => document.getElementById(id);
 let currentTrack;
@@ -4153,7 +4333,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
-  labDock();
+  labDock();deskMenu();
   trackInfo();
   if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");
@@ -4163,6 +4343,7 @@ $("lang").onclick = () => {
   language();
 };
 language();
+desktopLayout();desktopView.addEventListener("change",desktopLayout);
 new MutationObserver((events) => {
   if (english) for (const e of events) e.addedNodes.forEach(translate);
 }).observe(document.body, { childList: true, subtree: true });

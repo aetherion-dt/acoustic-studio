@@ -52,8 +52,9 @@ body:has(#lab[open]){overflow:hidden}
 #trackInfo a{display:inline-block;max-width:100%;padding:4px 7px;font-size:11px}
 }
 @media print{
-body:has(#lab[open])>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
-body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
+body:has(#lab[open])>*:not(#lab):not(main),body:has(#lab[open]):not(.consoleView)>main,
+body.consoleView:has(#lab[open]) main>*:not(#deskSide),body.consoleView:has(#lab[open]) #deskSide>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
+body.consoleView:has(#lab[open]) main,body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
 #lab::backdrop{background:white}
 #labTop{position:static}
 #lab canvas{width:94%;print-color-adjust:exact}
@@ -63,21 +64,33 @@ document.body.insertAdjacentHTML("beforeend",`<dialog data-local id="lab" aria-l
 <div id="labTop"><strong id="labTitle"></strong><button id="labPlay"></button><button id="labClose" aria-label="닫기 / Close">✕</button></div>
 <div id="labBody"></div></dialog>`);
 function labDock(){
+  if($("lab").open)$("lab").close();
   $("labDock").innerHTML=lab.tabs.map(([title],i)=>`<button data-tab="${i}">${i?"":"◈ PRO　"}${title()}</button>`).join("");
   $("labDock").onclick=e=>{
     const i=e.target.dataset.tab;
     if(i==null||!data)return;
     lab.tab=+i;
     $("labTitle").textContent="0"+(+i+1)+"　"+lab.tabs[i][0]();
-    $("lab").showModal();
+    if(desktopView.matches){
+      if(document.body.classList.contains("wide"))$("focus").click();
+      if($("lab").open)releaseWorkspace();
+      else $("lab").show();
+    }else $("lab").showModal();
     $("lab").scrollTop=0;
+    for(const b of $("labDock").children)b.setAttribute("aria-pressed",String(b.dataset.tab===i));
     lab.tabs[i][1]();
     labFrame();
   };
 }
 document.getElementById("labClose").onclick=()=>$("lab").close();
 document.getElementById("labPlay").onclick=()=>$("play").click();
-document.getElementById("lab").onclose=()=>{cancelAnimationFrame(lab.raf);lab.cleanup?.();lab.cleanup=null};
+function releaseWorkspace(){
+  clearTimeout(lab.plotTimer);cancelAnimationFrame(lab.raf);lab.cleanup?.();lab.cleanup=null;
+}
+document.getElementById("lab").onclose=()=>{if(!$("lab").open){releaseWorkspace();for(const b of $("labDock").children)b.removeAttribute("aria-pressed")}};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&desktopView.matches&&$("lab").open)$("lab").close();
+});
 function labFrame(){
   if(!$("lab").open)return;
   const title=playing?W("Ⅱ 정지","Ⅱ Stop"):W("▶ 재생","▶ Play");
@@ -214,9 +227,10 @@ function speakersLab(){
   <button id="subOn"></button><p>${W("직접음만 적용 · 원음 모드 및 좌우 단독 재생 제외","Direct path only · bypassed in Dry, muted in solo")}</p><div id="subTools"></div></div>
   <div class="card"><h3>03　${W("좌석 비교","Seat comparison")}</h3>
   <p>${W("평면에서 내 자리를 옮기고 저장하세요. 차이가 작을수록 좌우가 균형을 이룹니다.","Move in Plan and save each seat. Smaller differences indicate better symmetry.")}</p><div id="seatRows"></div></div>`;
+  lab.redrawRig=()=>update(false);
   const summary=r=>{const m=metrics(r);return "Δ "+fixed(m.ms)+" ms　L−R "+fixed(m.level,1)+" dB"};
-  function update(){
-    refreshStage();
+  function update(push=true){
+    if(push)refreshStage();
     $("rigDelta").textContent=summary(stage);
     $("subOn").textContent=s.on?"● SUB ON":"○ SUB OFF";
     $("subOn").classList.toggle("active",s.on);
@@ -378,6 +392,7 @@ function responsePlot(id,curves,title){
 const metricText=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):"—";
 const labChart=(id,h=334)=>`<canvas width="720" height="${h}" id="${id}"></canvas>`;
 function analysisLab(ch=0){
+  lab.analysisSide=ch;
   const irs=[modelIR(0),modelIR(1)],ir=irs[ch],stats=decayStats(ir);
   const rows=[125,250,500,1000,2000,4000].map(f=>[f,bandStats(ir,f)]);
   const {modes}=roomEstimates();
@@ -498,7 +513,7 @@ function sweep(fs){
   }
   return x;
 }
-function deconvolve(x,y,fs){
+function deconvolve(x,y,fs,withLead=false){
   const n=2**Math.ceil(Math.log2(x.length+y.length));
   const [a,b]=transform(x,n),[r,i]=transform(y,n);
   let max=0;
@@ -511,7 +526,10 @@ function deconvolve(x,y,fs){
   fft(r,i,true);
   let peak=0;
   for(let k=0;k<Math.min(fs*1.2,r.length);k++)if(Math.abs(r[k])>Math.abs(r[peak]))peak=k;
-  return r.slice(peak,peak+Math.round(fs*.55));
+  // Preserve both sides of the band-limited pulse for the magnitude response.
+  // Decay timing keeps the largest peak as zero.
+  const end=peak+Math.round(fs*.55);
+  return withLead ? {ir:r.slice(peak,end),response:r.slice(Math.max(0,peak-Math.round(.012*fs)),end)} : r.slice(peak,end);
 }
 function curveFromIR(ir,fs){
   const n=2**Math.ceil(Math.log2(ir.length)),padded=new Float64Array(n);
@@ -552,9 +570,13 @@ async function measureSweep(channel){
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
   lab.measuring=true;
+  const mutedControls=["play","sound","lang","task02","task03","offset","align","rigA","rigB"];
+  const savedDisabled=mutedControls.map(id=>$(id).disabled);
+  for(const id of mutedControls)$(id).disabled=true;
   const stop=()=>{
     document.removeEventListener("visibilitychange",hide);
     done=true;lab.measuring=false;
+    mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
     clearTimeout(timer);
     try{source?.stop()}catch{}
     tap?.port.postMessage("stop");tap?.disconnect();mic?.disconnect();
@@ -577,6 +599,9 @@ async function measureSweep(channel){
     if(done)return;
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,autoGainControl:false,noiseSuppression:false,channelCount:1}});
     if(done){stream.getTracks().forEach(t=>t.stop());return}
+    const settings=stream.getAudioTracks()[0].getSettings();
+    const processing=["echoCancellation","autoGainControl","noiseSuppression"].map((k,i)=>
+      ["AEC","AGC","NS"][i]+" "+(settings[k]==null?"?":settings[k]?"ON":"OFF")).join(" · ");
     const worker=`class Capture extends AudioWorkletProcessor{
       constructor(){super();this.port.onmessage=()=>this.closed=true}
       process(inputs){if(this.closed)return false;if(inputs[0][0])this.port.postMessage(inputs[0][0]);return true}
@@ -607,8 +632,8 @@ async function measureSweep(channel){
       if(peak>.995||peak<.0001||energy<noise*60){
         status.textContent=W("클리핑 또는 신호 부족 · 배경 소음과 입력을 확인하세요.","Clipping or weak signal. Check input and background noise.");return;
       }
-      const ir=deconvolve(x,y,fs);
-      lab.reading={rows:curveFromIR(ir,fs),type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
+      const {ir,response}=deconvolve(x,y,fs,true);
+      lab.reading={rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[channel],channel,stats:decayStats(ir,fs)};
       showReading();
       status.textContent=W("완료 · 보정되지 않은 상대값","Done · uncalibrated relative levels");
     };
@@ -629,6 +654,16 @@ function showReading(){
   $("legendLab").textContent=W("민트 · 예측","Mint · model")+(m?W("　주황 · ","　Amber · ")+m.type:"");
   $("modelLab").textContent=W("예측　","Model　")+fmt(stats);
   $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
+  $("captureInfo").textContent=m?.processing?m.fs+" Hz · "+m.processing+" · "+W("? 미보고","? unreported"):"";
+  $("readingCSV").hidden=!m;
+  $("readingCSV").onclick=()=>{
+    const csv=["* "+m.type+" | "+(m.processing||"import"),"Frequency_Hz,Relative_dB",
+      ...m.rows.map(([hz])=>hz.toFixed(4)+","+actual(hz).toFixed(4))].join("\n");
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+    a.download="Acoustic-"+("LR"[m.channel])+"-"+Date.now()+".csv";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
   const eq=actual?eqHints(actual):[];
   $("eqLab").innerHTML=eq.map(b=>`<div class="line"><b>${b.hz} Hz</b><output>${fixed(b.gain,1)} dB</output><span>Q ${b.q}</span></div>`).join("")||
     (m?W("감쇠 후보 없음","No cuts suggested"):W("측정 후 표시","Waiting for measurement"));
@@ -643,6 +678,7 @@ function measureLab(){
   <button id="beginSweep">◎ ${W("마이크 허용 후 측정","Allow mic & measure")}</button>
   <button hidden id="abortSweep">■ ${W("중단","Stop")}</button>
   <p id="micStatus" role="status"></p></div>
+  <p id="captureInfo"></p><button class="noPrint" id="readingCSV">↓ CSV · dB</button>
   <h3 id="roomLab"></h3>${labChart("compareLab")}
   <p id="legendLab"></p><div id="modelLab"></div><div id="readLab"></div>
   <div class="card"><h3>PEQ　·　${W("감쇠 제안","Suggested cuts")}</h3><div id="eqLab"></div></div>
@@ -683,3 +719,66 @@ function arrangeStudio(){
 }
 compactStudio.addEventListener("change",arrangeStudio);
 arrangeStudio();
+
+// Desktop keeps the stage mounted while only the inspector scrolls.
+const desktopView=matchMedia("(min-width:981px) and (min-height:560px)");
+const deskOrigins=new Map();
+function deskJump(id){
+  if(!desktopView.matches)return;
+  if($("lab").open)$("lab").close();
+  if(document.body.classList.contains("wide"))$("focus").click();
+  const target=$(id),side=$("deskScroll");
+  side.scrollTop+=target.getBoundingClientRect().top-side.getBoundingClientRect().top-8;
+  for(const b of $("deskLinks").children)b.setAttribute("aria-current",String(id===b.dataset.jump));
+}
+function deskMenu(){
+  if(!$("deskLinks"))return;
+  const links=spatial()?
+    [["editor","방","Room"],["furnish","가구","Items"],["pairEdit","배치","Pair"],["surfaces","재질","Walls"],["analytics","음압","Field"],["trackInfo","음원","Track"]]:
+    [["editor","방","Room"],["surfaces","재질","Walls"],["comparePanel","좌석","Seats"],["chart","응답","Curve"],["pathsPanel","반사","Paths"]];
+  $("deskLinks").replaceChildren(...links.map(([id,ko,en])=>{
+    const b=document.createElement("button");
+    b.dataset.jump=id;b.textContent=W(ko,en);
+    b.onclick=()=>deskJump(id);
+    return b;
+  }));
+}
+function desktopLayout(){
+  if(matchMedia("print").matches || desktopView.matches===document.body.classList.contains("consoleView"))return;
+  const main=document.querySelector("main");
+  if($("lab").open)$("lab").close();
+  if(desktopView.matches&&!$("deskView")){
+    document.body.classList.add("consoleView");
+    main.insertAdjacentHTML("beforeend",'<div id="deskView"></div><aside id="deskSide"><div id="deskLinks" data-local></div><div id="deskScroll"></div></aside>');
+    function move(dest,...elements){
+      for(const el of elements){
+        const mark=document.createComment("return");
+        el.before(mark);deskOrigins.set(el,mark);$(dest).append(el);
+      }
+    }
+    move("deskView",$("modes"),$("scene"),document.querySelector(".lab"));
+    move("deskScroll",$("proposal"),$("editor"),$("analytics"),$("comparePanel"),$("chart").closest("section"),$("pathsPanel"),$("trackInfo"),...document.querySelectorAll("body>footer"));
+    move("deskSide",$("lab"));
+    deskMenu();
+  }else if(!desktopView.matches&&$("deskView")){
+    document.body.classList.remove("consoleView");
+    for(const [el,mark] of deskOrigins)mark.replaceWith(el);
+    deskOrigins.clear();$("deskView").remove();$("deskSide").remove();arrangeStudio();
+  }
+  if(seat!=null){mapView();chart()}
+}
+
+// Debounce the expensive response plots during pointer drags.
+function refreshInspector(){
+  if(!desktopView.matches||!$("lab").open)return;
+  clearTimeout(lab.plotTimer);
+  lab.plotTimer=setTimeout(()=>{
+    if(!$("lab").open||!desktopView.matches||lab.measuring)return;
+    const y=$("lab").scrollTop;
+    if(lab.tab===1)lab.redrawRig?.();
+    if(lab.tab===2)analysisLab(lab.analysisSide);
+    if(lab.tab===3)treatmentLab();
+    if(lab.tab===4)showReading();
+    $("lab").scrollTop=y;
+  },180);
+}

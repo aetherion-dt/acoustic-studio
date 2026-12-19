@@ -89,8 +89,27 @@ with sync_playwright() as pw:
         }""")
         p.tap("#beginSweep")
         p.wait_for_function("lab.reading?.type==='Mic · L'",timeout=18000)
+        assert "AEC" in p.inner_text("#captureInfo")
+        with p.expect_download() as download:
+            p.click("#readingCSV")
+        assert "Relative_dB" in download.value.path().read_text()
         assert p.evaluate("testTrack.readyState==='ended' && !lab.measuring")
         close()
+    for width,height in [(1024,600),(1280,720),(1440,900)]:
+        p.set_viewport_size({"width":width,"height":height})
+        p.wait_for_selector("#deskLinks")
+        p.click("#lang")
+        for key in ("surfaces","analytics","furnish","editor"):
+            p.click(f'[data-jump="{key}"]')
+            assert p.evaluate("""() => {
+                const r=$("map").getBoundingClientRect();
+                return scrollY===0 && r.top>0 && r.height>160 && r.bottom<=innerHeight &&
+                  document.documentElement.scrollWidth<=innerWidth && $("play").getBoundingClientRect().top>=0;
+            }""")
+        for i in [1,2,4]:
+            p.click(f'[data-tab="{i}"]')
+            assert p.evaluate('$("lab").getBoundingClientRect().left>=$("map").getBoundingClientRect().right')
+        p.click("#labClose")
     assert not errors,errors
     browser.close()
     print("Touch workspace passed")

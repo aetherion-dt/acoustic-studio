@@ -812,9 +812,87 @@
     .gesture .direction {float:right;display:flex;align-items:center;gap:4px;padding:4px 0 6px 8px;font-size:11px;accent-color:var(--mint)}
     .gesture span.orbit {color:var(--mint)}
     #sound {min-height:38px}
+    @media screen and (min-width:981px) and (min-height:560px){
+      body.consoleView{max-width:2000px;height:100dvh;overflow:hidden;display:grid;padding:0 clamp(12px,1.6vw,32px) 12px;
+        grid-template-columns:minmax(0,1fr) clamp(354px,31vw,490px);grid-template-rows:56px 50px minmax(0,1fr);gap:9px 14px}
+      .consoleView header{grid-area:1/2;padding:0;justify-content:flex-end;gap:6px;border:0}
+      .consoleView header small{display:none}
+      .consoleView header b{margin-right:auto;font-size:12px}
+      .consoleView nav{grid-area:1/1;margin:0;gap:6px;flex-wrap:nowrap}
+      .consoleView h1{margin:0;font-size:clamp(16px,1.5vw,25px)}
+      .consoleView nav>div:first-child{display:flex;align-items:center;gap:14px}
+      .consoleView nav .tools{gap:5px}
+      .consoleView #roomSize{display:none}
+      .consoleView #labDock{grid-area:2/1;margin:0;padding:3px;gap:2px}
+      .consoleView #labDock button{min-height:40px}
+      body.consoleView #labDock button[aria-pressed=true]{background:var(--mint);color:#092535}
+      body.consoleView #labDock button[aria-pressed=false]{background:transparent;color:inherit}
+      body.consoleView.light #labDock button[aria-pressed=true]{color:white}
+      .consoleView #deskScroll #proposal:has(#abRig[hidden]):has(#noFit:empty){display:none}
+      .consoleView #deskScroll #proposal:has(#abRig:not([hidden])){margin-bottom:12px}
+      .consoleView #designNav{grid-area:2/2;margin:0;gap:4px}
+      .consoleView #designNav button{font-size:12px;justify-content:center;text-align:center;gap:4px;padding:4px;border-radius:10px}
+      .consoleView #designNav button:after{display:none}
+      .consoleView #designNav b{font-size:10px}
+      .consoleView main{grid-area:3/1/4/3;display:grid;grid-template-columns:inherit;gap:14px;min-height:0;grid-template-rows:minmax(0,1fr)}
+      .consoleView #deskView{display:flex;min-height:0;min-width:0;flex-direction:column;gap:7px}
+      .consoleView #scene{min-height:0;flex:1;padding:12px 16px;grid-area:auto}
+      body.consoleView #scene #map{min-height:0!important;height:0!important;max-height:none!important;flex:1 1 0!important}
+      .consoleView #scene .row:first-child{justify-content:center}
+      .consoleView #scene h2,.consoleView .stageHint,.consoleView #meters,.consoleView #scene .mouseHelp{display:none}
+      .consoleView #scene .tools{flex-wrap:wrap;justify-content:center}
+      .consoleView #camera{position:static;display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0}
+      .consoleView #camera .keyName{display:inline;font-size:11px;margin-left:4px}
+      .consoleView #camera button,.consoleView #scene .tools button{padding:6px 10px;min-height:32px;width:auto;height:auto}
+      .consoleView #scene .ears{margin:4px auto 0}
+      .consoleView .ears button{min-height:32px;padding:6px 10px}
+      .consoleView #modes{margin:0;padding:3px;gap:3px;width:100%}
+      .consoleView #modes button{min-height:32px;flex:1;padding:6px}
+      .consoleView .lab{margin:0;padding:9px 14px;display:flex;gap:9px;flex-wrap:wrap}
+      .consoleView .lab>div:first-child{display:none}
+      .consoleView[data-listen=dry] .lab>div:first-child{display:block}
+      .consoleView #finding{font-size:15px;margin:0}
+      .consoleView .lab button{min-height:36px;padding:7px 10px}
+      .consoleView #deskSide{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;gap:7px}
+      .consoleView #deskScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#70839a80 transparent}
+      .consoleView #deskScroll>section,.consoleView #deskScroll>#analytics,.consoleView #trackInfo{padding:14px;margin:0 0 10px;max-width:100%;min-width:0;overflow-wrap:anywhere}
+      .consoleView #analytics,.consoleView #trackInfo,.consoleView #proposal:not(:empty){border-radius:14px;background:#819abb10}
+      .consoleView #trackInfo{text-align:left}
+      .consoleView #proposal .abGrid{grid-template-columns:1fr;padding:10px}
+      .consoleView #insights{grid-template-columns:1fr 1fr}
+      .consoleView #deskLinks{display:flex;gap:3px;flex-wrap:wrap}
+      .consoleView #deskLinks button{flex:auto;min-height:38px;padding:5px;font-size:12px}
+      .consoleView #deskLinks button[aria-current=true]{color:var(--mint);border-color:var(--mint)}
+      .consoleView #deskSide #lab[open]{position:absolute;inset:45px 0 0;width:100%;max-width:none;height:calc(100% - 45px);max-height:none;margin:0;z-index:5;overflow:auto;border-radius:15px;box-shadow:none}
+      .consoleView #deskSide:has(#lab[open]) #deskScroll{visibility:hidden}
+      .consoleView #labBody{padding:12px}
+      .consoleView #labTop{padding:9px 12px}
+      .consoleView #labTop strong{font-size:15px}
+      .consoleView #lab button{padding:7px 9px}
+      .consoleView #lab .card{padding:11px}
+      .consoleView #error{position:fixed;bottom:10px;left:20px;z-index:8;background:#391928}
+      .consoleView.wide main #deskView{grid-column:1/-1}
+      .consoleView.wide #deskSide{display:none}
+      .consoleView[data-listen=mono] #designNav,.consoleView[data-listen=mono] #labDock{display:none}
+      .consoleView[data-listen=mono] .signal{grid-area:2/1/3/3;margin:0}
+      .consoleView .stats strong{font-size:17px}
+      .consoleView #editor select{max-width:100%}
+      .consoleView #deskScroll #chart{max-width:100%}
+      @media(max-height:700px){
+        .consoleView #scene{padding:6px 12px}
+        .consoleView #action,.consoleView #scene #legend{display:none}
+        .consoleView .lab{padding:5px 10px}
+      }
+      @media(max-width:1180px){
+        .consoleView #designNav b,.consoleView #camera .keyName,.consoleView nav #room{display:none}
+        .consoleView .lab #action{display:none}
+        .consoleView nav .tools>*{max-width:138px;padding-inline:7px}
+        .consoleView[data-listen=mono] nav h1{display:none}
+      }
+    }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　15</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　15.1</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>

@@ -106,11 +106,13 @@ function refreshStage() {
   report();
   mapView();
   tuneStage();
+  refreshInspector();
 }
 function modeChange(mode) {
   $("closePanel").click();
   design.pov=false;$("pov").classList.remove("on");
   stage.mode=mode;
+  if(desktopView.matches){deskMenu();deskJump("editor")}
   chooseTrack(mode);
   document.body.dataset.listen=mode;
   $("rays").checked=mode==="mono";
@@ -161,6 +163,7 @@ function initStage(){
   };
   $("pairReset").onclick=resetPair;
   $("panelToggle").onclick=()=>{
+    if(desktopView.matches){deskJump("editor");return}
     if(innerWidth>980){
       $("editor").focus();
       $("editor").scrollIntoView({block:"nearest"});

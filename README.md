@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V15 · Plan a room, compare two layouts, hear the difference.**<br>
+**V15.1 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -26,6 +26,18 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 <img src="seats-v15.png" width="30%" alt="Speaker and ear height adjustments">
 <img src="analysis-v15.png" width="30%" alt="Predicted left and right frequency response">
 </p>
+
+### V15.1 · Desktop workspace / 데스크톱 작업 화면
+
+At 981 × 560 CSS pixels or larger, playback, camera and room stay visible. Jump between inspector sections or open Pro on the right. Use Escape to close a tool. On smaller screens Pro opens a sheet. **Measure → CSV** saves relative levels without audio or device identifiers. AEC, AGC and NS show browser-reported echo cancellation, automatic gain and noise suppression. A question mark means the browser did not report the setting.
+
+데스크톱에서는 왼쪽에 방과 재생·시점 조작을 고정했습니다. 오른쪽에서 방·가구·배치·재질·음압·음원으로 바로 이동합니다. 측정 CSV에는 음성이나 기기 식별자를 넣지 않습니다. AEC·AGC·NS는 브라우저가 보고한 에코 제거·자동 게인·소음 억제 상태이며 물음표는 미보고입니다.
+
+#### Response recovery / 응답 복원 검증
+
+Run `python validate_response.py` after setup. This optional benchmark downloads two OpenAIR WAVs into memory, convolves a digital sweep with each and runs the browser estimator. It bypasses microphones, speakers and the room simulator. At 48 kHz without added noise, mean absolute errors over 21 nominal third-octave bands from 50 Hz to 5 kHz were 0.030 dB for [Genesis 6, kick position, first B-format channel](https://webfiles.york.ac.uk/OPENAIR/IRs/genesis-6-studio-live-room-drum-set/) and 0.086 dB for [Terry’s Typing Room, omni](https://webfiles.york.ac.uk/OPENAIR/IRs/terrys-typing-room/). The comparison removes a constant offset using the 200–1600 Hz bands. At 30 dB simulated SNR, Genesis C80 differed by 6.77 dB. Treat clarity estimates cautiously.
+
+두 실측 응답에 가상 스윕을 적용해 복원 알고리즘만 검사했습니다. 마이크 정확도나 방 모델의 실측 일치도를 뜻하지 않습니다. 피크 앞 12 ms를 주파수 응답에 포함합니다. 감쇠 지표는 피크부터 계산하므로 잡음과 늦은 반사에 민감합니다.
 
 ### V11 · Listening Lab · 청취 비교
 

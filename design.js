@@ -156,12 +156,12 @@ function initDesign(){
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();
-    $("proposal").scrollIntoView({block:"nearest"});
+    if(desktopView.matches)deskJump("proposal");else $("proposal").scrollIntoView({block:"nearest"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();
     if(!playing)$("play").click();
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("exitAB").onclick=()=>{design.compare=null;design.blocked=false;design.matched=false;refreshStage()};
   $("rigA").onclick=()=>compareSide(0);$("rigB").onclick=()=>compareSide(1);
@@ -170,12 +170,12 @@ function initDesign(){
   function setFrequency(hz){
     design.freq=hz;$("freq").value=hz;$("hz").textContent=hz+" Hz";
     design.heat=true;$("field").classList.add("on");$("plan").click();
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   }
   $("field").onclick=()=>{
     if(!design.heat || iso)setFrequency(design.freq);
     else{design.heat=false;$("field").classList.remove("on");mapView()}
-    $("map").scrollIntoView({block:"nearest"});
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("pov").onclick=()=>{
     const next=!design.pov;

@@ -602,7 +602,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
-  labDock();
+  labDock();deskMenu();
   trackInfo();
   if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");
@@ -612,6 +612,7 @@ $("lang").onclick = () => {
   language();
 };
 language();
+desktopLayout();desktopView.addEventListener("change",desktopLayout);
 new MutationObserver((events) => {
   if (english) for (const e of events) e.addedNodes.forEach(translate);
 }).observe(document.body, { childList: true, subtree: true });
