@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V27 · Phone input check**<br>
+**V28 · Adaptive phone sweeps**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
@@ -375,3 +375,11 @@ These figures compare the offline engine with the Python model. They do not meas
 Each sweep checks pre/post background and clipping. Motion rejection needs sensor events. Verify output routing manually. Unknown processing is marked ?.
 
 各回の前後の背景音と入力飽和を確認。出力先は手動で確認してください。
+
+### V28 · Adaptive phone sweeps
+
+3~7회 중 과반이면서 최소 3회가 1.5 dB 범위 안에 모여야 합니다. 추가 측정 시 모델 보정을 보류합니다.
+
+The median rejects isolated tails. Hz labels indicate correlated sweep segments above background, not calibrated bands. Timing follows the regularized sweep correlation peak. Synthetic cable tests do not establish iPhone accuracy.
+
+3〜7回の過半数かつ3回以上で一致を確認。Hz 表示は信号の目安です。

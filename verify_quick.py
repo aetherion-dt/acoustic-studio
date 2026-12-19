@@ -18,6 +18,12 @@ with sync_playwright() as pw:
       y.fill(.05,500,3300);
       return !inputCheck(y,1000,.05).reason&&inputCheck(y,1000,1).reason==="clip";
     }""")
+    assert p.evaluate("""()=>{
+      const run=tail=>({tail,quality:{margin:21},bands:[500]});
+      const test=a=>consensus(a.map(run));
+      return !test([-8,-8,-15])&&test([-8,-8,-15,-8]).value===-8&&
+        !test([-8,-8,-15,-15])&&!test([null,null,null,-7,-7,-7]);
+    }""")
     p.tap('[data-tab="4"]')
     assert p.is_visible('#quickStart') and not p.is_visible('#beginSweep')
     assert p.evaluate("""()=>{

@@ -539,7 +539,7 @@ function deconvolve(x,y,fs,withLead=false){
   // Preserve both sides of the band-limited pulse for the magnitude response.
   // Decay timing keeps the largest peak as zero.
   const end=peak+Math.round(fs*.55);
-  return withLead ? {ir:r.slice(peak,end),response:r.slice(Math.max(0,peak-Math.round(.012*fs)),end)} : r.slice(peak,end);
+  return withLead ? {lag:peak,ir:r.slice(peak,end),response:r.slice(Math.max(0,peak-Math.round(.012*fs)),end)} : r.slice(peak,end);
 }
 function curveFromIR(ir,fs){
   const n=2**Math.ceil(Math.log2(ir.length)),padded=new Float64Array(n);
@@ -687,19 +687,28 @@ async function measureSweep(channel){
             showCheck(quality,processing);
             if(moved){stop();status.textContent=W("움직임 감지 · 고정 후 재시도","Movement detected. Stabilize and retry.");return}
           }
+          if(phone&&quality.reason==="weak"&&peak>=.0001&&runs.length<6){
+            runs.push({tail:null});
+            if(runs.length>=order.length)order.push(0);
+            timer=setTimeout(next,300);return;
+          }
           if(quality?quality.reason:peak>.995||peak<.0001||energy<=noise*60){
             stop();
             status.textContent=label+"　"+(peak>=.995?W("입력 과부하 · 음량을 낮춰 다시 시작하세요.","Clipping. Lower volume and retry."):
               W("신호 부족 · 스피커 연결과 주변 소음을 확인하세요.","Weak signal. Check routing and background noise."));
             return;
           }
-          const {ir,response}=deconvolve(x,y,fs,true);
-          if(phone)runs.push({tail:tailSample(ir,fs),processing,quality,fs});
+          const {ir,response,lag}=deconvolve(x,y,fs,true);
+          if(phone){
+            const bands=sweepCoverage(x,y,fs,lag,quality);
+            runs.push({tail:bands.length?tailSample(ir,fs):null,processing,quality,fs,bands});
+            if(runs.length>=order.length&&runs.length<7&&!consensus(runs))order.push(0);
+          }
           else runs.push({rows:curveFromIR(response,fs),processing,fs,type:"Mic · "+"LR"[ch],channel:ch,stats:decayStats(ir,fs)});
           if(runs.length<order.length){timer=setTimeout(next,180);return}
           stop();
           if(phone){
-            lab.phone=phoneSummary(runs);
+            lab.phone=consensus(runs);
             const spot=lab.pendingSpot;
             lab.pendingSpot=null;
             phoneSpots();

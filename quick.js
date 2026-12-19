@@ -66,7 +66,7 @@ function phoneSetup(){
     <div class="line"><button class="active" id="quickMode">${W("휴대폰만","Phone only")}</button>
     <button id="externalMode">${W("외부 스피커","Stereo pair")}</button></div>
     <section id="phoneCard" class="card">
-    <small>QUICK CHECK　 /　 15 s</small>
+    <small>QUICK CHECK　 /　 15–35 s</small>
     <h2>${W("내 방, 얼마나 울릴까?","How long does sound linger?")}</h2>
     <svg viewBox="0 0 320 70" width="100%" aria-hidden="true">${Array.from({length:65},(_,i)=>{
       const h=3+60*Math.abs(Math.sin(i*.55))*Math.exp(-Math.abs(i-14)/20);
@@ -75,7 +75,7 @@ function phoneSetup(){
     <p>${W("이어폰과 Bluetooth를 분리하고 음량을 낮추세요. 마이크와 스피커를 가리지 않게 귀 높이에 고정하세요.","Disconnect headphones and Bluetooth. Start at low volume. Keep the phone still at ear height with both ports clear.")}</p>
     <div id="quality" role="status"></div><details id="spotMap"></details>
     <button class="active" id="quickStart">◎　${W("간편 측정 시작","Start phone check")}</button>
-    <p>${W("마이크 허용 후 소리가 3번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for three sweeps. Audio stays on this device.")}</p>
+    <p>${W("마이크 허용 후 소리가 3~7번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for 3–7 sweeps. Audio stays on this device.")}</p>
     <div id="phoneResult" role="status"></div></section></div>`);
   function choose(on){
     root.classList.toggle("phoneOnly",on);
@@ -101,7 +101,7 @@ function tailPrediction(seconds){
   return 10*Math.log10(mean(.08,.24)/mean(.02,.08));
 }
 function fitDecay(result){
-  if(!result?.values||result.spread>1.5||result.processing.includes("ON"))return null;
+  if(result?.attempts>3||!result?.values||result.spread>1.5||result.processing.includes("ON"))return null;
   const [a,b,c]=result.values,target=(a+b)/2;
   const base=roomEstimates().rt;
   let factor=1;
@@ -153,7 +153,8 @@ function phoneReport(result){
     W("이전 상태로 돌아가 차이가 반복되는지 확인하세요.","Restore the previous setup and check that the change repeats.");
   const bar=(r,name)=>`<div class="tailRow"><span>${name}</span>
     <div><i style="width:${100*Math.pow(10,r.value/20)}%"></i></div><b>${fixed(r.value,1)} dB</b></div>`;
-  panel.innerHTML=`<small>${W("3회 편차","3-run spread")}　${fixed(result.spread,1)} dB</small>
+  panel.innerHTML=`<small>${W("반복 편차","Repeat spread")}　${fixed(result.spread,1)} dB</small>
+    ${result.attempts?`<p>${W("채택","Kept")} ${result.values.length}/${result.attempts} · ${W("최소 신호 차이","Min. margin")} ${fixed(result.margin,1)} dB<br>${W("일관된 신호","Consistent signal")} · ${result.bands.join(" / ")||"—"} Hz</p>`:""}
     <h2>${title}</h2>
     ${ref?bar(ref,W("기준","Before")):""}${bar(result,W("현재","Now"))}
     <p>${W("막대가 짧을수록 초반 대비 후반 울림이 약합니다.","Shorter bars indicate less late energy relative to early energy.")}</p>
@@ -218,3 +219,34 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #quality div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #quality b{font-variant-numeric:tabular-nums}
 </style>`);
+
+// Require a strict majority of attempts. Never calibrate on a selected holdout.
+function consensus(runs){
+  const valid=runs.filter(r=>Number.isFinite(r.tail));
+  if(valid.length<3)return null;
+  const center=middle(valid.map(r=>r.tail));
+  const keep=valid.filter(r=>Math.abs(r.tail-center)<=1.5);
+  if(keep.length<3||keep.length*2<=runs.length||valid.length-keep.length>1)return null;
+  const values=keep.map(r=>r.tail),spread=Math.max(...values)-Math.min(...values);
+  if(spread>1.5)return null;
+  return {value:middle(values),values,spread,attempts:runs.length,fs:keep[0].fs,
+    processing:keep[0].processing,margin:Math.min(...keep.map(r=>r.quality.margin)),
+    bands:keep[0].bands.filter(b=>keep.every(r=>r.bands.includes(b)))};
+}
+// Compare sweep segments to the quiet windows. These are usable excitation
+// ranges, not estimates of room response or frequency-specific decay.
+function sweepCoverage(x,y,fs,lag,quality){
+  const out=[];
+  for(const hz of [250,500,1000,2000,4000]){
+    const at=Math.round(fs*3*Math.log(hz/30)/Math.log(8000/30));
+    let xx=0,xy=0,yy=0;
+    const n=Math.round(.16*fs);
+    for(let i=at-n/2|0;i<at+Math.floor(n/2);i++){
+      const a=x[i],b=y[i+lag];
+      xx+=a*a;xy+=a*b;yy+=b*b;
+    }
+    if(10*Math.log10(yy/n)>Math.max(quality.before,quality.after)+15&&
+      Math.abs(xy)>.15*Math.sqrt(xx*yy))out.push(hz);
+  }
+  return out;
+}
