@@ -1,0 +1,37 @@
+"""Exercise the listening workspace on a touch-sized viewport."""
+from pathlib import Path
+import os
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    wk = bool(os.getenv("USE_WEBKIT"))
+    browser = pw.webkit.launch() if wk else pw.chromium.launch(channel='chrome',args=['--disable-gpu'])
+    p=browser.new_page(**pw.devices['iPhone 13'])
+    p.set_default_timeout(7500)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.goto(Path('Acoustic-Studio.html').resolve().as_uri())
+    p.wait_for_function('stage.view.length===3')
+    def tab(i):
+        p.tap(f'[data-tab="{i}"]')
+        assert p.evaluate("labBody.scrollWidth<=labBody.clientWidth+2")
+    def close():
+        p.tap('#labClose')
+    tab(0)
+    p.set_input_files('#localTrack','voice.flac')
+    p.wait_for_function("currentTrack==='local' && lab.drawn && lab.drawn.duration===15")
+    p.locator('#loop0').fill('2')
+    p.wait_for_function("node.loopStart===2")
+    p.tap('#storeRigA')
+    close()
+    p.evaluate("place(2,3,2)")
+    tab(0)
+    p.tap('#storeRigB')
+    p.tap('#hearX')
+    p.tap('#guessA')
+    assert "X =" in p.inner_text('#resultLab')
+    close()
+    p.tap('#play')
+    assert not errors,errors
+    browser.close()
+    print("Touch workspace passed")

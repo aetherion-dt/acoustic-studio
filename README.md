@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V10 · Plan a room, compare two layouts, hear the difference.**<br>
+**V11 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -20,6 +20,13 @@ Put on headphones. Press **Hear left seat**, then **Equal distances**. In the de
 헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
 
 > **Simulation only.** Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
+
+### V11 · Listening Lab · 청취 비교
+
+Open **Pro** to import a local WAV or FLAC, select a waveform loop and monitor output spectrum, channel RMS and phase correlation. Save two speaker layouts and identify a random X by ear. A/B switches use the same source timeline. This informal test does not equalize room output or establish statistical significance. Files stay in browser memory. The web build can load FLAC on demand. The offline edition includes all five tracks.
+
+**Pro**에서 내 음악을 열고 같은 구간을 반복하세요. 방에서 두 배치를 각각 저장하고 X가 어느 쪽인지 들어보세요. 서로 다른 방의 출력 레벨을 보정하지 않는 간이 비교입니다.
+
 
 ## Three ways to start · 시작하기
 

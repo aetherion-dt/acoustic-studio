@@ -49,12 +49,12 @@ async function audio() {
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(1, t + 0.025);
   connectStage(node,gain);
-  gain.connect(ctx.destination);
+  monitor(gain);
   if(currentTrack!==$("sound").value){
     epoch=t;
     currentTrack=$("sound").value;
   }
-  node.start(t, (t - epoch) % buf.duration);
+  startClip(node,t);
   $("error").textContent="";
   } catch (err) {
     if(id!==ticket) return;
@@ -602,6 +602,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
+  labDock();
   trackInfo();
   if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");

@@ -108,6 +108,10 @@ const recordings={
 };
 let studioChoice="canon",monoChoice="guitar",matchLevel=true;
 function trackInfo(){
+  if($("sound").value==="local"){
+    $("trackInfo").textContent=lab.file;
+    return;
+  }
   const track=recordings[$("sound").value];
   if(track){
     const link=document.createElement("a");
@@ -140,7 +144,7 @@ function trackInfo(){
 }
 function chooseTrack(mode){
   const mono=mode==="mono";
-  for(const option of $("sound").options)if(recordings[option.value] || listeningTracks[option.value])option.hidden=option.disabled=mono;
+  for(const option of $("sound").options)if(option.value==="local" || recordings[option.value] || listeningTracks[option.value])option.hidden=option.disabled=mono;
   $("sound").value=mono?monoChoice:studioChoice;
   trackInfo();
 }

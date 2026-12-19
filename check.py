@@ -65,3 +65,4 @@ finally:
     if server:
         server.terminate()
         server.wait()
+run('verify_pro.py')
