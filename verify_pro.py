@@ -52,6 +52,14 @@ with sync_playwright() as pw:
         Math.abs(ir[0]-stagePaths()[7].amp)<1e-8 && ir.slice(2).every(x=>x===0);
     }""")
     close()
+    tab(3)
+    p.tap('#panelLab')
+    assert p.evaluate("roomEstimates().rt<roomEstimates(data.cfg.alpha).rt")
+    p.tap('#beforeLab')
+    assert p.evaluate("treatedAlpha()===data.cfg.alpha")
+    p.tap('#afterLab')
+    p.tap('#gridLab')
+    assert p.evaluate("design.grid && design.items.at(-1).type===5")
     assert not errors,errors
     browser.close()
     print("Touch workspace passed")

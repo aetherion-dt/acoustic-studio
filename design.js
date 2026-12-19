@@ -3,7 +3,9 @@ const design = {items:[], selected:-1, compare:null, side:0, pov:false, freq:125
 const catalog = [
   ["책상","Desk",1.3,.65,.74],["소파","Sofa",1.75,.82,.84],
   ["침대","Bed",1.45,2,.55],["창문","Window",1.4,.05,1.2],
-  ["커튼","Curtain",1.6,.09,2.1]
+  ["커튼","Curtain",1.6,.09,2.1],["흡음 패널","Absorber",1.2,.1,1.3],
+  ["디퓨저","Diffuser",1,.16,1.2],["베이스 트랩","Bass trap",.45,.45,2],
+  ["책장","Bookshelf",1.2,.35,1.9],["러그","Rug",1.9,1.3,.025]
 ];
 const wallNames=()=>words(["왼쪽","오른쪽","뒤쪽","앞쪽","바닥","천장"],["Left","Right","Back","Front","Floor","Ceiling"]);
 const fixed=(v,n=2)=>v.toFixed(n);
@@ -14,7 +16,7 @@ function bounds(o) {
 function fitItem(o,x=o.x,y=o.y) {
   const [w,h]=bounds(o), [X,Y]=data.cfg.size;
   o.x=clamp(x,w/2,X-w/2);o.y=clamp(y,h/2,Y-h/2);
-  if(o.type>=3){
+  if(o.type>=3 && o.type!==9){
     if(o.turn)o.x=x<X/2?w/2:X-w/2;
     else o.y=y<Y/2?h/2:Y-h/2;
   }
@@ -22,7 +24,7 @@ function fitItem(o,x=o.x,y=o.y) {
 function collision(point){
   return design.items.some(o=>{
     const [w,h]=bounds(o);
-    return o.type<3 && Math.abs(point[0]-o.x)<w/2+.16 && Math.abs(point[1]-o.y)<h/2+.16;
+    return (o.type<3||o.type===7||o.type===8) && Math.abs(point[0]-o.x)<w/2+.16 && Math.abs(point[1]-o.y)<h/2+.16;
   });
 }
 function snapshotRig(){
@@ -73,8 +75,8 @@ function compareSide(i){
   refreshStage();
   if(!playing)$("play").click();
 }
-function roomEstimates(){
-  const {size:[x,y,z],alpha:a}=data.cfg;
+function roomEstimates(a=treatedAlpha()){
+  const {size:[x,y,z]}=data.cfg;
   const area=y*z*(a[0]+a[1])+x*z*(a[2]+a[3])+x*y*(a[4]+a[5]);
   const modes=[];
   [x,y,z].forEach((s,i)=>{
@@ -137,7 +139,7 @@ function initDesign(){
   $("designNav").innerHTML=[
     ["01","내 방 만들기","Build my room"],["02","배치 추천","Find a layout"],["03","헤드폰 체험","Listen in 3D"]
   ].map(([id,k,e])=>'<button id="task'+id+'"><b>'+id+'</b>'+w(k,e)+'</button>').join("");
-  $("furnish").innerHTML='<h3>'+w("가구 배치","Furnish")+'</h3><div class="chips">'+catalog.map(([ko,en],i)=>'<button data-add="'+i+'">＋ '+w(ko,en)+'</button>').join("")+'</div><div id="items" class="chips"></div><div id="itemTools" hidden><button id="turnItem">'+w("90° 회전","Rotate 90°")+'</button> <button id="deleteItem">'+w("삭제","Remove")+'</button></div><small>'+w("평면에서 끌기 · 창문과 커튼은 벽에 부착됩니다. 가구는 배치 검사용이며 반사 계산에서 제외됩니다.","Drag in Plan. Windows and curtains snap to walls. Furniture is visual and excluded from acoustics.")+'</small><div id="clash"></div>';
+  $("furnish").innerHTML='<h3>'+w("가구 배치","Furnish")+'</h3><div class="chips">'+catalog.map(([ko,en],i)=>'<button data-add="'+i+'">＋ '+w(ko,en)+'</button>').join("")+'</div><div id="items" class="chips"></div><div id="itemTools" hidden><button id="turnItem">'+w("90° 회전","Rotate 90°")+'</button> <button id="deleteItem">'+w("삭제","Remove")+'</button></div><small>'+w("평면에서 끌기 · 창문과 커튼은 벽에 부착됩니다. 커튼과 시공재는 면적에 따라 흡음을 근사합니다.","Drag in Plan. Windows and curtains snap to walls. Curtains and treatments use area-weighted absorption.")+'</small><div id="clash"></div>';
   $("furnish").onclick=e=>{
     const b=e.target.closest("button");if(!b)return;
     const [x,y]=data.cfg.size;
@@ -183,7 +185,7 @@ function initDesign(){
 }
 // Coherent pressure sum at ear height for the same signal at both cabinets.
 function fieldAt(x,y){
-  const room=layout();room.p=[x,y,data.cfg.ear];
+  const room=layout();room.p=[x,y,room.p[2]];
   let re=0,im=0;
   for(const t of stagePaths(room)){
     if(stage.solo!=="both"&&stage.solo!=="LR"[t.i])continue;
@@ -195,7 +197,7 @@ function fieldAt(x,y){
 function planLayer({P,face,g,text}){
   const [X,Y]=data.cfg.size;
   if(design.heat){
-    const key=JSON.stringify([data.cfg,stage.pair,stage.toe,stage.solo,design.freq]);
+    const key=JSON.stringify([data.cfg,snapshotRig(),stage.solo,design.freq,treatedAlpha()]);
     if(key!==design.key){
       const img=document.createElement("canvas");img.width=64;img.height=48;
       const c=img.getContext("2d");

@@ -284,7 +284,7 @@ function transform(samples, n) {
 }
 
 // Sample times are relative to the direct arrival at the head centre.
-function modelIR(channel,alpha=data.cfg.alpha){
+function modelIR(channel,alpha=treatedAlpha()){
   const {p,pair}=layout(),s=pair[channel],dims=data.cfg.size;
   const dist=Math.hypot(...s.map((v,k)=>v-p[k])),ir=new Float64Array(16384);
   const axes=s.map((v,k)=>Array.from({length:37},(_,j)=>{
@@ -393,3 +393,52 @@ function analysisLab(ch=0){
   for(let i=0;i<=150;i+=25)h.fillText(i,48+4*i,319);
 }
 lab.tabs.push([()=>W("분석","Analysis"),analysisLab]);
+
+design.treated=true;
+function treatedAlpha(enabled=design.treated){
+  const {alpha,size:[x,y,z]}=data.cfg;
+  if(!enabled||!design.items.length)return alpha;
+  const areas=[y*z,y*z,x*z,x*z,x*y,x*y],used=areas.map(()=>0),out=alpha.slice();
+  for(const o of design.items){
+    if(o.type<4)continue;
+    const [, ,w,d,h]=catalog[o.type];
+    const k=o.type===9?4:o.turn?+(o.x>x/2):2+Number(o.y>y/2);
+    const part=Math.min(1-used[k],w*(o.type===9?d:h)/areas[k]);
+    used[k]+=part;
+    out[k]+=part*([.55,.85,.2,.65,.28,.48][o.type-4]-alpha[k]);
+  }
+  return out;
+}
+function treatmentLab(){
+  const plain=roomEstimates(data.cfg.alpha).rt;
+  const after=roomEstimates(treatedAlpha(true)).rt;
+  $("labBody").innerHTML=`<h3>RT60　·　${W("면적 가중 예측","Area-weighted estimate")}</h3>
+  ${[plain,after].map((v,i)=>`<div style="padding:9px 0">${i?W("적용","Treated"):W("기본","Original")}　<b>${fixed(v,3)} s</b>
+  <div style="height:10px;margin-top:7px;border-radius:8px;width:${100*v/Math.max(plain,after)}%;background:${i?"#35bb9b":"#869bd1"}"></div></div>`).join("")}
+  <div class="line"><button id="beforeLab">A · ${W("기본","Before")}</button><button id="afterLab">B · ${W("적용","After")}</button></div>
+  <div class="card"><h3>${W("강한 벽 반사 지점","Strongest wall bounce")}</h3>
+  <output id="bounceLab"></output><p>${W("벽별 평균 흡음만 계산합니다. 같은 벽에서 위치를 옮겨도 결과는 같습니다.","Absorption is averaged per wall. Moving within a wall gives the same estimate.")}</p>
+  <button id="panelLab">＋ ${W("여기에 패널 놓기","Place panel here")}</button>
+  <div id="extrasLab" class="line" style="margin-top:8px"></div>
+  <p>${W("평면에서 끌어 이동 · 편집에서 회전 및 삭제","Drag in Plan · rotate and remove in Edit")}</p></div>
+  <button id="gridLab">${W("3D 음압 격자","3D pressure grid")} · ${design.freq} Hz　${design.grid?"ON":"OFF"}</button>
+  <p>${W("파랑 −24 → 빨강 +6 dB · 귀 높이의 상대 음압 · WebGL 필요","Blue −24 → red +6 dB · ear-height relative pressure · requires WebGL")}</p>`;
+  const peak=stagePaths().filter(t=>t.wall>=0&&t.wall<4).sort((a,b)=>b.amp-a.amp)[0];
+  $("bounceLab").textContent=wallNames()[peak.wall]+" · XYZ "+peak.bounce.map(n=>fixed(n)).join(" / ")+" m";
+  ["beforeLab","afterLab"].forEach((id,i)=>{
+    $(id).classList.toggle("active",!!i===design.treated);
+    $(id).onclick=()=>{design.treated=!!i;if(stage.mode==="dry")modeChange("phones");refreshStage();treatmentLab()};
+  });
+  $("panelLab").onclick=()=>{
+    const [x,y]=peak.bounce;
+    design.items.push({type:5,x,y,turn:peak.wall<2});design.selected=design.items.length-1;
+    design.treated=true;refreshStage();treatmentLab();
+  };
+  for(let k=4;k<catalog.length;k++){
+    const el=document.createElement("button");el.textContent="＋ "+W(...catalog[k]);
+    el.onclick=()=>{design.treated=true;$("lab").close();document.querySelector('[data-add="'+k+'"]').click()};
+    $("extrasLab").append(el);
+  }
+  $("gridLab").onclick=()=>{design.grid=!design.grid;$("lab").close();$("iso").click();refreshStage()};
+}
+lab.tabs.push([()=>W("설계","Treat"),treatmentLab]);

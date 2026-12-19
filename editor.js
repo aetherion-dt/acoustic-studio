@@ -632,10 +632,10 @@ function controls() {
     $("mat" + j).onchange = edit;
   });
   $("preset").onchange = () => preset($("preset").value);
-  $("restore").onclick = () => {design.items=[];design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
+  $("restore").onclick = () => {design.items=[];design.treated=true;stage.heights=[null,null];stage.earZ=null;stage.pattern=.28;stage.sub.on=false;design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
   const snapshot = () => ({
     items:structuredClone(design.items),
-    rig:structuredClone({pair:stage.pair,listener:stage.listener,yaw:stage.yaw,toe:stage.toe}),
+    rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
     cfg: structuredClone(data.cfg),
     coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
   });
@@ -648,7 +648,7 @@ function controls() {
     const old = savedRoom;
     savedRoom = snapshot();
     design.items=old.items;design.selected=-1;design.compare=null;
-    Object.assign(stage,old.rig);
+    Object.assign(stage,old.rig);design.treated=old.treated;
     sync(old.cfg);
     edit(old.coords);
   };

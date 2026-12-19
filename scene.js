@@ -103,6 +103,19 @@ function createViewport(){
       }else if(o.type===3){
         part(0,0,1.35,w,.11,h,0xf2eee7);
         for(const x of [-.33,.33])part(x,0,1.35,.61,.13,h-.12,0x76b7cf);
+      }else if(o.type===9){
+        part(0,0,.012,w,d,.024,0x366a78);
+        for(const sign of [-1,1])part(sign*(w/2-.06),0,.026,.025,d,.004,0xf5c190);
+      }else if(o.type===8){
+        part(0,0,h/2,w,d*.68,h,0x553a2c);
+        for(let k=0;k<5;k++)for(let j=0;j<10;j++)
+          part((j-4.5)*.115,0,.2+.37*k,.095,d,.19+.045*((j+k)%4),[0x72b6ae,0xe3b687,0xefdacc,0x4e5b73][(j+3*k)%4]);
+      }else if(o.type===6){
+        for(let j=0;j<13;j++)part((j-6)*w/13,0,1.26,w/14,.045+.022*(j*j%7),h,j%2?0xb07743:0xdea765);
+      }else if(o.type===5||o.type===7){
+        const z=o.type===5?1.25:h/2;
+        part(0,0,z,w,d,h,0x22334b);
+        part(0,0,z,w-.06,d+.02,h-.06,o.type===5?0x499288:0x4c5974);
       }else for(let i=0;i<20;i++)part(-.76+.08*i,0,h/2,.08,.15,h,i%2?0x926449:0xbf875f);
     }
     const {pair,p}=layout();
@@ -131,12 +144,21 @@ function createViewport(){
       for(const a of [-.17,.17])for(const b of [-.18,.18])box(x+a,y+b,.21,.04,.04,.42,0x292d3c);
       mesh(ball,x,y,z,.115,.105,.143,0xe1af86);
     }
+    if(design.grid){
+      for(let i=0;i<18;i++)for(let j=0;j<13;j++){
+        const x=X*(i+.5)/18,y=Y*(j+.5)/13;
+        const v=clamp((fieldAt(x,y)+24)/30,0,1);
+        const point=mesh(ball,x,y,p[2],.027+.035*v,.027+.035*v,.027+.035*v,
+          [0x475cdf,0x468ee9,0x60c7fa,0x64e2ba,0xe7da77,0xff9750,0xff5346][Math.round(6*v)]);
+        point.castShadow=false;
+      }
+    }
     return sun;
   }
   let sun;
   return ({w,h,g,k,b,c,u,v})=>{
     const {size:[X,Y,Z],alpha}=data.cfg,{p,pair}=layout();
-    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov]);
+    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov,design.grid,design.grid&&[design.freq,stage.pattern,stage.solo,design.treated]]);
     if(next!==key){
       sun?.shadow.map?.dispose();
       sun=build();key=next;

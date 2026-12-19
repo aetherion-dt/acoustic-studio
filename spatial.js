@@ -45,7 +45,7 @@ function balancePoint(pair,p) {
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
 function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
-  const {pair,p}=room, {size,alpha}=data.cfg;
+  const {pair,p}=room, {size}=data.cfg,alpha=treatedAlpha();
   const list=[];
   pair.forEach((s,i)=>{
     const angle=(i?1:-1)*toe*Math.PI/180;

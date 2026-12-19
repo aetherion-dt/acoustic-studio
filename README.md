@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V13 · Plan a room, compare two layouts, hear the difference.**<br>
+**V14 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -42,6 +42,13 @@ Select **Analysis** for L/R response, a bass waterfall, energy-time curve, C50/C
 **분석**에서 좌우 주파수 응답과 저역 감쇠, 반사 도착 시간, 대역별 잔향을 읽습니다. 18차 반사로 계산한 가상 응답이며 실측이 아닙니다. 서브우퍼는 분석에서 제외합니다. 실시간 청취는 1차 반사를 유지합니다.
 
 
+### V14 · Room designer · 공간 설계
+
+Choose **Treat** for a comparison with the untreated room. Place a panel at the strongest side-wall bounce, drag objects in Plan, or inspect the ear-height pressure grid in 3D. The model averages nominal absorption by covered area, capped per surface. Overlaps are counted until the cap. Diffusers and bass traps use broadband proxies only. No scattering, tuned bass response or diffraction is simulated. Mono lab keeps its own surface-only reference.
+
+**설계**에서 반사 지점에 패널을 놓고 시공 전후를 비교하세요. 평면에서 위치를 바꾸고 3D에서 귀 높이의 상대 음압을 확인합니다. 면적 가중 흡음 근사이므로 같은 벽 안에서 옮겨도 흡음량은 같습니다. 실제 제품 성능이나 산란·회절을 예측하지 않습니다.
+
+
 ## Three ways to start · 시작하기
 
 | Start | English | 한국어 |
@@ -56,9 +63,9 @@ Select **Analysis** for L/R response, a bass waterfall, energy-time curve, C50/C
 
 ### What the recommendation means · 추천 기준
 
-[Layout search](design.js) tests symmetric horizontal 60° triangles facing +X, with the cabinets at 10, 16, 22 or 28% of room width and spacing in 10 cm increments. It excludes desk, bed and sofa footprints with a 16 cm margin around each point. Among valid candidates it minimises total movement in metres plus 0.12 times the absolute first-reflection imbalance in dB plus 0.15 times the reflected/direct energy ratio in dB. These are heuristic weights. A and B display both benefits and trade-offs. Windows, curtains, furniture and decorative trim do not change the acoustic model. Use surface controls to change absorption.
+[Layout search](design.js) tests symmetric horizontal 60° triangles facing +X, with the cabinets at 10, 16, 22 or 28% of room width and spacing in 10 cm increments. It excludes desk, bed and sofa footprints with a 16 cm margin around each point. Among valid candidates it minimises total movement in metres plus 0.12 times the absolute first-reflection imbalance in dB plus 0.15 times the reflected/direct energy ratio in dB. These are heuristic weights. A and B display both benefits and trade-offs. Desk, sofa, bed, window and decorative trim are visual only. Use surface controls to change absorption.
 
-가로축을 따라 좌우 대칭인 60° 삼각형을 탐색합니다. 책상·침대·소파와 겹치는 후보를 제외하고 이동 거리와 1차 반사량, 반사 좌우차를 기준으로 한 가지 배치를 제안합니다. 가구끼리의 충돌, 통로, 창문·커튼과 장식물의 실제 음향 효과는 계산하지 않습니다. 모든 방에서 더 좋은 소리를 보장하지 않습니다.
+가로축을 따라 좌우 대칭인 60° 삼각형을 탐색합니다. 책상·침대·소파와 겹치는 후보를 제외하고 이동 거리와 1차 반사량, 반사 좌우차를 기준으로 한 가지 배치를 제안합니다. 가구끼리의 충돌, 통로, 창문과 장식물의 실제 음향 효과는 계산하지 않습니다. 모든 방에서 더 좋은 소리를 보장하지 않습니다.
 
 ### Read the estimates · 분석 읽기
 
