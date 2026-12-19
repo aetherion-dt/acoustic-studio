@@ -2,8 +2,8 @@
 
 # Aetherion · Acoustic Studio
 
-**V31 · Guided position maps**<br>
-내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
+**V32 · Compare a change on your phone**<br>
+아이폰으로 내 방의 울림을 비교하고, 3D 공간에서 배치를 바꿔보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
 
@@ -18,6 +18,23 @@
 ### Start with your phone · 스마트폰으로 시작하기 · スマホで測定
 
 [English](#english-guide)　·　[한국어](#korean-guide)　·　[日本語](#japanese-guide)
+
+**[Start phone check · 내 방 바로 측정 · 測定を開く](https://acoustic.atrn.ai/#measure)**
+
+| Step | 한국어 | English | 日本語 |
+|---|---|---|---|
+| 01 | 이어폰 분리 · 낮은 음량 | Disconnect headphones and start low | イヤホンを外し、小音量で開始 |
+| 02 | 귀 높이에 고정 · 3~7회 자동 | Keep still at ear level for 3–7 sweeps | 耳の高さに固定し3〜7回測定 |
+| 03 | 기준 저장 · 한 가지만 변경 | Pin a baseline and change one thing | 基準を保存して1つだけ変更 |
+| 04 | 다시 측정 · 차이 확인 | Retest and check the spread | 再測定して差を確認 |
+
+<p align="center">
+<img src="phone-ready-v32.png" width="37%" alt="V32 mobile check with three setup steps">
+<img src="phone-report-v32.png" width="37%" alt="Synthetic comparison with a relative change of minus 2.5 dB">
+<br><sub>Illustrative synthetic comparison · 합성 데이터 비교 예시 · 合成データの比較例</sub>
+</p>
+
+Motion permission is optional. A missing sensor signal cannot prove the phone is still. Weak input can end the check early. Keep the same device, volume, case and orientation. A repeatable result can still be biased by device processing.
 
 <a id="english-guide"></a>
 
@@ -415,3 +432,11 @@ At 44.1 and 48 kHz, the automated test places the direct sweep at 400 ms and add
 Select a route, then tap the actual location. Only sampled points receive labels. The model estimates a single room-wide value, not a prediction per seat. Reset clears the overlay.
 
 3・5・9地点のガイドと自由配置。実測地点だけを3Dに表示します。
+
+### V32 · Compare a change on your phone
+
+현재 기준 저장은 이번 세션에 적용합니다. 기록 저장은 평면과 수치만 기기에 최대 24건 보관합니다. 기록에서 같은 방의 기준을 다시 선택하세요. PDF는 브라우저 인쇄 기능을 사용합니다.
+
+Pin applies to this session. Save stores up to 24 local readings with floor geometry, date, intervention and input settings. Audio is never stored. Select a saved reference only in the same room with unchanged orientation and volume. Use PDF to print the comparison. Clear saved entries individually. Clearing browser data removes history.
+
+基準はセッション内で有効。保存すると間取りと測定値を端末に最大24件保持。音声は保存されません。PDFは印刷機能を使います。

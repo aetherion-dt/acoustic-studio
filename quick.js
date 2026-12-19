@@ -31,7 +31,7 @@ function phoneSpots(){
   const model=tailPrediction(roomEstimates().rt);
   const compatible=lab.spots.every(s=>s.processing===lab.spots[0].processing&&s.fs===lab.spots[0].fs);
   const r=Math.max(w,h)*.042;
-  root.innerHTML=`<summary>${W("여러 자리 비교","Compare positions")}　${lab.spots.length} / ${count||9}</summary>
+  root.innerHTML=`<summary>${Q("여러 자리 비교","Compare positions","位置を比較")}　${lab.spots.length} / ${count||9}</summary>
     <div class="guideRow">${[0,3,5,9].map(n=>`<button data-grid="${n}" aria-pressed="${count===n}">${n||Q("직접","Free","自由")}</button>`).join("")}</div>
     ${count?`<p>${Q("점선은 추천 위치입니다. 실제 위치를 누르세요.","Dotted targets are suggestions. Tap your actual position.","点線は候補です。実際の場所をタップ。")}</p>`:""}
     <p>${W("평면에서 실제 위치를 누른 뒤 측정하세요. 같은 높이·방향·음량을 유지하세요.","Tap your position, then measure. Keep height, orientation and volume fixed.")}</p>
@@ -42,9 +42,9 @@ function phoneSpots(){
       ${lab.spots.map(({q},i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#7fe7d4"/><text x="${q[0]}" y="${q[1]+r*.38}" text-anchor="middle" font-size="${r*1.2}" fill="#102039">${i+1}</text>`).join("")}
       ${marker?`<circle cx="${marker[0]}" cy="${marker[1]}" r="${r*1.2}" stroke="#ffbb68" stroke-width=".06" fill="none"/>`:""}
     </svg>
-    <p id="spotHint">${marker?marker.map(n=>fixed(n,1)).join(" × ")+" m":W("바닥 안을 누르세요.","Tap inside the room.")}</p>
-    <button id="scanSpot" class="active" ${!marker||lab.spots.length>=(count||9)?"disabled":""}>${W("이 자리 측정","Measure here")}</button>
-    <button id="clearSpots">${W("초기화","Reset")}</button>
+    <p id="spotHint">${marker?marker.map(n=>fixed(n,1)).join(" × ")+" m":Q("바닥 안을 누르세요.","Tap inside the room.","室内をタップ")}</p>
+    <button id="scanSpot" class="active" ${!marker||lab.spots.length>=(count||9)?"disabled":""}>${Q("이 자리 측정","Measure here","ここで測定")}</button>
+    <button id="clearSpots">${Q("초기화","Reset","リセット")}</button>
     ${lab.spots.length?`<button id="viewSpots">${Q("3D에서 보기","Show in 3D","3Dで表示")} ↗</button>
       <p>${Q("방 전체 예측","Room prediction","部屋全体の予測")} · ${fixed(model,1)} dB<br>${Q("위치별 측정과 편차","Measured by position · spread","位置別の測定値とばらつき")}</p>`:""}
     ${lab.spots.map(({value,spread},i)=>`<div class="tailRow"><span>${i+1} · Δ${fixed(spread,1)}</span><div><i style="width:${100*10**(value/20)}%"></i></div><b>${fixed(value,1)} dB</b></div>`).join("")}
@@ -89,7 +89,7 @@ function phoneSetup(){
     <button id="externalMode">${Q("외부 스피커","Stereo pair","外部スピーカー")}</button></div>
     <section id="phoneCard" class="card">
     <button class="phoneLang" id="phoneLang" aria-label="Language">KO / EN / JA</button>
-    <small>QUICK CHECK　 /　 15–35 s</small>
+    <small>V32 · 15–35 s</small>
     <div class="intro"><h2>${Q("내 방, 얼마나 울릴까?","How long does sound linger?","部屋の響きを調べる")}</h2>
     <svg viewBox="0 0 320 70" width="100%" aria-hidden="true">${Array.from({length:65},(_,i)=>{
       const h=3+60*Math.abs(Math.sin(i*.55))*Math.exp(-Math.abs(i-14)/20);
@@ -102,7 +102,10 @@ function phoneSetup(){
     <div id="quality" role="status"></div><details id="spotMap"></details>
     <button class="active" id="quickStart">◎　${Q("간편 측정 시작","Start phone check","測定開始")}</button>
     <p>${Q("마이크 허용 후 소리가 3~7번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for 3–7 sweeps. Audio stays on this device.","マイクを許可すると3〜7回鳴ります。音声処理は端末内のみ。")}</p>
-    <div id="phoneResult" role="status"></div></section></div>`);
+    <button id="motionOpt" hidden></button>
+    <div id="savedNotice" role="status"></div>
+    <div id="phoneResult" role="status"></div>
+    <details id="archive"></details></section></div>`);
   function choose(on){
     root.classList.toggle("phoneOnly",on);
     $("quickMode").classList.toggle("active",on);
@@ -123,7 +126,17 @@ function phoneSetup(){
     preferences.setItem("phoneLocale",String(lab.locale));
     $("phonePanel").remove();phoneSetup();
   };
-  choose(true);phoneSpots();
+  const opt=$("motionOpt");
+  if(typeof window.DeviceMotionEvent?.requestPermission==="function"&&!lab.motionAllowed){
+    opt.hidden=false;
+    opt.textContent=Q("선택 · 움직임 감지 허용","Optional · Enable motion checks","任意 · 動きの検出を許可");
+    opt.onclick=async()=>{
+      if(lab.measuring)return;
+      try{lab.motionAllowed=await DeviceMotionEvent.requestPermission()==="granted"}catch{}
+      opt.textContent=lab.motionAllowed?Q("감지 권한 허용","Motion allowed","許可済み"):Q("감지 불가 · 고정하세요","Keep still · Sensor unavailable","検出不可・固定してください");
+    };
+  }
+  choose(true);phoneSpots();archivePanel();
   if(lab.phone)phoneReport(lab.phone);
 }
 // A diffuse, single-slope energy decay scenario. Fit two repeats and
@@ -178,33 +191,34 @@ function phoneReport(result){
   const ref=lab.phoneRef,delta=ref?result.value-ref.value:0;
   const compatible=!ref||(ref.fs===result.fs&&ref.processing===result.processing);
   const clear=compatible&&ref&&Math.abs(delta)>Math.max(1,ref.spread,result.spread);
-  const title=!compatible?Q("입력 조건이 달라요","Input settings changed","入力条件が変わりました"):!ref?Q("첫 비교 기준을 만드세요","Set a starting point","基準を設定"):
+  const title=ref===result?Q("기준을 저장했어요","Baseline pinned","基準を保存しました"):!compatible?Q("입력 조건이 달라요","Input settings changed","入力条件が変わりました"):!ref?Q("첫 비교 기준을 만드세요","Set a starting point","基準を設定"):
     !clear?Q("뚜렷한 변화가 없어요","No clear change","明確な変化なし"):
     delta<0?Q("울림이 더 빨리 줄었어요","Faster decay","響きが短くなりました"):Q("울림이 더 오래 남아요","More lingering energy","響きが長くなりました");
-  const tip=!ref?W("기준을 저장한 뒤 두꺼운 커튼을 닫아 보세요. 같은 위치와 음량으로 다시 측정하세요.","Pin this reading. Close heavy curtains and repeat at the same position and volume."):
-    !clear?W("전화기 방향을 유지하고 벽에서 30 cm 더 떨어져 비교하세요.","Keep the same orientation and try another 30 cm away from the wall."):
-    delta<0?W("바뀐 상태에서 말소리가 더 또렷한지 직접 들어 보세요.","Listen to speech and check whether you prefer the change."):
-    W("이전 상태로 돌아가 차이가 반복되는지 확인하세요.","Restore the previous setup and check that the change repeats.");
+  const tip=delta<0?Q("바뀐 상태에서 말소리가 더 또렷한지 직접 들어 보세요.","Listen to speech and check whether you prefer the change.","声が聞き取りやすくなったか確認してください。"):
+    Q("이전 상태로 돌아가 차이가 반복되는지 확인하세요.","Restore the previous setup and check that the change repeats.","元の状態に戻し、差が再現するか確認します。");
   const bar=(r,name)=>`<div class="tailRow"><span>${name}</span>
     <div><i style="width:${100*Math.pow(10,r.value/20)}%"></i></div><b>${fixed(r.value,1)} dB</b></div>`;
-  panel.innerHTML=`<small>${W("반복 편차","Repeat spread")}　${fixed(result.spread,1)} dB</small>
-    ${result.attempts?`<p>${W("채택","Kept")} ${result.values.length}/${result.attempts} · ${W("최소 신호 차이","Min. margin")} ${fixed(result.margin,1)} dB<br>${W("일관된 신호","Consistent signal")} · ${result.bands.join(" / ")||"—"} Hz</p>`:""}
+  panel.innerHTML=`<small>${Q("반복 편차","Repeat spread","ばらつき")}　${fixed(result.spread,1)} dB</small>
+    ${result.attempts?`<p>${Q("채택","Kept","採用")} ${result.values.length}/${result.attempts} · ${Q("최소 신호 차이","Min. margin","最小信号差")} ${fixed(result.margin,1)} dB<br>${Q("일관된 신호","Consistent signal","共通信号")} · ${result.bands.join(" / ")||"—"} Hz</p>`:""}
     <h2>${title}</h2>
+    ${compatible&&ref?`<b>${Q("변화","Change","変化")} · ${delta>0?"+":""}${fixed(delta,1)} dB</b>`:""}
     <section id="coach"></section>
-    ${ref?bar(ref,W("기준","Before")):""}${bar(result,W("현재","Now"))}
+    ${compatible&&ref?bar(ref,Q("기준","Before","基準")):""}${bar(result,Q("현재","Now","現在"))}
     <p>${W("막대가 짧을수록 초반 대비 후반 울림이 약합니다.","Shorter bars indicate less late energy relative to early energy.")}</p>
     <div class="nextTry">${!compatible?Q("기준을 새로 저장하세요.","Pin a new baseline.","基準を再設定してください。"):ref&&clear?tip:Q("기준 저장 후 한 가지만 바꿔 다시 측정하세요.","Pin a baseline and change one thing before retesting.","基準を保存し、1つだけ変更して再測定します。")}</div>
     <div class="line"><button id="pinPhone">${Q("현재 기준 저장","Pin current","基準を保存")}</button>
     <button id="repeatPhone" class="active">${Q("다시 측정","Retest","再測定")}</button></div>
+    <div id="storeCheck"></div>
     <details id="twinFit"></details>
-    <details><summary>${W("판정 기준과 한계","Method & limits")}</summary>
+    <details><summary>${Q("판정 기준과 한계","Method & limits","方法と制限")}</summary>
     <p>${W("20–80 ms 대비 80–240 ms의 평균 에너지입니다. 1 dB와 두 편차를 모두 넘는 변화만 표시합니다. 기기 처리 영향이 포함되며 절대 잔향 시간이나 명료도가 아닙니다.","Mean power at 80–240 ms relative to 20–80 ms. Changes must exceed 1 dB and both spreads. Includes device effects. Cannot establish RT60 or clarity.")}</p>
-    <p>${result.processing}</p><button id="forgetPhone">${W("기록 지우기","Clear readings")}</button></details>`;
+    <p>${result.processing}</p><button id="forgetPhone">${Q("이번 측정 지우기","Clear session","今回の測定を消去")}</button></details>`;
+  savePanel(result);
   roomCoach(result);
   twinCard(result);
-  $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result);$("pinPhone").textContent=Q("✓ 기준 저장됨","✓ Pinned","✓ 保存済み")};
+  $("pinPhone").onclick=()=>{lab.phoneRef=result;$("savedNotice").textContent="";phoneReport(result);$("pinPhone").textContent=Q("✓ 기준 저장됨","✓ Pinned","✓ 保存済み")};
   $("repeatPhone").onclick=()=>$("quickStart").click();
-  $("forgetPhone").onclick=()=>{lab.twin=null;designReport();lab.phoneRef=lab.phone=null;lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
+  $("forgetPhone").onclick=()=>{lab.twin=null;designReport();lab.phoneRef=lab.phone=null;$("savedNotice").textContent="";lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
 #labBody.phoneOnly>:not(#phonePanel):not(#autoPanel),#labBody.phoneOnly #autoPanel>:not(#micStatus):not(#abortSweep):not(#runProgress){display:none!important}
@@ -244,9 +258,9 @@ function inputCheck(y,fs,peak){
 function showCheck(q,processing){
   const box=$("quality");
   const v=n=>Math.round(n)+" dB";
-  box.innerHTML=`<div>${W("입력 여유도","Signal / background")} <b>${v(q.margin)}</b></div>
-    <div>${W("전후 배경","Background")} <b>${Math.round(q.before)} → ${Math.round(q.after)} dBFS</b></div>
-    <div>${W("기기 처리","Processing")} <b>${processing}</b></div>
+  box.innerHTML=`<div>${Q("입력 여유도","Signal / background","信号と背景音の差")} <b>${v(q.margin)}</b></div>
+    <div>${Q("전후 배경","Background","前後の背景音")} <b>${Math.round(q.before)} → ${Math.round(q.after)} dBFS</b></div>
+    <div>${Q("기기 처리","Processing","端末処理")} <b>${processing}</b></div>
     ${processing.includes("?")?W("? = 기기 미보고","? = unreported"):""}`;
   box.style.borderColor=q.reason?"#e49744":"#35bba5";
 }
@@ -395,4 +409,82 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab .guideRow [aria-pressed=true]{background:#59e3c1;color:#0e2635}
 #spotMap .tailRow{grid-template-columns:74px 1fr 74px}
 #lab #viewSpots{color:var(--mint)}
+</style>`);
+
+const historyKey="acoustic.phone.v32";
+function readHistory(){
+  try{
+    const items=JSON.parse(localStorage.getItem(historyKey));
+    return items.filter(r=>Number.isFinite(r.value)&&r.value<=0&&Number.isFinite(r.spread)&&r.spread>=0&&
+      Number.isFinite(r.fs)&&Number.isSafeInteger(r.time)&&Number.isInteger(r.change)&&r.change>=0&&r.change<=5&&
+      typeof r.room==="string"&&typeof r.processing==="string"&&/^[A-Z ?·]+$/.test(r.processing)).slice(0,24);
+  }catch{return []}
+}
+function changeLabels(){
+  return [Q("기준","Baseline","基準"),Q("커튼","Curtain","カーテン"),Q("러그","Rug","ラグ"),Q("좌석","Seat","座席"),Q("가구","Furniture","家具"),Q("기타","Other","その他")];
+}
+function archivePanel(){
+  const el=$("archive");
+  const rows=readHistory();
+  const labels=changeLabels();
+  el.innerHTML=`<summary>${Q("이 기기의 기록","On this device","端末内の履歴")} · ${rows.length}/24</summary>
+    <p>${Q("저장한 수치와 평면 정보만 보관합니다. 같은 기기·방·음량·방향을 확인하세요.","Only saved metrics and room geometry stay here. Check the device, room, volume and orientation.","数値と間取りのみ保存。同じ端末・部屋・音量・向きで比較します。")}</p>
+    ${rows.map((r,i)=>`<div class="savedCheck"><span>${new Date(r.time).toLocaleDateString()} · ${labels[r.change]}<br><b>${fixed(r.value,1)} dB</b> · Δ${fixed(r.spread,1)}</span>
+      <button data-baseline="${i}" ${r.room!==lab.spotKey?"disabled":""}>${Q("기준 선택","Use","選択")}</button>
+      <button data-delete="${i}" aria-label="Delete ${i+1}">×</button></div>`).join("")}`;
+  el.querySelectorAll("[data-baseline]").forEach(b=>b.onclick=()=>{
+    if(lab.measuring)return;
+    lab.phoneRef=rows[+b.dataset.baseline];el.open=false;
+    if(lab.phone)phoneReport(lab.phone);
+    $("savedNotice").textContent=Q("선택한 기준","Selected baseline","選択した基準")+" · "+fixed(lab.phoneRef.value,1)+" dB";
+  });
+  el.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.delete;
+    if(!confirm(Q("이 기록을 삭제할까요?","Delete this reading?","この記録を削除しますか？")))return;
+    const [item]=rows.splice(i,1);
+    try{localStorage.setItem(historyKey,JSON.stringify(rows))}catch{return}
+    if(lab.phoneRef?.time===item.time){
+      lab.phoneRef=null;$("savedNotice").textContent="";
+      if(lab.phone)phoneReport(lab.phone);
+    }
+    archivePanel();
+  });
+}
+function savePanel(result){
+  const labels=changeLabels();
+  $("storeCheck").innerHTML=`<select id="changeType" aria-label="Change">${labels.map((label,i)=>`<option value="${i}">${label}</option>`).join("")}</select>
+    <button id="saveLocal">${Q("기록 저장","Save","保存")}</button>
+    <button id="phonePrint">PDF ↗</button><span role="status" id="saveState"></span>`;
+  $("phonePrint").onclick=()=>window.print();
+  $("saveLocal").onclick=()=>{
+    const {value,spread,processing,fs}=result;
+    const change=+$("changeType").value;
+    const rows=readHistory();
+    if(rows.length>=24){$("saveState").textContent=Q("기록을 하나 삭제하세요.","Remove a reading first.","先に1件削除してください。");return}
+    const item={time:Date.now(),room:lab.spotKey,change,value,spread,processing,fs};
+    try{
+      localStorage.setItem(historyKey,JSON.stringify([item,...rows]));
+      if(readHistory()[0]?.time!==item.time)throw Error();
+      $("saveLocal").disabled=true;
+      $("saveState").textContent="✓ "+labels[change];
+      archivePanel();
+    }catch{$("saveState").textContent=Q("저장 불가 · PDF로 보관하세요.","Storage unavailable. Print to PDF.","保存できません。PDFを利用してください。")}
+  };
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+#archive{padding:10px 0}
+#phoneResult,#spotMap{scroll-margin-top:76px}
+#lab .phoneOnly:has(#abortSweep:not([hidden])) #archive,#lab .phoneOnly:has(#abortSweep:not([hidden])) #motionOpt{display:none}
+#lab #motionOpt{font-size:12px}
+#lab #motionOpt[hidden]{display:none!important}
+#archive summary{cursor:pointer;line-height:44px}
+.savedCheck,#storeCheck{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #829ab944;font-size:13px}
+.savedCheck span{flex:1}
+#storeCheck select{color:inherit;background:#7c98bf15;font-size:16px;border-radius:12px}
+@media print{
+#lab #phonePanel button,#lab #phonePanel details,#phonePanel .intro,#lab #storeCheck select,#phoneCard>p,#lab .goalList,#autoPanel{display:none!important}
+#lab #phoneCard{background:white!important;color:#152640;print-color-adjust:exact}
+#lab #phoneCard p{color:#27374a}
+#lab #phoneCard:before{content:"Aetherion   /   Acoustic Studio   ·   Relative decay";display:block}
+}
 </style>`);

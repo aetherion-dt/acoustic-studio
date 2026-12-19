@@ -73,6 +73,22 @@ with sync_playwright() as pw:
     assert p.evaluate('adjustedDecay(1)<1')
     p.tap('#toggleTwin')
     assert p.evaluate('adjustedDecay(1)===1')
+    p.evaluate("""()=>{
+      lab.phone={value:-9,spread:.3,processing:'AEC OFF · AGC OFF · NS OFF',fs:48000};
+      phoneReport(lab.phone);
+    }""")
+    p.tap('#saveLocal')
+    assert p.evaluate("readHistory().length===1")
+    p.tap('#archive summary')
+    p.tap('[data-baseline="0"]')
+    assert p.evaluate("lab.phoneRef.value===-9")
+    p.evaluate("phoneReport({...lab.phone,fs:44100})")
+    assert "달라" in p.inner_text('#phoneResult h2') or "changed" in p.inner_text('#phoneResult h2')
+    p.tap('#archive summary')
+    p.once("dialog",lambda dialog:dialog.accept())
+    p.tap('[data-delete="0"]')
+    assert p.evaluate("readHistory().length===0&&!lab.phoneRef")
+    p.tap('#archive summary')
     p.tap('#spotMap summary')
     for count in [3,5,9]:
         p.tap(f'[data-grid="{count}"]')

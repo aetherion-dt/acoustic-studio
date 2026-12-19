@@ -704,8 +704,8 @@ async function measureSweep(channel){
             showCheck(quality,processing);
             if(moved){stop();status.textContent=W("움직임 감지 · 고정 후 재시도","Movement detected. Stabilize and retry.");return}
           }
-          if(phone&&quality.reason==="weak"&&peak>=.0001&&runs.length<6){
-            runs.push({tail:null});
+          if(phone&&quality.reason==="weak"&&peak>=.0001&&runs.length<6&&runs.filter(r=>r.weak).length<2){
+            runs.push({tail:null,weak:true});
             if(runs.length>=order.length)order.push(0);
             timer=setTimeout(next,300);return;
           }
@@ -735,7 +735,7 @@ async function measureSweep(channel){
             }
             phoneReport(lab.phone);
             status.textContent="";
-            $(spot&&lab.phone?"spotMap":"phoneResult").scrollIntoView({block:"center"});
+            $(spot&&lab.phone?"spotMap":"phoneResult").scrollIntoView({block:"start"});
             return;
           }
           markProgress(order,runs.length);
