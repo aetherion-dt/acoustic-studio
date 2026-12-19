@@ -25,6 +25,10 @@ with sync_playwright() as pw:
         !test([-8,-8,-15,-15])&&!test([null,null,null,-7,-7,-7]);
     }""")
     p.tap('[data-tab="4"]')
+    for _ in range(3):
+        p.tap('#phoneLang')
+    assert p.evaluate("document.querySelector('#phoneCard').scrollWidth<=document.querySelector('#phoneCard').clientWidth+1")
+    p.screenshot(path="output/phone-ready.png",scale="css")
     assert p.is_visible('#quickStart') and not p.is_visible('#beginSweep')
     assert p.evaluate("""()=>{
       const ir=Float32Array.from({length:550},(_,i)=>Math.exp(-i/60));

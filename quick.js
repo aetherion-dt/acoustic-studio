@@ -63,19 +63,23 @@ function phoneSpots(){
 function phoneSetup(){
   const root=$("labBody");
   root.insertAdjacentHTML("afterbegin",`<div id="phonePanel">
-    <div class="line"><button class="active" id="quickMode">${W("휴대폰만","Phone only")}</button>
-    <button id="externalMode">${W("외부 스피커","Stereo pair")}</button></div>
+    <div class="line"><button class="active" id="quickMode">${Q("휴대폰만","Phone only","スマホのみ")}</button>
+    <button id="externalMode">${Q("외부 스피커","Stereo pair","外部スピーカー")}</button></div>
     <section id="phoneCard" class="card">
+    <button class="phoneLang" id="phoneLang" aria-label="Language">KO / EN / JA</button>
     <small>QUICK CHECK　 /　 15–35 s</small>
-    <h2>${W("내 방, 얼마나 울릴까?","How long does sound linger?")}</h2>
+    <div class="intro"><h2>${Q("내 방, 얼마나 울릴까?","How long does sound linger?","部屋の響きを調べる")}</h2>
     <svg viewBox="0 0 320 70" width="100%" aria-hidden="true">${Array.from({length:65},(_,i)=>{
       const h=3+60*Math.abs(Math.sin(i*.55))*Math.exp(-Math.abs(i-14)/20);
       return `<rect x="${i*4.9}" y="${35-h/2}" width="3" height="${h}" rx="1.5" fill="${i>30?"#db974d":"#38bca6"}"/>`;
     }).join("")}</svg>
-    <p>${W("이어폰과 Bluetooth를 분리하고 음량을 낮추세요. 마이크와 스피커를 가리지 않게 귀 높이에 고정하세요.","Disconnect headphones and Bluetooth. Start at low volume. Keep the phone still at ear height with both ports clear.")}</p>
+    <div class="steps"><span><b>01</b>${Q("연결 해제","Unplug","接続解除")}</span><span><b>02</b>${Q("낮은 음량","Start low","小音量")}</span><span><b>03</b>${Q("귀 높이","Ear level","耳の高さ")}</span></div>
+    <p>${Q("이어폰과 Bluetooth를 분리하고 음량을 낮추세요. 마이크와 스피커를 가리지 않게 귀 높이에 고정하세요.","Disconnect headphones and Bluetooth. Start at low volume. Keep the phone still at ear height with both ports clear.","イヤホンとBluetoothを外し、音量を下げて耳の高さに固定。マイクとスピーカーを塞がないでください。")}</p></div>
+    <progress id="sweepMeter" hidden max="1" aria-label="Sweep"></progress>
+    <div id="sweepTime" role="status"></div>
     <div id="quality" role="status"></div><details id="spotMap"></details>
-    <button class="active" id="quickStart">◎　${W("간편 측정 시작","Start phone check")}</button>
-    <p>${W("마이크 허용 후 소리가 3~7번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for 3–7 sweeps. Audio stays on this device.")}</p>
+    <button class="active" id="quickStart">◎　${Q("간편 측정 시작","Start phone check","測定開始")}</button>
+    <p>${Q("마이크 허용 후 소리가 3~7번 납니다. 녹음은 기기 안에서만 처리합니다.","Allow microphone access for 3–7 sweeps. Audio stays on this device.","マイクを許可すると3〜7回鳴ります。音声処理は端末内のみ。")}</p>
     <div id="phoneResult" role="status"></div></section></div>`);
   function choose(on){
     root.classList.toggle("phoneOnly",on);
@@ -89,6 +93,13 @@ function phoneSetup(){
   $("quickStart").onclick=()=>{
     $("phoneResult").replaceChildren();
     lab.pendingSpot=null;lab.twin=null;designReport();lab.phone=null;measureSweep("phone");
+  };
+  $("phoneLang").textContent=["한국어","English","日本語"][lab.locale??(english?1:0)]+" ⌄";
+  $("phoneLang").onclick=()=>{
+    if(lab.measuring)return;
+    lab.locale=((lab.locale??(english?1:0))+1)%3;
+    preferences.setItem("phoneLocale",String(lab.locale));
+    $("phonePanel").remove();phoneSetup();
   };
   choose(true);phoneSpots();
   if(lab.phone)phoneReport(lab.phone);
@@ -144,9 +155,9 @@ function phoneReport(result){
   }
   const ref=lab.phoneRef,delta=ref?result.value-ref.value:0;
   const clear=ref&&Math.abs(delta)>Math.max(1,ref.spread,result.spread);
-  const title=!ref?W("첫 비교 기준을 만드세요","Set a starting point"):
-    !clear?W("뚜렷한 변화가 없어요","No clear change"):
-    delta<0?W("울림이 더 빨리 줄었어요","Faster decay"):W("울림이 더 오래 남아요","More lingering energy");
+  const title=!ref?Q("첫 비교 기준을 만드세요","Set a starting point","基準を設定"):
+    !clear?Q("뚜렷한 변화가 없어요","No clear change","明確な変化なし"):
+    delta<0?Q("울림이 더 빨리 줄었어요","Faster decay","響きが短くなりました"):Q("울림이 더 오래 남아요","More lingering energy","響きが長くなりました");
   const tip=!ref?W("기준을 저장한 뒤 두꺼운 커튼을 닫아 보세요. 같은 위치와 음량으로 다시 측정하세요.","Pin this reading. Close heavy curtains and repeat at the same position and volume."):
     !clear?W("전화기 방향을 유지하고 벽에서 30 cm 더 떨어져 비교하세요.","Keep the same orientation and try another 30 cm away from the wall."):
     delta<0?W("바뀐 상태에서 말소리가 더 또렷한지 직접 들어 보세요.","Listen to speech and check whether you prefer the change."):
@@ -159,8 +170,8 @@ function phoneReport(result){
     ${ref?bar(ref,W("기준","Before")):""}${bar(result,W("현재","Now"))}
     <p>${W("막대가 짧을수록 초반 대비 후반 울림이 약합니다.","Shorter bars indicate less late energy relative to early energy.")}</p>
     <div class="nextTry">${tip}</div>
-    <div class="line"><button id="pinPhone">${W("현재 기준 저장","Pin current")}</button>
-    <button id="repeatPhone" class="active">${W("다시 측정","Retest")}</button></div>
+    <div class="line"><button id="pinPhone">${Q("현재 기준 저장","Pin current","基準を保存")}</button>
+    <button id="repeatPhone" class="active">${Q("다시 측정","Retest","再測定")}</button></div>
     <details id="twinFit"></details>
     <details><summary>${W("판정 기준과 한계","Method & limits")}</summary>
     <p>${W("20–80 ms 대비 80–240 ms의 평균 에너지입니다. 1 dB와 두 편차를 모두 넘는 변화만 표시합니다. 기기 처리 영향이 포함되며 절대 잔향 시간이나 명료도가 아닙니다.","Mean power at 80–240 ms relative to 20–80 ms. Changes must exceed 1 dB and both spreads. Includes device effects. Cannot establish RT60 or clarity.")}</p>
@@ -249,4 +260,39 @@ function sweepCoverage(x,y,fs,lag,quality){
       Math.abs(xy)>.15*Math.sqrt(xx*yy))out.push(hz);
   }
   return out;
+}
+
+document.head.insertAdjacentHTML("beforeend",`<style>
+#lab #phoneCard{position:relative;overflow:visible;border:1px solid #4cc6ad55;border-radius:22px;padding:18px;background:radial-gradient(ellipse at 100% 0%,#37caba24,transparent 68%),linear-gradient(150deg,#89c6df0c,#5194af08)}
+#lab #phonePanel button{min-height:46px;border-radius:14px;touch-action:manipulation}
+#phonePanel>.line>button{flex:1}
+#lab #phoneCard h2{line-height:1.24;font-size:clamp(21px,5vw,28px);letter-spacing:-.04em;margin:10px 0}
+#lab #quickStart,#lab #scanSpot{background:linear-gradient(115deg,#73f5ce,#44d3d7);color:#052734;font-weight:800;box-shadow:0 6px 20px #13b49d23;border:0;width:100%;font-size:16px;min-height:54px}
+#lab #phoneCard p{font-size:14px;line-height:1.55}
+#lab #quickStart:disabled{opacity:.55}
+#phonePanel progress{width:100%;height:9px;accent-color:#23b9aa}
+#lab #phonePanel:has(#phoneResult:not(:empty)) #quickStart,#lab #phonePanel:has(#phoneResult h2) .intro{display:none}
+#lab #phonePanel:has(#phoneResult:not(:empty):not(:has(h2))) #quickStart{display:block}
+#lab #phoneCard .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:12px 0}
+#lab .steps span{padding:12px 2px;text-align:center;background:#549dba15;border-radius:11px;font-size:12px}
+#lab .steps b{display:block;font-size:17px;color:var(--mint);margin-bottom:4px}
+#lab .phoneLang{float:right;font-size:12px;min-height:34px;padding:4px 10px}
+#labBody.phoneOnly:has(#abortSweep:not([hidden])) #quickStart{display:none}
+#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){border-radius:16px;padding:12px;box-shadow:0 -6px 28px #08243130}
+#labBody.phoneOnly #autoPanel #micStatus{color:inherit}
+#labBody.phoneOnly #abortSweep{width:100%;min-height:46px}
+</style>`);
+window.addEventListener("load",()=>{
+  if(location.hash!=="#measure")return;
+  let attempts=0;
+  const timer=setInterval(()=>{
+    const button=document.querySelector('[data-tab="4"]');
+    if(++attempts>150||$("lab").open)return clearInterval(timer);
+    if(button&&data){clearInterval(timer);button.click()}
+  },100);
+});
+
+function Q(ko,en,ja){
+  if(lab.locale==null&&/^[012]$/.test(preferences.getItem("phoneLocale")))lab.locale=+preferences.getItem("phoneLocale");
+  return [ko,en,ja][lab.locale??(english?1:0)];
 }

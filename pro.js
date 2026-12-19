@@ -588,7 +588,13 @@ async function measureSweep(channel){
   if(!phone){lab.reading=null;lab.groups=null;showReading()}
   const status=$("micStatus"),button=$("beginSweep"),play=$("labPlay");
   let stream,source,tap,mic,url,timer,done=false;
-  let moved=false;
+  let moved=false,wake;
+  if(phone){
+    $("phoneLang").disabled=true;
+    navigator.wakeLock?.request("screen").then(lock=>{
+      if(done)lock.release();else wake=lock;
+    }).catch(()=>{});
+  }
   function motion(e){
     const a=e.acceleration;
     if(a&&Math.hypot(a.x,a.y,a.z)>2.5)moved=true;
@@ -608,6 +614,12 @@ async function measureSweep(channel){
     window.removeEventListener("devicemotion",motion);
     if(phone&&!$("quality").children.length)$("quality").textContent="";
     done=true;lab.measuring=false;
+    if(phone){
+      wake?.release().catch(()=>{});
+      $("phoneLang").disabled=false;
+      $("sweepMeter").hidden=true;
+      $("sweepTime").textContent="";
+    }
     $("spotMap").hidden=false;
     $("quickStart").disabled=$("externalMode").disabled=$("quickMode").disabled=false;
     mutedControls.forEach((id,i)=>$(id).disabled=savedDisabled[i]);
@@ -678,6 +690,11 @@ async function measureSweep(channel){
             y[cursor++]=v;peak=Math.max(peak,Math.abs(v));energy+=v*v;
             if(cursor<fs*.2)noise+=v*v;
           }
+          if(phone&&cursor%4096<chunk.length){
+            $("sweepMeter").hidden=false;
+            $("sweepMeter").value=cursor/y.length;
+            $("sweepTime").textContent=Q("이번 회차","This sweep","今回")+" · "+Math.ceil((y.length-cursor)/fs)+" s";
+          }
           if(cursor<y.length)return;
           clearTimeout(timer);
           mic.disconnect();capture.port.postMessage("stop");capture.disconnect();capture.port.onmessage=null;
@@ -734,8 +751,9 @@ async function measureSweep(channel){
       timer=setTimeout(()=>{stop();status.textContent=W("입력 시간 초과","Input timed out")},11000);
     };
     next();
-  }catch{
-    if(!done){stop();status.textContent=W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
+  }catch(err){
+    if(!done){stop();status.textContent=phone&&err.name==="NotAllowedError"?
+      Q("Safari 페이지 메뉴 → 웹사이트 설정 → 마이크 허용 후 다시 시도하세요.","Safari page menu → Website Settings → Allow Microphone, then retry.","Safari のサイト設定でマイクを許可し、再試行してください。"):W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
   }
 }
 function showReading(){

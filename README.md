@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V28 · Adaptive phone sweeps**<br>
+**V29 · Mobile measurement**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
@@ -383,3 +383,11 @@ Each sweep checks pre/post background and clipping. Motion rejection needs senso
 The median rejects isolated tails. Hz labels indicate correlated sweep segments above background, not calibrated bands. Timing follows the regularized sweep correlation peak. Synthetic cable tests do not establish iPhone accuracy.
 
 3〜7回の過半数かつ3回以上で一致を確認。Hz 表示は信号の目安です。
+
+### V29 · Mobile measurement
+
+[측정 바로가기](https://acoustic.atrn.ai/#measure) · Safari 공유 메뉴에서 홈 화면에 추가하세요. 화면 유지 기능은 지원 환경에서만 동작합니다.
+
+Launch directly into measurement. The installed web shortcut requires a connection. Each sweep shows remaining time. The phone guide has its own language control.
+
+測定ガイドの言語ボタンで日本語に切り替えます。詳細ツールは韓国語・英語です。

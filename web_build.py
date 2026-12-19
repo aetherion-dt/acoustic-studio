@@ -2,6 +2,7 @@
 from pathlib import Path
 import base64
 import re
+import json
 
 def build():
     html = Path("Acoustic-Studio.html").read_text()
@@ -17,7 +18,15 @@ def build():
     assert count == 5
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
-    meta = f'''<meta property="og:type" content="website">
+    (out/"app.webmanifest").write_text(json.dumps({
+        "name":"Acoustic Studio","short_name":"Acoustic","start_url":"/#measure",
+        "display":"standalone","background_color":"#0b1930","theme_color":"#0b1930",
+        "icons":[{"src":"/studio.svg","sizes":"any","type":"image/svg+xml"}]
+    }))
+    (out/"studio.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#0b1930"/><path d="M24 56v16m20-36v56m20-74v92m20-68v44m20-30v16" stroke="#63eed0" stroke-width="10" stroke-linecap="round"/></svg>')
+    meta = f'''<link rel="manifest" href="/app.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta property="og:type" content="website">
   <meta property="og:title" content="Acoustic Studio · Aetherion Labs">
   <meta property="og:url" content="https://acoustic.atrn.ai/">
   <meta property="og:image" content="https://acoustic.atrn.ai/{card}">
