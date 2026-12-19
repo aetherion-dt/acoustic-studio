@@ -812,19 +812,20 @@
     #sound {min-height:38px}
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　10</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　10</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
   <nav>
     <div>
-      <h1>공간 음향 스튜디오 <span class="mobile-note">합성 실험</span></h1>
+      <h1>공간 음향 스튜디오 <span class="mobile-note">공간 시뮬레이션</span></h1>
       <button id="panelToggle" class="stageOnly" aria-controls="editor" aria-expanded="false"><small id="roomSize" data-local></small>　방 편집 ↗</button><small class="monoOnly" id="room">좌석 데이터 불러오는 중…</small>
     </div>
     <div class="tools">
-      <select id="sound" aria-label="합성 음원">
-        <option value="trio">재즈 트리오</option>
-        <option value="prism">유리 종</option>
+      <select id="sound" aria-label="음원">
+        <option value="canon">쇼팽 · 실연</option>
+        <option value="trio">트리오 · 합성</option>
+        <option value="prism">유리 종 · 합성</option>
         <option value="guitar">기타 현</option>
         <option value="clap">박수</option></select
       ><button id="play">▶　재생</button><a id="ir" download>IR WAV ↓</a
@@ -1001,7 +1002,7 @@
       </table>
     </section>
   </main>
-  <footer class="stageOnly">합성 실험 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
+  <footer class="stageOnly">공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
   <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
     점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.<br />합성 결과이며

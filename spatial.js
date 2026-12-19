@@ -118,7 +118,7 @@ function modeChange(mode) {
 function initStage(){
   initDesign();
   chooseTrack(stage.mode);
-  if(typeof Worker!=="undefined")prepareTrack("trio");
+
   for(const el of document.querySelectorAll("[data-mode-btn]"))
     el.onclick=()=>modeChange(el.dataset.modeBtn);
   for(const el of document.querySelectorAll("[data-solo]"))
@@ -178,6 +178,13 @@ function initStage(){
 // applied before the acoustic paths. A single bus preserves channel ratios.
 async function dryLoop(name) {
   if(stage.buffers.has(name)) return stage.buffers.get(name);
+  if(name==="canon"){
+    const response=await fetch(concertSource);
+    if(!response.ok)throw Error("Piano recording unavailable");
+    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+    stage.buffers.set(name,buffer);
+    return buffer;
+  }
   if(listeningTracks[name]){
     const channels=await prepareTrack(name);
     trackJobs.delete(name);

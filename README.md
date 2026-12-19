@@ -68,19 +68,21 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 
 | Mode · 모드 | What changes · 듣는 방법 |
 |---|---|
-| Dry · 원음 | Unprocessed synthetic loop. 공간 효과 없이 원음을 듣습니다. |
+| Dry · 원음 | Source without simulated reflections. 공간 효과 없이 원음을 듣습니다. |
 | Stereo · 스테레오 | L and R feed separate channels, each with direct sound and six first reflections. 스피커마다 직접음과 여섯 면의 1차 반사를 계산합니다. |
 | Headphones · 헤드폰 3D | The browser’s [HRTF](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel) renders each path to both ears. 고개 방향을 바꾸면 양쪽 귀에 들리는 소리가 바뀝니다. |
 | Mono lab · 모노 분석 | Single speaker S, seats A/B, sixth-order audio, IR WAV and CSV. 한 대의 스피커로 두 좌석을 비교하고 분석 자료를 저장합니다. |
 
 ### Listening tracks · 테스트 음원
 
+- **Chopin · Canon in F minor, B. 129a** — [Aya Higuchi, piano · Musopen, public domain](https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac). The default [stereo FLAC](canon.flac) preserves the complete 24-bit, 48 kHz recording with tags removed. Dry retains the original recording ambience. The room simulation adds reflections. The MIT license covers the project code.
+  기본 음원은 히구치 아야가 연주한 쇼팽 카논 바단조의 공개 도메인 녹음입니다. 약 43초 전곡으로 원음에도 녹음 공간의 울림이 남아 있습니다. 실제 출력 사양은 기기에 따라 달라집니다.
 - **Jazz trio · 재즈 트리오** — 20 s of original synthesised keys, bass and brushes. Listen for the centre bass and separated upper voices. 가운데 베이스와 좌우 악기 분리감을 비교하세요.
 - **Glass bells · 유리 종** — 12 s of left, centre and right probes. Start in Dry to check channel order, then switch to Headphones to hear reflections. 원음에서 좌우 순서를 확인하고 헤드폰 모드에서 반사를 비교하세요.
 
-[Both pieces](listening.js) are generated locally as 48 kHz stereo floating-point PCM, with no lossy codec. Output may be resampled by the browser or audio device. These are synthetic listening examples, not calibrated test signals or live recordings. Mono lab keeps the original 24 kHz guitar and clap for reproducible comparisons.
+[Trio and bells](listening.js) are generated locally as 48 kHz stereo floating-point PCM, with no lossy codec. Output may be resampled by the browser or audio device. These are synthetic listening examples, not calibrated test signals or live recordings. Mono lab keeps the original 24 kHz guitar and clap for reproducible comparisons.
 
-두 곡은 브라우저에서 48 kHz 스테레오로 합성합니다. 실제 출력 사양은 기기에 따라 달라집니다. 모노 분석은 기존 24 kHz 기타와 박수를 유지합니다.
+트리오와 유리 종은 브라우저에서 48 kHz 스테레오로 합성합니다. 실제 출력 사양은 기기에 따라 달라집니다. 모노 분석은 기존 24 kHz 기타와 박수를 유지합니다.
 
 **Touch controls** · Drag the near edge with one finger. Use Invert horizontal drag to reverse it. Pinch or pan with two. Tap the floor to choose your seat. In Plan, drag L, R or the head. Open Edit room to adjust dimensions, surfaces and speaker toe-in.
 

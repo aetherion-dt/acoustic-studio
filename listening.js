@@ -88,14 +88,25 @@ function listeningPiece(name){
   }
   return [L,R];
 }
-let studioChoice="trio",monoChoice="guitar";
+const concertSource="canon.flac";
+let studioChoice="canon",monoChoice="guitar";
 function trackInfo(){
+  if($("sound").value==="canon"){
+    const link=document.createElement("a");
+    link.href="https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac";
+    link.rel="noopener noreferrer";
+    link.target="_blank";
+    link.textContent="Aya Higuchi · Musopen ↗";
+    $("trackInfo").replaceChildren(words("쇼팽 카논 바단조 · 피아노 실연","Chopin Canon in F minor · Piano recording"),
+      " · ",link," · FLAC 24 bit / 48 kHz · Stereo · 43 s");
+    return;
+  }
   const info=listeningTracks[$("sound").value];
   $("trackInfo").textContent=info?"48 kHz · Stereo · "+info[0]+" s　"+words(info[1],info[2]):"24 kHz · Mono · 4 s";
 }
 function chooseTrack(mode){
   const mono=mode==="mono";
-  for(const option of $("sound").options)if(listeningTracks[option.value])option.hidden=option.disabled=mono;
+  for(const option of $("sound").options)if(option.value==="canon" || listeningTracks[option.value])option.hidden=option.disabled=mono;
   $("sound").value=mono?monoChoice:studioChoice;
   trackInfo();
 }

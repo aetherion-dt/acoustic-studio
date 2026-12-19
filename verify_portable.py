@@ -36,6 +36,9 @@ with sync_playwright() as p:
         [...pair,p].every(q=>!collision(q)) &&
         Math.abs(Math.hypot(pair[0][0]-p[0],pair[0][1]-p[1])-m.width)<1e-6;
     }""")
+    assert page.evaluate("node.buffer.numberOfChannels===2 && Math.abs(node.buffer.duration-42.98)<0.02")
+    page.select_option('#sound','trio')
+    page.wait_for_function('node?.buffer.duration===20')
     assert page.evaluate("node.buffer.numberOfChannels===2 && node.buffer.sampleRate===48000 && node.buffer.duration===20")
     page.select_option('#sound','prism')
     page.wait_for_function('node.buffer.duration===12')
