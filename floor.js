@@ -1,0 +1,206 @@
+// Clockwise in screen coordinates. Geometry is normalized to the room bounds.
+function emptyPlan(){
+  return {points:[[0,0],[1,0],[1,1],[0,1]],open:[],posts:[]};
+}
+design.plan=emptyPlan();
+function isCustom(plan=design.plan){
+  return plan.posts.length>0||plan.open.length>0||JSON.stringify(plan.points)!==JSON.stringify(emptyPlan().points);
+}
+const orient=(a,b,p)=>(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);
+function loopEdges(points){return points.map((a,i)=>[a,points[(i+1)%points.length]])}
+function planArea(points){return loopEdges(points).reduce((s,[a,b])=>s+a[0]*b[1]-a[1]*b[0],0)/2}
+function segmentDistance(p,a,b){
+  const x=b[0]-a[0],y=b[1]-a[1];
+  const t=clamp(((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1),0,1);
+  return Math.hypot(p[0]-a[0]-t*x,p[1]-a[1]-t*y);
+}
+function inside(p,points){
+  let yes=false;
+  for(const [a,b] of loopEdges(points)){
+    if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])yes=!yes;
+  }
+  return yes;
+}
+function planGeometry(plan=design.plan,size=data.cfg.size){
+  const xy=([x,y])=>[x*size[0],y*size[1]];
+  const points=plan.points.map(xy);
+  const posts=plan.posts.map(q=>{
+    const [x,y]=xy(q);
+    return [[x-.2,y-.2],[x-.2,y+.2],[x+.2,y+.2],[x+.2,y-.2]];
+  });
+  const edges=[points,...posts].flatMap((poly,j)=>loopEdges(poly).map(([a,b],i)=>{
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+    const normal=[-dy/len,dx/len];
+    const wall=Math.abs(dy)>Math.abs(dx)?Number(dy>0):2+Number(dx<0);
+    return {a,b,len,normal,wall,open:!j&&plan.open.includes(i),post:j>0};
+  }));
+  return {points,posts,edges,area:planArea(points)-posts.length*.16};
+}
+function inRoom(q,g=planGeometry(),pad=.08){
+  return inside(q,g.points)&&!g.posts.some(t=>inside(q,t))&&g.edges.every(e=>segmentDistance(q,e.a,e.b)>=pad);
+}
+function validPlan(g){
+  if(g.area<2||g.edges.some(e=>e.len<.16))return false;
+  for(const p of g.posts)if(!p.every(q=>inside(q,g.points)))return false;
+  for(const e of g.edges)for(const f of g.edges){
+    if(e===f||e.a===f.b||e.b===f.a)continue;
+    if(segmentDistance(e.a,f.a,f.b)<.04||segmentDistance(e.b,f.a,f.b)<.04)return false;
+    if(orient(e.a,e.b,f.a)*orient(e.a,e.b,f.b)<0&&orient(f.a,f.b,e.a)*orient(f.a,f.b,e.b)<0)return false;
+  }
+  return true;
+}
+function keepInside(){
+  if(!isCustom())return;
+  const [x,y]=data.cfg.size,g=planGeometry();
+  for(const q of [...stage.pair,stage.listener]){
+    const p=[q[0]*x,q[1]*y];
+    if(inRoom(p,g))continue;
+    let best=Infinity;
+    for(let i=.22;i<x;i+=.15)for(let j=.22;j<y;j+=.15){
+      const d=Math.hypot(i-p[0],j-p[1]);
+      if(d<best&&inRoom([i,j],g,.18)){best=d;q[0]=i/x;q[1]=j/y}
+    }
+  }
+}
+function openDraft(){
+  if(!data)return;
+  if($("lab").open)releaseWorkspace();
+  else if(desktopView.matches){
+    if(document.body.classList.contains("wide"))$("focus").click();
+    $("lab").show();
+  }else $("lab").showModal();
+  lab.tab=5;
+  $("labTitle").textContent=W("내 방 만들기","Build my room");
+  $("lab").scrollTop=0;
+  $("labBody").innerHTML=`<div class="line" id="footChoices">${W(["직사각형","ㄱ자형","개방형","자유형"],["Box","L room","Open","Custom"]).map((t,i)=>`<button data-shape="${i}">${t}</button>`).join("")}</div>
+    <div id="traceSlot"></div>
+    <div class="line" id="planSize"></div>
+    <canvas width="800" height="620" id="floorPad" style="touch-action:none"></canvas>
+    <output id="planInfo" aria-live="polite"></output>
+    <p id="planHint"></p>
+    <div class="line" id="toolsPlan">${W(["꼭짓점","벽 추가","개방","기둥"],["Drag","Split","Open","Post"]).map((s,i)=>`<button data-tool="${i}">${s}</button>`).join("")}</div>
+    <div class="line" style="margin-top:8px"><button id="undoPlan">↶ ${W("이전","Undo")}</button><button id="cutPlan">− ${W("삭제","Delete")}</button><button class="active" id="applyPlan">${W("3D 적용","Apply 3D")}</button></div>
+    <p>${W("점선은 열린 벽입니다. 40 cm 기둥을 끌어 옮기세요. 방 밖의 스피커와 좌석은 안으로 이동합니다.","Dashed walls are open. Drag 40 cm posts. Sources and seats outside the new floor are moved inside.")}</p>
+    <button id="finishRoom">${W("벽 재질과 가구 편집","Edit walls & furniture")}</button>`;
+  const canvas=$("floorPad"),ctx2=canvas.getContext("2d"),history=[];
+  let plan=structuredClone(design.plan),size=data.cfg.size.slice(),mode=0,drag=null,selection=null;
+  const remember=()=>{history.push(structuredClone({plan,size}));if(history.length>40)history.shift()};
+  const tools=Array.from($("toolsPlan").children);
+  const labels=W(["가로","깊이","높이"],["Width","Depth","Height"]);
+  const fields=["widthM","depthM","heightM"].map((id,i)=>{
+    const label=document.createElement("label");
+    label.innerHTML=`${labels[i]} · m<input id="dimension${i}" type="number" inputmode="decimal" step="${$(id).step}" min="${$(id).min}" max="${$(id).max}" value="${size[i]}">`;
+    $("planSize").append(label);
+    const f=label.lastChild;
+    f.onchange=()=>{remember();size[i]=clamp(Math.round(+f.value/+f.step)*+f.step,+f.min,+f.max);size[i]=+fixed(size[i]);f.value=size[i];draw()};
+    return f;
+  });
+  function coords(){
+    const s=Math.min(680/size[0],490/size[1]);
+    return {s,x:(800-s*size[0])/2,y:(620-s*size[1])/2};
+  }
+  function draw(){
+    const {x,y,s}=coords(),g=planGeometry(plan,size),c=ctx2;
+    const point=q=>[x+q[0]*s,y+q[1]*s];
+    c.fillStyle="#0c192b";c.fillRect(0,0,800,620);
+    for(let i=0;i<=size[0];i+=.5)for(let j=0;j<=size[1];j+=.5){
+      c.fillStyle="#42617b";c.fillRect(x+i*s,y+j*s,3,3);
+    }
+    c.beginPath();g.points.forEach((q,i)=>i?c.lineTo(...point(q)):c.moveTo(...point(q)));
+    c.closePath();c.fillStyle="#49d0af2e";c.fill();
+    c.textAlign="center";c.font="bold 25px system-ui";
+    for(const e of g.edges){
+      const a=point(e.a),b=point(e.b);
+      c.strokeStyle=e.open?"#ffb975":"#71e4c8";c.lineWidth=5;c.setLineDash(e.open?[12,10]:[]);
+      c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);
+      if(!e.post&&e.len*s>110){
+        c.fillStyle="#e3eef8";c.fillText(fixed(e.len,1)+" m",(a[0]+b[0])/2-e.normal[0]*31,(a[1]+b[1])/2-e.normal[1]*31+8);
+      }
+    }
+    g.points.forEach((q,i)=>{
+      c.fillStyle=selection?.list==="points"&&selection.i===i?"#ffb96b":"#80f4d6";
+      c.beginPath();c.arc(...point(q),15,0,7);c.fill();
+      c.fillStyle="#0b3546";c.beginPath();c.arc(...point(q),6,0,7);c.fill();
+    });
+    g.posts.forEach((post,i)=>{
+      c.fillStyle=selection?.list==="posts"&&selection.i===i?"#ffe5b7":"#fa9968";
+      c.fillRect(...point(post[0]),.4*s,.4*s);
+    });
+    const valid=validPlan(g);
+    $("applyPlan").disabled=!valid;
+    $("finishRoom").disabled=!valid;
+    $("undoPlan").disabled=!history.length;
+    $("cutPlan").disabled=!selection||(selection.list==="points"&&plan.points.length<=3);
+    $("planInfo").textContent=valid?fixed(g.area,1)+" m²　·　"+fixed(g.area*size[2],1)+" m³　·　"+plan.open.length+W("면 개방"," open"):W("벽의 교차, 간격 또는 기둥 위치를 확인하세요.","Check wall intersections, spacing and posts.");
+    tools.forEach((t,i)=>t.classList.toggle("active",mode===i));
+    $("planHint").textContent=W(["점을 끌어 벽을 바꾸세요. 점을 선택하면 삭제할 수 있어요.","벽을 눌러 점을 추가한 뒤 끌어 옮기세요.","벽을 눌러 열거나 닫으세요.","바닥을 눌러 기둥을 추가하세요."],["Drag a corner or select it to delete.","Tap a wall to add a corner, then drag.","Tap a wall to open or close it.","Tap the floor to add a post."])[mode];
+  }
+  function presetShape(i){
+    remember();plan=emptyPlan();selection=null;mode=0;
+    if(i===1)plan.points=[[0,0],[1,0],[1,.54],[.62,.54],[.62,1],[0,1]];
+    if(i===2)plan.open=[1];
+    if(i===3)plan.points=[[0,0],[.75,0],[1,.34],[1,1],[0,1]];
+    draw();
+  }
+  $("footChoices").onclick=e=>{if(e.target.dataset.shape!=null)presetShape(+e.target.dataset.shape)};
+  tools.forEach((el,i)=>el.onclick=()=>{mode=i;draw()});
+  function pos(e){
+    const r=canvas.getBoundingClientRect(),{x,y,s}=coords();
+    return [((e.clientX-r.left)*800/r.width-x)/s,((e.clientY-r.top)*620/r.height-y)/s];
+  }
+  const snap=p=>p.map((n,i)=>clamp(Math.round(n*20)/20/size[i],0,1));
+  canvas.onpointerdown=e=>{
+    if(drag)return;
+    const p=pos(e),g=planGeometry(plan,size),{s}=coords();
+    const near=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*s<48;
+    const edge=g.edges.findIndex(t=>!t.post&&segmentDistance(p,t.a,t.b)*s<38);
+    if(mode===2&&edge>=0){
+      remember();plan.open=plan.open.includes(edge)?plan.open.filter(j=>j!==edge):[...plan.open,edge];
+    }else if(mode===1&&edge>=0&&plan.points.length<16){
+      remember();plan.points.splice(edge+1,0,snap(p));plan.open=plan.open.flatMap(j=>j===edge?[j,j+1]:[j>edge?j+1:j]);
+      mode=0;selection={list:"points",i:edge+1};
+    }else if(mode===3&&plan.posts.length<4){
+      remember();plan.posts.push(snap(p));selection={list:"posts",i:plan.posts.length-1};mode=0;
+    }else if(mode===0){
+      const post=plan.posts.findIndex(q=>near(p,q.map((t,i)=>t*size[i])));
+      const i=post>=0?post:g.points.findIndex(q=>near(p,q));
+      if(i<0)return;
+      remember();selection={list:post>=0?"posts":"points",i};drag=e.pointerId;canvas.setPointerCapture(drag);
+    }
+    draw();
+  };
+  canvas.onpointermove=e=>{
+    if(e.pointerId===drag){plan[selection.list][selection.i]=snap(pos(e));draw()}
+  };
+  canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+  $("undoPlan").onclick=()=>{
+    if(!history.length)return;
+    ({plan,size}=history.pop());fields.forEach((el,i)=>el.value=size[i]);selection=null;draw();
+  };
+  $("cutPlan").onclick=()=>{
+    remember();plan[selection.list].splice(selection.i,1);
+    if(selection.list==="points")plan.open=[];
+    selection=null;draw();
+  };
+  function apply(){
+    if(!validPlan(planGeometry(plan,size)))return;
+    design.plan=structuredClone(plan);
+    ["widthM","depthM","heightM"].forEach((id,i)=>$(id).value=size[i]);
+    design.pov=false;design.compare=null;keepInside();
+    edit();$("lab").close();$("iso").click();refreshStage();
+    if(playing)audio();
+  }
+  $("applyPlan").onclick=apply;
+  $("finishRoom").onclick=()=>{apply();$("panelToggle").click()};
+  draw();labFrame();
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+#lab #planSize{margin:8px 0}
+#planSize input{display:block;width:100%;background:#83a5d017;color:inherit;border:1px solid #879dc74a;border-radius:9px;padding:9px 6px;font-size:16px}
+#lab :is(#footChoices,#toolsPlan) button{padding:6px 2px;font-size:12px}
+@media(max-width:600px){#lab #floorPad{width:min(100%,38dvh);margin:auto;height:auto} }
+#lab #applyPlan{flex:1.55}
+#lab #toolsPlan{margin:10px 0}
+#planInfo{font-size:14px}
+#lab #planHint{margin:4px 0}
+</style>`);

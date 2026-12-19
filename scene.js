@@ -25,7 +25,7 @@ function createViewport(){
     if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.72}));
     return mats.get(color);
   }
-  let scene,key,panels;
+  let scene,key,panels,slab;
   const V=(x,y,z)=>new T.Vector3(x,z,y);
   function mesh(geo,x,y,z,w,d,h,color,parent=scene){
     const m=new T.Mesh(geo,material(color));
@@ -42,6 +42,25 @@ function createViewport(){
     sun.shadow.mapSize.set(1024,1024);
     scene.add(new T.HemisphereLight(0xe5f4ff,0x998377,1.95),sun);
     box(X/2,Y/2,-.09,X,Y,.16,0x273950);
+    slab?.dispose();
+    if(isCustom()){
+      const geom=planGeometry();
+      slab=new T.ShapeGeometry(new T.Shape(geom.points.map(([x,y])=>new T.Vector2(x,-y))));
+      mesh(slab,0,0,0,1,1,1,alpha[4]>.3?0x607681:0xbf946e).rotation.x=-Math.PI/2;
+      for(const {a,b,len,normal,open,wall,post} of geom.edges){
+        if(post)continue;
+        const panel=new T.Group();
+        scene.add(panel);
+        panel.position.copy(V((a[0]+b[0])/2,(a[1]+b[1])/2,0));
+        panel.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+        box(0,0,.025,len,.1,.05,open?0x4bcab1:0x465267,panel);
+        if(open)continue;
+        box(0,0,Z/2,len,.08,Z,alpha[wall]>.4?0x53657c:0xd2dce5,panel);
+        box(0,0,Z,len,.1,.045,0x657891,panel);
+        panel.userData.normal=normal;panels.push(panel);
+      }
+      for(const [[x,y]] of geom.posts)box(x+.2,y+.2,Z/2,.4,.4,Z,0x8899ab);
+    }else{
     const woods=[0xb38a65,0xb58f6c,0xbd9671,0xc8a27c];
     for(let j=0;j<Math.ceil(Y/.22);j++){
       const d=Math.min(.22,Y-j*.22);
@@ -84,6 +103,7 @@ function createViewport(){
         }
       }
       if(alpha[j]>.4)for(let t=.15;t<len;t+=.28)box(t-len/2,0,Z*.57,.24,.105,Z*.7,0x32465e,wall);
+    }
     }
     for(const o of design.items){
       const [, ,w,d,h]=catalog[o.type],group=new T.Group();
@@ -158,7 +178,7 @@ function createViewport(){
   let sun;
   return ({w,h,g,k,b,c,u,v})=>{
     const {size:[X,Y,Z],alpha}=data.cfg,{p,pair}=layout();
-    const next=JSON.stringify([X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov,design.grid,design.grid&&[design.freq,stage.pattern,stage.solo,design.treated]]);
+    const next=JSON.stringify([design.plan,X,Y,Z,alpha,p,pair,stage.toe,stage.sub,design.items,design.pov,design.grid,design.grid&&[design.freq,stage.pattern,stage.solo,design.treated]]);
     if(next!==key){
       sun?.shadow.map?.dispose();
       sun=build();key=next;
@@ -176,7 +196,7 @@ function createViewport(){
       cam=new T.OrthographicCamera((-w/2-panX)/k,(w/2-panX)/k,(h/2+panY)/k,(-h/2+panY)/k,.01,80);
       const center=V(X/2,Y/2,Z/2);
       cam.position.copy(center).add(V(30*b*u,30*c*u,30*v));cam.lookAt(center);
-      panels.forEach((m,i)=>m.visible=[b,-b,c,-c][i]>=0);
+      panels.forEach((m,i)=>m.visible=m.userData.normal?m.userData.normal[0]*b+m.userData.normal[1]*c>=0:[b,-b,c,-c][i]>=0);
     }
     if(design.pov)cam.fov=Math.max(76,Math.min(110,76*h/w));
     cam.updateProjectionMatrix();

@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V16 · Plan a room, compare two layouts, hear the difference.**<br>
+**V17 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -94,6 +94,12 @@ The graph compares independent relative levels, referenced to each curve’s ava
 
 **측정**에서 REW 텍스트를 불러오거나 마이크 측정을 직접 시작합니다. 헤드폰을 벗고 스피커 음량을 낮춘 뒤 청취 위치에 마이크를 두세요. 녹음은 기기에서 처리합니다. 마이크 특성과 기기 보정이 포함된 상대 응답입니다. 큰 초기 반사가 기준점으로 잡힐 수 있습니다. 감쇠 제안은 자동 적용되지 않으며 적용 후 다시 측정하세요. **인쇄 / 저장**에서 브라우저 PDF 내보내기를 사용합니다.
 
+
+### V17 · Floor designer / 내 방 만들기
+
+**Build my room** → choose an outline → drag corners → apply in 3D. Split walls, mark openings or add up to four 40 cm posts. The first geometry preview uses rectangular acoustic estimates.
+
+**내 방 만들기**에서 모양을 고르고 꼭짓점을 끌어 3D에 적용하세요. 벽 분할, 개방부, 40 cm 기둥 최대 4개를 지원합니다. 이 버전의 음향 추정은 직사각형 기준입니다.
 
 ## Three ways to start · 시작하기
 

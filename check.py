@@ -66,3 +66,4 @@ finally:
         server.terminate()
         server.wait()
 run('verify_pro.py')
+run('verify_floor.py')

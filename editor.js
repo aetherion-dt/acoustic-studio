@@ -497,6 +497,17 @@ function mapView(time = -1) {
       planLayer({P,face,g,text});
       text("Canvas 2D",w-50,18,gray);
     }
+    if(isCustom()&&!rendered){
+      g.clearRect(0,0,w,h);
+      const geom=planGeometry();
+      face(geom.points.map(q=>[...q,0]),light?"#cedee5":"#314967",true);
+      for(const {a,b,post,open} of geom.edges){
+        const z=iso&&!open?cfg.size[2]:0;
+        if(z)face([[...a,0],[...b,0],[...b,z],[...a,z]],post?"#8392a8":"#83abdd44",true);
+        face([[...a,0],[...b,0]],open?mint:gray,false,3,open?[6,6]:[]);
+      }
+      if(!iso)planLayer({P,face,g,text});
+    }
     drawStage({g,P,face,dot,text,ray,furniture:rendered?()=>{}:furniture});
   } else {
   if ($("rays").checked)
@@ -632,10 +643,10 @@ function controls() {
     $("mat" + j).onchange = edit;
   });
   $("preset").onchange = () => preset($("preset").value);
-  $("restore").onclick = () => {design.items=[];design.treated=true;stage.heights=[null,null];stage.earZ=null;stage.pattern=.28;stage.sub.on=false;design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
+  $("restore").onclick = () => {design.plan=emptyPlan();design.items=[];design.treated=true;stage.heights=[null,null];stage.earZ=null;stage.pattern=.28;stage.sub.on=false;design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
   const snapshot = () => ({
     items:structuredClone(design.items),
-    rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
+    plan:structuredClone(design.plan),rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
     cfg: structuredClone(data.cfg),
     coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
   });
@@ -647,7 +658,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
-    design.items=old.items;design.selected=-1;design.compare=null;
+    design.plan=old.plan;design.items=old.items;design.selected=-1;design.compare=null;
     Object.assign(stage,old.rig);design.treated=old.treated;
     sync(old.cfg);
     edit(old.coords);

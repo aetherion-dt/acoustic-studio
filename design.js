@@ -22,6 +22,7 @@ function fitItem(o,x=o.x,y=o.y) {
   }
 }
 function collision(point){
+  if(isCustom()&&!inRoom(point))return true;
   return design.items.some(o=>{
     const [w,h]=bounds(o);
     return (o.type<3||o.type===7||o.type===8) && Math.abs(point[0]-o.x)<w/2+.16 && Math.abs(point[1]-o.y)<h/2+.16;
@@ -152,7 +153,7 @@ function initDesign(){
     design.compare=null;design.blocked=false;design.matched=false;
     $("closePanel").click();$("plan").click();refreshStage();
   };
-  $("task01").onclick=()=>{$("plan").click();if(!document.body.classList.contains("panelOpen"))$("panelToggle").click();$("editor").scrollTop=0};
+  $("task01").onclick=openDraft;
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();

@@ -102,6 +102,7 @@ function report() {
   }
 }
 function refreshStage() {
+  keepInside();
   if(!spatial() || seat==null) return;
   report();
   mapView();
