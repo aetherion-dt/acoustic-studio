@@ -1,4 +1,5 @@
 const $ = (id) => document.getElementById(id);
+let currentTrack;
 let data,
   seat,
   ctx,
@@ -14,6 +15,7 @@ async function audio() {
   if (!playing) {
     node?.stop();
     node = null;
+    currentTrack=null;
     stage.routes=[];
     return;
   }
@@ -48,7 +50,11 @@ async function audio() {
   gain.gain.linearRampToValueAtTime(1, t + 0.025);
   connectStage(node,gain);
   gain.connect(ctx.destination);
-  node.start(t, (t - epoch) % 4);
+  if(currentTrack!==$("sound").value){
+    epoch=t;
+    currentTrack=$("sound").value;
+  }
+  node.start(t, (t - epoch) % buf.duration);
   $("error").textContent="";
   } catch (err) {
     if(id!==ticket) return;
@@ -64,7 +70,13 @@ $("play").onclick = () => {
   playing = !playing;
   audio();
 };
-$("sound").onchange = () => (!spatial() && edited ? update() : audio());
+$("sound").onchange = () => {
+  if(spatial())studioChoice=$("sound").value;
+  else monoChoice=$("sound").value;
+  trackInfo();
+  if(!spatial() && edited)update();
+  else audio();
+};
 let pins,
   iso = true,
   targets = [],
@@ -438,7 +450,7 @@ const labels = {
   "배치 복원": "Reset layout",
   "안쪽 각도": "Toe-in",
   "스피커와 귀 높이": "Speaker and ear height",
-  "합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.": "Simulation · Both speakers use the same signal. 3D headphones use the browser HRTF and first reflections. Arrival differences are modelled at the head centre.",
+  "합성 실험 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.": "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival differences are modelled at the head centre.",
 
   집중: "Focus", 회전: "Spin", 복원: "Reset",
   "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
@@ -454,6 +466,9 @@ const labels = {
   다크: "Dark",
   "공간 음향 스튜디오": "Acoustic Studio",
   "합성 음원": "Source",
+  "가로 회전 반전": "Invert horizontal drag",
+  "재즈 트리오": "Jazz trio",
+  "유리 종": "Glass bells",
   "기타 현": "Guitar",
   박수: "Clap",
   재생: "Play",
@@ -582,6 +597,7 @@ function language() {
   document.documentElement.lang = english ? "en" : "ko";
   $("lang").textContent = english ? "한국어" : "EN";
   translate(document.body);
+  trackInfo();
   if(seat!=null && spatial()) refreshStage();
   preferences.setItem("language", english ? "en" : "ko");
 }

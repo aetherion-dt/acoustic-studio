@@ -105,6 +105,7 @@ function modeChange(mode) {
   $("closePanel").click();
   design.pov=false;$("pov").classList.remove("on");
   stage.mode=mode;
+  chooseTrack(mode);
   document.body.dataset.listen=mode;
   $("rays").checked=mode==="mono";
   $("head").disabled=mode!=="phones";
@@ -116,6 +117,8 @@ function modeChange(mode) {
 }
 function initStage(){
   initDesign();
+  chooseTrack(stage.mode);
+  if(typeof Worker!=="undefined")prepareTrack("trio");
   for(const el of document.querySelectorAll("[data-mode-btn]"))
     el.onclick=()=>modeChange(el.dataset.modeBtn);
   for(const el of document.querySelectorAll("[data-solo]"))
@@ -171,10 +174,19 @@ function initStage(){
   $("mono").disabled=false;
 }
 
-// Drive both cabinets with the same dry loop to isolate geometry. Solo is
+// Stereo tracks feed individual cabinets. Mono tests share one signal. Solo is
 // applied before the acoustic paths. A single bus preserves channel ratios.
 async function dryLoop(name) {
   if(stage.buffers.has(name)) return stage.buffers.get(name);
+  if(listeningTracks[name]){
+    const channels=await prepareTrack(name);
+    trackJobs.delete(name);
+    if(stage.buffers.has(name))return stage.buffers.get(name);
+    const buf=ctx.createBuffer(2,channels[0].length,48000);
+    channels.forEach((samples,i)=>buf.copyToChannel(samples,i));
+    stage.buffers.set(name,buf);
+    return buf;
+  }
   const samples=typeof rawDry!=="undefined"
     ? new Float32Array(Uint8Array.from(atob(rawDry[name]),c=>c.charCodeAt(0)).buffer)
     : new Float32Array(await (await fetch("output/dry-"+name+".f32")).arrayBuffer());
@@ -194,6 +206,8 @@ function connectStage(src,bus) {
   limiter.ratio.value=12;
   limiter.knee.value=5;
   limiter.connect(bus);
+  const split=src.buffer.numberOfChannels===2?ctx.createChannelSplitter(2):null;
+  if(split)src.connect(split);
   for(const path of stagePaths()){
     const delay=ctx.createDelay(1), volume=ctx.createGain();
     const pan=stage.mode==="phones"?ctx.createPanner():ctx.createStereoPanner();
@@ -201,7 +215,9 @@ function connectStage(src,bus) {
       pan.panningModel="HRTF";
       pan.rolloffFactor=0;
     } else pan.pan.value=path.i?1:-1;
-    src.connect(delay).connect(volume).connect(pan).connect(limiter);
+    if(split)split.connect(delay,path.i);
+    else src.connect(delay);
+    delay.connect(volume).connect(pan).connect(limiter);
     stage.routes.push({delay,volume,pan});
   }
   tuneStage(true);

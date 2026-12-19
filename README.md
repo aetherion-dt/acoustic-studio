@@ -73,13 +73,22 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 | Headphones · 헤드폰 3D | The browser’s [HRTF](https://developer.mozilla.org/en-US/docs/Web/API/PannerNode/panningModel) renders each path to both ears. 고개 방향을 바꾸면 양쪽 귀에 들리는 소리가 바뀝니다. |
 | Mono lab · 모노 분석 | Single speaker S, seats A/B, sixth-order audio, IR WAV and CSV. 한 대의 스피커로 두 좌석을 비교하고 분석 자료를 저장합니다. |
 
-**Touch controls** · Rotate with one finger and pinch or pan with two. Tap the floor to choose your seat. In Plan, drag L, R or the head. Open Edit room to adjust dimensions, surfaces and speaker toe-in.
+### Listening tracks · 테스트 음원
 
-**모바일 조작** · 한 손가락으로 회전하고 두 손가락으로 확대하거나 이동합니다. 바닥을 누르면 청취 위치가 바뀝니다. 평면에서 L, R 또는 머리를 끌어 보세요. 방 편집에서 크기와 재질, 스피커 각도를 조절합니다.
+- **Jazz trio · 재즈 트리오** — 20 s of original synthesised keys, bass and brushes. Listen for the centre bass and separated upper voices. 가운데 베이스와 좌우 악기 분리감을 비교하세요.
+- **Glass bells · 유리 종** — 12 s of left, centre and right probes. Start in Dry to check channel order, then switch to Headphones to hear reflections. 원음에서 좌우 순서를 확인하고 헤드폰 모드에서 반사를 비교하세요.
 
-**Model limits** · [Stereo engine](spatial.js) sends the same mono loop to both speakers to isolate placement. Each path uses a 343 m/s delay, inverse-distance gain capped inside 0.35 m, illustrative directional gain (0.72 + 0.28 cos θ), and broadband reflection loss. The stereo bus uses shared gain and compression. HRTFs depend on the browser and are not personalised. The equal-distance marker projects the listener onto the perpendicular bisector in the room. It equalises direct arrival times at head centre, without optimising level, bass or listener preference.
+[Both pieces](listening.js) are generated locally as 48 kHz stereo floating-point PCM, with no lossy codec. Output may be resampled by the browser or audio device. These are synthetic listening examples, not calibrated test signals or live recordings. Mono lab keeps the original 24 kHz guitar and clap for reproducible comparisons.
 
-**해석 범위** · 두 스피커에 같은 합성 음원을 보냅니다. 헤드폰 모드는 브라우저의 일반 HRTF를 사용하며 개인별 귀 모양을 반영하지 않습니다. 추천 위치는 머리 중심까지 직접음 거리가 같은 지점입니다. 좌우 음량, 저역, 청취 취향까지 최적화하지 않습니다.
+두 곡은 브라우저에서 48 kHz 스테레오로 합성합니다. 실제 출력 사양은 기기에 따라 달라집니다. 모노 분석은 기존 24 kHz 기타와 박수를 유지합니다.
+
+**Touch controls** · Drag the near edge with one finger. Use Invert horizontal drag to reverse it. Pinch or pan with two. Tap the floor to choose your seat. In Plan, drag L, R or the head. Open Edit room to adjust dimensions, surfaces and speaker toe-in.
+
+**모바일 조작** · 한 손가락으로 방 앞쪽을 끌어 회전합니다. 가로 회전 반전으로 방향을 바꿀 수 있습니다. 두 손가락으로 확대하거나 이동합니다. 바닥을 누르면 청취 위치가 바뀝니다. 평면에서 L, R 또는 머리를 끌어 보세요. 방 편집에서 크기와 재질, 스피커 각도를 조절합니다.
+
+**Model limits** · [Stereo engine](spatial.js) routes stereo channels to separate speakers and feeds mono signals to both cabinets. Each path uses a 343 m/s delay, inverse-distance gain capped inside 0.35 m, illustrative directional gain (0.72 + 0.28 cos θ), and broadband reflection loss. The stereo bus uses shared gain and compression. HRTFs depend on the browser and are not personalised. The equal-distance marker projects the listener onto the perpendicular bisector in the room. It equalises direct arrival times at head centre, without optimising level, bass or listener preference.
+
+**해석 범위** · 스테레오는 좌우 신호를 따로 보내고, 모노는 두 스피커에 같은 신호를 보냅니다. 헤드폰 모드는 브라우저의 일반 HRTF를 사용하며 개인별 귀 모양을 반영하지 않습니다. 추천 위치는 머리 중심까지 직접음 거리가 같은 지점입니다. 좌우 음량, 저역, 청취 취향까지 최적화하지 않습니다.
 
 <a id="offline"></a>
 

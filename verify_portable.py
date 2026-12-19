@@ -36,6 +36,16 @@ with sync_playwright() as p:
         [...pair,p].every(q=>!collision(q)) &&
         Math.abs(Math.hypot(pair[0][0]-p[0],pair[0][1]-p[1])-m.width)<1e-6;
     }""")
+    assert page.evaluate("node.buffer.numberOfChannels===2 && node.buffer.sampleRate===48000 && node.buffer.duration===20")
+    page.select_option('#sound','prism')
+    page.wait_for_function('node.buffer.duration===12')
+    assert page.evaluate("""() => {
+        const energy=(ch,t)=>node.buffer.getChannelData(ch).subarray(t*48000,(t+1)*48000).reduce((s,x)=>s+x*x,0);
+        return energy(0,0)>100*energy(1,0) && energy(1,2)>100*energy(0,2) &&
+            Math.abs(energy(0,1)-energy(1,1))<0.1;
+    }""")
+    page.select_option('#sound','guitar')
+    page.wait_for_function('node.buffer.duration===4')
     page.click("#rigA")
     assert original==page.evaluate("snapshotRig()")
     page.click("#exitAB")
@@ -194,7 +204,11 @@ with sync_playwright() as p:
       m.setPointerCapture=()=>{};
       const [x,y]=sourceXY;
       send("down",1,x,y); send("move",1,x+42,y); send("up",1,x+42,y);
-      if(az<0.9 || data.cfg.speaker[0]!==sx || seat!==before) return false;
+      if(Math.abs(az-(.58-42*.009))>.01 || data.cfg.speaker[0]!==sx || seat!==before) return false;
+      $("reverseTouch").click();
+      send("down",1,x,y); send("move",1,x+42,y); send("up",1,x+42,y);
+      $("reverseTouch").click();
+      if(Math.abs(az-.58)>.01)return false;
       send("down",1,80,100); send("down",2,180,100);
       send("move",2,230,100); send("up",2,230,100);
       send("move",1,110,120); send("up",1,110,120);

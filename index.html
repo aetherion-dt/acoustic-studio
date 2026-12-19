@@ -805,6 +805,11 @@
       #analytics {padding:10px}
       #scene .tools button {padding:6px}
     }
+    #trackInfo {font-size:12px;color:var(--muted);text-align:right;margin:-8px 0 14px;line-height:1.6}
+    @media(max-width:760px){#trackInfo {margin:3px 0 9px;font-size:11px;text-align:left}}
+    .gesture .direction {float:right;display:flex;align-items:center;gap:4px;padding:4px 0 6px 8px;font-size:11px;accent-color:var(--mint)}
+    .gesture span.orbit {color:var(--mint)}
+    #sound {min-height:38px}
   </style>
   <header>
     <b><em>◢</em> AETHERION</b><small><em>●</em>　합성 실험　/　10</small
@@ -818,12 +823,15 @@
     </div>
     <div class="tools">
       <select id="sound" aria-label="합성 음원">
+        <option value="trio">재즈 트리오</option>
+        <option value="prism">유리 종</option>
         <option value="guitar">기타 현</option>
         <option value="clap">박수</option></select
       ><button id="play">▶　재생</button><a id="ir" download>IR WAV ↓</a
       ><button id="csv">CSV ↓</button>
     </div>
   </nav>
+  <div id="trackInfo" data-local></div>
   <div class="stageOnly" id="designNav" data-local></div>
   <div id="modes">
     <button data-mode-btn="dry">원음</button>
@@ -875,6 +883,7 @@
       </div>
       <div class="stageOnly stageHint">바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동</div>
       <div class="gesture">
+        <label class="direction"><input id="reverseTouch" type="checkbox">가로 회전 반전</label>
         <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
         <span class="orbit monoOnly">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
         <span class="plan monoOnly">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
@@ -992,7 +1001,7 @@
       </table>
     </section>
   </main>
-  <footer class="stageOnly">합성 실험 · 두 스피커에 같은 음원을 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
+  <footer class="stageOnly">합성 실험 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
   <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
     점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.<br />합성 결과이며
@@ -1003,5 +1012,6 @@
   <script src="three.min.js"></script>
   <script src="scene.js"></script>
   <script src="design.js"></script>
+  <script src="listening.js"></script>
   <script src="studio.js"></script>
 </html>

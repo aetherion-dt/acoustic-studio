@@ -36,6 +36,9 @@ const materials = [
   ["흡음 패널", 0.8],
 ];
 function camera() {
+  const reverse=$("reverseTouch");
+  reverse.checked=preferences.getItem("reverseTouch")==="true";
+  reverse.onchange=()=>preferences.setItem("reverseTouch",String(reverse.checked));
   const el = $("map"),
     touches = new Map();
   let start, last, pinch, moved;
@@ -105,7 +108,7 @@ function camera() {
     }
     const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
-    start = { mode, dx, dy, threshold: touch ? 8 : 3 };
+    start = { mode, dx, dy, sign:touch && !reverse.checked ? -1 : 1, threshold: touch ? 8 : 3 };
     last = e;
     moved = false;
   };
@@ -131,13 +134,14 @@ function camera() {
       fitItem(start.o,x+start.dx,y+start.dy);
       design.compare=null;design.matched=false;design.blocked=false;refreshStage();
     }else if(spatial()&&design.pov){
-      stage.yaw=Math.round((stage.yaw+dx*.45+540)%360-180);refreshStage();
+      stage.yaw=Math.round((stage.yaw+start.sign*dx*.45+540)%360-180);refreshStage();
     }else if (start.mode === "pan") {
       panX += dx;
       panY += dy;
       mapView();
     } else if (start.mode === "orbit") {
-      az += dx * 0.009;
+      // The near edge follows the finger. Plan and pan already use screen coordinates.
+      az += start.sign * dx * 0.009;
       tilt = clamp(tilt + dy * 0.007, 0.1, 1.55);
       mapView();
     } else if (start.mode === "place") {
@@ -171,7 +175,10 @@ function mapView(time = -1) {
     u = iso ? Math.cos(tilt) : 0;
   const W = Math.abs(c) * X + Math.abs(b) * Y,
     H = v * (Math.abs(b) * X + Math.abs(c) * Y) + Z * u;
-  const k = zoom * Math.min((w - 46) / W, (h - 64) / H);
+  // A constant bounding circle prevents the room from zooming as a finger rotates it.
+  const stable=iso && (navigator.maxTouchPoints>0 || w<=760);
+  const k = zoom * Math.min((w - 46) / (stable?Math.hypot(X,Y):W),
+    (h - 64) / (stable?Math.hypot(X,Y,Z):H));
   const P = ([x, y, z = 0]) => [
     panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
     panY +
