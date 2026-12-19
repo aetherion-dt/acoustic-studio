@@ -509,6 +509,7 @@ function mapView(time = -1) {
       if(!iso)planLayer({P,face,g,text});
     }
     drawStage({g,P,face,dot,text,ray,furniture:rendered?()=>{}:furniture});
+    plotChecks(P,g,text);
   } else {
   if ($("rays").checked)
     for (const { j, bounce } of paths) {

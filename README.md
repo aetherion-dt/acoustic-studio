@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V30 · Room report**<br>
+**V31 · Guided position maps**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
@@ -169,9 +169,9 @@ Use a cropped overhead drawing or a straight-on photo of a printed plan. Tap the
 
 ### V21 · Phone only / 휴대폰 간편 측정
 
-Measure → Phone only. Disconnect other outputs, start low and keep the phone still. Three sweeps compare mean power at 80–240 ms with 20–80 ms after the dominant peak, subtracting a 400–520 ms floor estimate. Weak or inconsistent tails (spread over 3 dB) are rejected. This experimental indicator includes device processing and is unsuitable for SPL, bass or absolute RT60. Use Stereo pair for external speakers.
+Measure → Phone only. Disconnect other outputs, start low and keep the phone still. Three to seven sweeps compare mean power at 80–240 ms with 20–80 ms after the dominant peak, subtracting a 400–520 ms floor estimate. Weak or inconsistent tails (no qualifying majority within 1.5 dB) are rejected. This experimental indicator includes device processing and is unsuitable for SPL, bass or absolute RT60. Use Stereo pair for external speakers.
 
-측정 → 휴대폰만에서 외부 출력을 분리하고 낮은 음량으로 시작하세요. 3회 측정해 주 피크 뒤 20–80 ms 대비 80–240 ms 구간의 평균 에너지를 비교합니다. 신호가 약하거나 편차가 3 dB를 넘으면 판정을 보류합니다. 기기 처리 영향이 포함된 실험 지표이며 절대 음압·저역·잔향 시간 측정에는 부적합합니다.
+측정 → 휴대폰만에서 외부 출력을 분리하고 낮은 음량으로 시작하세요. 3~7회 측정해 주 피크 뒤 20–80 ms 대비 80–240 ms 구간의 평균 에너지를 비교합니다. 신호가 약하거나 1.5 dB 범위의 과반이 없으면 판정을 보류합니다. 기기 처리 영향이 포함된 실험 지표이며 절대 음압·저역·잔향 시간 측정에는 부적합합니다.
 
 ### V22 · Compare a change / 개선 전후 비교
 
@@ -181,9 +181,9 @@ Pin one result, change a single condition and retest. The bars show relative amp
 
 ### V23 · Position map / 여러 자리 비교
 
-Select up to six points on your current floor and run a phone check at each one. Positions are entered manually. Only recorded locations appear. Keep orientation and volume fixed. Changing room geometry resets this temporary map on reopening Measure.
+Select up to nine points on your current floor and run a phone check at each one. Positions are entered manually. Only recorded locations appear. Keep orientation and volume fixed. Changing room geometry resets this temporary map on reopening Measure.
 
-측정 → 휴대폰만 → 여러 자리 비교에서 평면의 실제 위치를 눌러 최대 6곳을 비교하세요. 자동 위치 추적이나 미측정 영역의 보간은 없습니다. 방 모양이나 치수를 수정하면 측정 창을 다시 열 때 임시 지도가 초기화됩니다.
+측정 → 휴대폰만 → 여러 자리 비교에서 평면의 실제 위치를 눌러 최대 9곳을 비교하세요. 자동 위치 추적이나 미측정 영역의 보간은 없습니다. 방 모양이나 치수를 수정하면 측정 창을 다시 열 때 임시 지도가 초기화됩니다.
 
 ### V24 · Detect outlines / 도면 윤곽 자동 찾기
 
@@ -407,3 +407,11 @@ At 44.1 and 48 kHz, the automated test places the direct sweep at 400 ms and add
 합성 신호로 계산을 검사합니다. 실제 아이폰의 측정 오차는 별도 검증이 필요합니다.
 
 合成信号による計算テストです。実機の測定精度は別途検証が必要です。
+
+### V31 · Guided position maps
+
+3·5·9개 지점 또는 직접 선택. 점선은 후보이고, 측정한 지점만 3D에 표시합니다. Δ는 반복 편차(dB)입니다.
+
+Select a route, then tap the actual location. Only sampled points receive labels. The model estimates a single room-wide value, not a prediction per seat. Reset clears the overlay.
+
+3・5・9地点のガイドと自由配置。実測地点だけを3Dに表示します。

@@ -25,32 +25,54 @@ function phoneSpots(){
   }
   const g=planGeometry(),[w,h]=data.cfg.size;
   const root=$("spotMap");
+  const count=lab.guideCount||0;
+  const guide=count?suggestedPositions(g,w,h,count):[];
   const marker=lab.spot;
+  const model=tailPrediction(roomEstimates().rt);
+  const compatible=lab.spots.every(s=>s.processing===lab.spots[0].processing&&s.fs===lab.spots[0].fs);
   const r=Math.max(w,h)*.042;
-  root.innerHTML=`<summary>${W("여러 자리 비교","Compare positions")}　${lab.spots.length} / 6</summary>
+  root.innerHTML=`<summary>${W("여러 자리 비교","Compare positions")}　${lab.spots.length} / ${count||9}</summary>
+    <div class="guideRow">${[0,3,5,9].map(n=>`<button data-grid="${n}" aria-pressed="${count===n}">${n||Q("직접","Free","自由")}</button>`).join("")}</div>
+    ${count?`<p>${Q("점선은 추천 위치입니다. 실제 위치를 누르세요.","Dotted targets are suggestions. Tap your actual position.","点線は候補です。実際の場所をタップ。")}</p>`:""}
     <p>${W("평면에서 실제 위치를 누른 뒤 측정하세요. 같은 높이·방향·음량을 유지하세요.","Tap your position, then measure. Keep height, orientation and volume fixed.")}</p>
     <svg id="pickSpot" width="100%" height="170" viewBox="${-r} ${-r} ${w+2*r} ${h+2*r}" style="background:#0c192b;border-radius:14px;touch-action:manipulation">
       <polygon points="${g.points.join(" ")}" fill="#19394b"/>
       ${g.edges.map(e=>`<path d="M${e.a}L${e.b}" fill="none" stroke="#77dacb" stroke-width=".045" stroke-dasharray="${e.open?".16 .12":"none"}"/>`).join("")}
+      ${guide.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" stroke="#e1f6ff" stroke-dasharray=".06 .06" stroke-width=".03" fill="none"/>`).join("")}
       ${lab.spots.map(({q},i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="${r}" fill="#7fe7d4"/><text x="${q[0]}" y="${q[1]+r*.38}" text-anchor="middle" font-size="${r*1.2}" fill="#102039">${i+1}</text>`).join("")}
       ${marker?`<circle cx="${marker[0]}" cy="${marker[1]}" r="${r*1.2}" stroke="#ffbb68" stroke-width=".06" fill="none"/>`:""}
     </svg>
     <p id="spotHint">${marker?marker.map(n=>fixed(n,1)).join(" × ")+" m":W("바닥 안을 누르세요.","Tap inside the room.")}</p>
-    <button id="scanSpot" class="active" ${!marker||lab.spots.length>=6?"disabled":""}>${W("이 자리 측정","Measure here")}</button>
+    <button id="scanSpot" class="active" ${!marker||lab.spots.length>=(count||9)?"disabled":""}>${W("이 자리 측정","Measure here")}</button>
     <button id="clearSpots">${W("초기화","Reset")}</button>
-    ${lab.spots.map(({value,spread},i)=>`<div class="tailRow"><span>${i+1}</span><div><i style="width:${100*10**(value/20)}%"></i></div><b>${fixed(value,1)} dB</b></div>`).join("")}
+    ${lab.spots.length?`<button id="viewSpots">${Q("3D에서 보기","Show in 3D","3Dで表示")} ↗</button>
+      <p>${Q("방 전체 예측","Room prediction","部屋全体の予測")} · ${fixed(model,1)} dB<br>${Q("위치별 측정과 편차","Measured by position · spread","位置別の測定値とばらつき")}</p>`:""}
+    ${lab.spots.map(({value,spread},i)=>`<div class="tailRow"><span>${i+1} · Δ${fixed(spread,1)}</span><div><i style="width:${100*10**(value/20)}%"></i></div><b>${fixed(value,1)} dB</b></div>`).join("")}
     <p id="spotAdvice"></p>`;
+  root.querySelectorAll("[data-grid]").forEach(button=>{
+    button.disabled=+button.dataset.grid>0&&+button.dataset.grid<lab.spots.length;
+    button.onclick=()=>{lab.guideCount=+button.dataset.grid;lab.spot=null;phoneSpots()};
+  });
+  if($("viewSpots"))$("viewSpots").onclick=()=>{
+    lab.showSpots=true;$("lab").close();
+    if(!spatial())modeChange("phones");
+    $("iso").click();
+    $("map").scrollIntoView({block:"center"});
+  };
   if(lab.spots.length>=2){
     const sorted=lab.spots.slice().sort((a,b)=>a.value-b.value),a=sorted[0],b=sorted.at(-1);
-    $("spotAdvice").textContent=b.value-a.value>Math.max(1,a.spread,b.spread)?
+    $("spotAdvice").textContent=!compatible?Q("입력 조건이 달라 비교 보류","Different input settings","入力条件が異なります"):
+      sorted[1].value-a.value>Math.max(1,a.spread,sorted[1].spread)?
       W("후반 울림이 가장 약한 위치 후보 · ","Try the least lingering position · ")+(1+lab.spots.indexOf(a)):
       W("차이가 작습니다. 다른 위치도 확인하세요.","Small difference. Try another position.");
   }
   $("pickSpot").onclick=e=>{
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($("pickSpot").getScreenCTM().inverse());
-    lab.spot=inRoom([p.x,p.y],g)?[p.x,p.y]:null;phoneSpots();
+    const q=[p.x,p.y];
+    lab.spot=inRoom(q,g)&&!lab.spots.some(s=>Math.hypot(q[0]-s.q[0],q[1]-s.q[1])<.1)?q:null;
+    phoneSpots();
   };
-  $("clearSpots").onclick=()=>{lab.spots=[];lab.spot=null;phoneSpots()};
+  $("clearSpots").onclick=()=>{lab.spots=[];lab.showSpots=false;lab.spot=null;phoneSpots();mapView()};
   $("scanSpot").onclick=()=>{
     const q=lab.spot;
     if(!q||lab.measuring)return;
@@ -332,4 +354,45 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #coach button{font-size:12px;padding:4px 8px;flex:auto}
 #coach button[aria-pressed=true]{background:#58dec2;color:#092b35}
 #coach .experiment{border-left:3px solid #46c6af;background:#61b3bb15;padding:10px 12px;border-radius:0 10px 10px 0}
+</style>`);
+
+function suggestedPositions(g,w,h,count){
+  const targets=count===3?[[.5,.5],[.23,.5],[.77,.5]]:
+    count===5?[[.5,.5],[.24,.24],[.76,.24],[.24,.76],[.76,.76]]:
+    [1,3,5].flatMap(y=>[1,3,5].map(x=>[x/6,y/6]));
+  const grid=[];
+  for(let x=1;x<24;x++)for(let y=1;y<24;y++){
+    const q=[w*x/24,h*y/24];
+    if(inRoom(q,g))grid.push(q);
+  }
+  const used=lab.spots.map(s=>s.q),points=[];
+  for(const [x,y] of targets){
+    if(used.length>=count)break;
+    const d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),goal=[w*x,h*y];
+    if(used.some(q=>d(q,goal)<Math.min(w,h)*.12))continue;
+    const near=grid.filter(q=>used.every(a=>d(q,a)>.12*Math.min(w,h)))
+      .sort((a,b)=>d(a,goal)-d(b,goal))[0];
+    if(near){points.push(near);used.push(near)}
+  }
+  return points;
+}
+function plotChecks(P,g,text){
+  if(!lab.showSpots||!lab.spots?.length||lab.spotKey!==JSON.stringify([design.plan,data.cfg.size]))return;
+  g.save();
+  lab.spots.forEach(({q,value},i)=>{
+    const [x,y]=P([...q,.04]);
+    g.fillStyle="#101f34";g.strokeStyle="#6de4cc";g.lineWidth=1.5;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x,y-20);g.stroke();
+    g.beginPath();g.roundRect(x-37,y-41,74,22,8);g.fill();g.stroke();
+    text((i+1)+" · "+fixed(value,1),x,y-26,"#ffffff");
+  });
+  g.restore();
+}
+
+document.head.insertAdjacentHTML("beforeend",`<style>
+.guideRow{display:flex;gap:6px;margin:8px 0}
+.guideRow button{flex:1}
+#lab .guideRow [aria-pressed=true]{background:#59e3c1;color:#0e2635}
+#spotMap .tailRow{grid-template-columns:74px 1fr 74px}
+#lab #viewSpots{color:var(--mint)}
 </style>`);

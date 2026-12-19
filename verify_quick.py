@@ -74,6 +74,10 @@ with sync_playwright() as pw:
     p.tap('#toggleTwin')
     assert p.evaluate('adjustedDecay(1)===1')
     p.tap('#spotMap summary')
+    for count in [3,5,9]:
+        p.tap(f'[data-grid="{count}"]')
+        assert p.locator('#pickSpot circle').count()==count
+    p.tap('[data-grid="0"]')
     p.tap('#pickSpot')
     assert p.is_enabled('#scanSpot')
     p.evaluate("""()=>{
@@ -83,6 +87,10 @@ with sync_playwright() as pw:
     assert '2' in p.inner_text('#spotAdvice')
     p.locator('#spotMap').evaluate('el=>el.scrollIntoView({block:"center"})')
     p.screenshot(path='output/spots.png',scale='css')
+    p.tap('#viewSpots')
+    assert p.evaluate("lab.showSpots&&iso&&!$('lab').open")
+    p.tap('[data-tab="4"]')
+    p.tap('#spotMap summary')
     p.tap('#clearSpots')
     p.tap('#pickSpot')
     if not wk:
