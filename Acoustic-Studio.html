@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　20</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　20.1</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -4206,6 +4206,38 @@ function keepInside(){
     }
   }
 }
+// Example dimensions in metres. Template selection only changes the draft.
+function floorTemplates(){
+  const box=emptyPlan().points;
+  return [
+    ["원룸","Studio flat",[4.6,3.4,2.4],box],
+    ["침실","Bedroom",[3.6,3.2,2.3],box],
+    ["거실","Living room",[6,4.4,2.5],box],
+    ["오픈 키친","Open kitchen",[7.2,4.8,2.5],[[0,0],[1,0],[1,.25],[1,.8],[1,1],[0,1]],[2]],
+    ["ㄱ자 거실","L lounge",[7,5.4,2.6],[[0,0],[1,0],[1,.56],[.62,.56],[.62,1],[0,1]]],
+    ["베이 창 거실","Bay window",[5.6,4.2,2.5],[[0,0],[.84,0],[.84,.16],[1,.32],[1,.68],[.84,.84],[.84,1],[0,1]]],
+    ["홈 시어터","Cinema",[6.8,4.2,2.7],[[0,.1],[.12,0],[1,0],[1,1],[.12,1],[0,.9]]],
+    ["음악 작업실","Mix room",[5.4,4,2.8],[[0,.12],[1,0],[1,1],[0,.88]]],
+    ["알코브 서재","Study nook",[4.8,3.8,2.4],[[0,.22],[.32,.22],[.32,0],[.7,0],[.7,.22],[1,.22],[1,1],[0,1]]],
+    ["기둥형 로프트","Loft",[8.4,6,3.6],box,[],[[.46,.22],[.46,.78]]]
+  ];
+}
+function templateGrid(choose){
+  const grid=$("templates");
+  floorTemplates().forEach(([ko,en,size,points,open=[],posts=[]],i)=>{
+    const plan={points,open,posts},geom=planGeometry(plan,size);
+    const el=document.createElement("button");
+    el.dataset.template=i;
+    el.innerHTML=`<svg viewBox="-0.4 -0.4 ${size[0]+.8} ${size[1]+.8}" aria-hidden="true">
+      <polygon points="${geom.points.join(" ")}" fill="currentColor" opacity=".12"/>
+      ${geom.edges.map(e=>`<path d="M${e.a}L${e.b}" fill="none" stroke="currentColor" stroke-width=".12" stroke-dasharray="${e.open?".22 .22":"none"}"/>`).join("")}
+      ${geom.posts.map(poly=>`<polygon points="${poly.join(" ")}" fill="#ffad61"/>`).join("")}</svg>
+      <strong>${W(ko,en)}</strong><small>${size.join(" × ")} m</small>`;
+    el.onclick=()=>choose(structuredClone(plan),size.slice());
+    grid.append(el);
+  });
+}
+
 function openDraft(){
   if(!data)return;
   if($("lab").open)releaseWorkspace();
@@ -4247,8 +4279,24 @@ function openDraft(){
     <label>① → ②　m <input id="scaleM" style="width:6em;font-size:16px" type="number" inputmode="decimal" min=".1" step=".01" placeholder="4.00"></label>
     <div class="line"><button id="undoTrace">↶</button><button id="cancelTrace">${W("취소","Cancel")}</button><button class="active" id="useTrace">${W("윤곽 완성","Finish")}</button></div></div>
     <output id="traceError" role="status"></output>`;
+  $("loadMap").insertAdjacentHTML("beforebegin",`<button id="browsePlans" aria-expanded="false">▦ ${W("방 템플릿 10","10 templates")}</button>`);
+  $("traceSlot").insertAdjacentHTML("afterend",`<section id="gallery" hidden>
+    <p>${W("모양과 치수를 골라 수정하세요. 가구와 재질은 유지됩니다.","Pick a shape and size to edit. Furniture and finishes stay in place.")}</p>
+    <div id="templates"></div></section>`);
+  function gallery(show){
+    $("gallery").hidden=!show;
+    $("browsePlans").setAttribute("aria-expanded",String(show));
+    for(const el of [$("footChoices"),$("planSize"),canvas,$("toolsPlan"),$("undoPlan").parentNode,$("finishRoom"),$("finishRoom").previousElementSibling,$("planHint"),$("planInfo")])el.style.display=show?"none":"";
+    $("lab").scrollTop=0;
+  }
+  $("browsePlans").onclick=()=>gallery($("gallery").hidden);
+  templateGrid((next,dims)=>{
+    remember();plan=next;size=dims;selection=null;mode=0;
+    fields.forEach((el,i)=>el.value=size[i]);gallery(false);draw();
+  });
   $("loadMap").onclick=()=>$("mapFile").click();
   function traceMode(img){
+    gallery(false);$("browsePlans").style.display=img?"none":"";
     photo=img;canvas.style.width=img?"100%":"";corners=[];$("traceError").textContent="";
     $("traceControls").hidden=!img;
     for(const el of [$("loadMap"),$("footChoices"),$("planSize"),$("toolsPlan"),$("undoPlan").parentNode,$("finishRoom"),$("finishRoom").previousElementSibling,$("planHint")]){
@@ -4409,7 +4457,17 @@ function openDraft(){
   draw();labFrame();
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
-#lab #loadMap{width:100%;border-style:dashed}
+#lab #traceSlot{display:flex;flex-wrap:wrap;gap:6px}
+#lab :is(#browsePlans,#loadMap){flex:1;padding:4px;font-size:13px}
+#lab #browsePlans{color:var(--mint);border-color:currentColor}
+#lab #browsePlans[aria-expanded=true]{background:#50beae22}
+#lab #loadMap{border-style:dashed}
+#lab #traceError:empty{display:none}
+#lab #templates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#lab #templates button{display:grid;grid-template-columns:36% 64%;gap:2px 0;align-items:center;padding:9px 3px}
+#lab #templates svg{width:100%;height:50px;grid-row:span 2;color:var(--mint)}
+#lab #templates strong{font:600 13px system-ui}
+#lab #templates small{font:11px system-ui;opacity:.8}
 #lab #traceError{font-size:13px;color:#dc8551}
 #lab #traceControls .line{margin:8px 0}
 #lab #planSize{margin:4px 0}

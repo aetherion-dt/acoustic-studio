@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V20 · Plan a room, compare two layouts, hear the difference.**<br>
+**V20.1 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -15,9 +15,16 @@
 
 </div>
 
+### 10 editable templates · 방 템플릿 10종
+
+**Build my room → 10 templates** opens scaled previews for a studio flat, bedroom, living room, open kitchen, L lounge, bay window, cinema, mix room, study nook and loft. Example sizes and outlines are editable. Check existing furniture after changing the footprint.
+
+**내 방 만들기 → 방 템플릿 10**에서 원룸, 침실, 거실, 오픈 키친, ㄱ자 거실, 베이 창 거실, 홈 시어터, 음악 작업실, 알코브 서재, 기둥형 로프트를 고를 수 있습니다. 예시 치수를 실제 방에 맞추고 3D 적용 전에 모양을 확인하세요. 적용 후 기존 가구 위치를 확인하세요.
+
 ### Model → measure → retest · 내 방 만들기 → 측정 → 다시 확인
 
 <p align="center">
+  <img src="mobile-templates.png" width="31%" alt="Ten editable room templates">
   <img src="mobile-plan.png" width="31%" alt="Light theme L-shaped floor plan editor">
   <img src="mobile-result.png" width="31%" alt="Synthetic test example of relative bass response and sweep 3 prediction error">
 </p>

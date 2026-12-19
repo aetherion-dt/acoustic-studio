@@ -16,6 +16,14 @@ with sync_playwright() as pw:
     p.tap('#task01')
     p.wait_for_timeout(300)
     assert not errors
+    p.tap('#browsePlans')
+    assert p.locator('[data-template]').count()==10
+    assert p.evaluate("floorTemplates().every(([,,dims,points,open=[],posts=[]])=>validPlan(planGeometry({points,open,posts},dims)))")
+    p.screenshot(path="output/templates.png",scale="css")
+    p.tap('[data-template="9"]')
+    assert p.input_value('#dimension0')=='8.4'
+    p.tap('#undoPlan')
+    assert p.input_value('#dimension0')=='6'
     p.tap('[data-shape="1"]')
     p.screenshot(path='output/floor.png',scale='css')
     p.tap('#applyPlan')
@@ -73,5 +81,20 @@ with sync_playwright() as pw:
       installRuns(runs);
       return lab.reading.grade===0&&!document.querySelector('#fitGap');
     }""")
+    assert not errors
+    p.tap('#labClose')
+    for i in range(10):
+        p.tap('#task01')
+        p.tap('#browsePlans')
+        p.tap(f'[data-template="{i}"]')
+        p.tap('#applyPlan')
+        p.wait_for_timeout(150)
+        assert p.evaluate("""i=>{
+          const {pair,p}=layout();
+          return JSON.stringify(data.cfg.size)===JSON.stringify(floorTemplates()[i][2])&&
+            [...pair,p].every(q=>inRoom(q))&&
+            stagePaths().every(t=>Number.isFinite(t.amp)&&Number.isFinite(t.d))&&
+            [0,1].every(j=>modelIR(j).every(Number.isFinite));
+        }""",i),i
     assert not errors
     browser.close()
