@@ -73,7 +73,7 @@ function openDraft(){
   $("labTitle").textContent=W("내 방 만들기","Build my room");
   $("lab").scrollTop=0;
   $("labBody").innerHTML=`<div class="line" id="footChoices">${W(["직사각형","ㄱ자형","개방형","자유형"],["Box","L room","Open","Custom"]).map((t,i)=>`<button data-shape="${i}">${t}</button>`).join("")}</div>
-    <div id="traceSlot"></div>
+    <div id="traceSlot" style="margin-top:3px"></div>
     <div class="line" id="planSize"></div>
     <canvas width="800" height="620" id="floorPad" style="touch-action:none"></canvas>
     <output id="planInfo" aria-live="polite"></output>
@@ -96,7 +96,7 @@ function openDraft(){
     return f;
   });
   let photo=null,corners=[];
-  $("traceSlot").innerHTML=`<button id="loadMap" style="margin-top:8px">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
+  $("traceSlot").innerHTML=`<button id="loadMap">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
     <input id="mapFile" hidden type="file" accept="image/png,image/jpeg,image/webp">
     <div id="traceControls" hidden>
     <p>${W("위에서 본 평면도의 모서리를 순서대로 누르세요. 첫 벽의 실제 길이를 입력하세요. 사진은 이 기기에서만 처리됩니다.","Tap corners in sequence on a top-down plan. Enter the first wall length. Photos stay on this device.")}</p>
@@ -170,7 +170,7 @@ function openDraft(){
     }
     c.beginPath();g.points.forEach((q,i)=>i?c.lineTo(...point(q)):c.moveTo(...point(q)));
     c.closePath();c.fillStyle="#49d0af2e";c.fill();
-    c.textAlign="center";c.font="bold 25px system-ui";
+    c.textAlign="center";c.font="bold 30px system-ui";
     for(const e of g.edges){
       const a=point(e.a),b=point(e.b);
       c.strokeStyle=e.open?"#ffb975":"#71e4c8";c.lineWidth=5;c.setLineDash(e.open?[12,10]:[]);
@@ -268,12 +268,12 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #loadMap{width:100%;border-style:dashed}
 #lab #traceError{font-size:13px;color:#dc8551}
 #lab #traceControls .line{margin:8px 0}
-#lab #planSize{margin:8px 0}
+#lab #planSize{margin:4px 0}
 #planSize input{display:block;width:100%;background:#83a5d017;color:inherit;border:1px solid #879dc74a;border-radius:9px;padding:9px 6px;font-size:16px}
 #lab :is(#footChoices,#toolsPlan) button{padding:6px 2px;font-size:12px}
 @media(max-width:600px){#lab #floorPad{width:min(100%,38dvh);margin:auto;height:auto} }
 #lab #applyPlan{flex:1.55}
-#lab #toolsPlan{margin:10px 0}
+#lab #toolsPlan{margin:3px 0}
 #planInfo{font-size:14px}
 #lab #planHint{margin:4px 0}
 </style>`);

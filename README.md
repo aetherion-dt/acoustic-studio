@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V19 · Plan a room, compare two layouts, hear the difference.**<br>
+**V20 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -14,6 +14,19 @@
 **WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
 </div>
+
+### Model → measure → retest · 내 방 만들기 → 측정 → 다시 확인
+
+<p align="center">
+  <img src="mobile-plan.png" width="31%" alt="Light theme L-shaped floor plan editor">
+  <img src="mobile-result.png" width="31%" alt="Synthetic test example of relative bass response and sweep 3 prediction error">
+</p>
+
+**Synthetic test example · 합성 검증 예시**
+
+The numbers above illustrate the interface using generated curves. They are not microphone measurements.
+
+위 수치는 생성한 곡선으로 검증한 화면 예시입니다. 실제 마이크 측정값이 아닙니다.
 
 Put on headphones. Press **Hear left seat**, then **Equal distances**. In the default room, the left speaker arrives **1.83 ms earlier**. A **1 m** move makes the direct paths equal. Turn your head, try each speaker on its own, or change the room dimensions to find the equivalent position in your layout.
 
@@ -112,6 +125,12 @@ Custom floors use finite wall segments, specular post faces, line-of-sight check
 Use a cropped overhead drawing or a straight-on photo of a printed plan. Tap the corners in order, enter the first edge length in metres and check the rounded dimensions before applying. The browser decodes the image locally and drops it after tracing. Perspective distortion and tap precision affect the scale.
 
 평면도나 도면을 정면에서 찍은 사진을 준비하세요. 모서리를 차례로 누르고 첫 벽 길이(m)를 입력한 뒤 반올림된 치수를 확인하세요. 사진은 기기에서만 처리합니다. 원근 왜곡과 터치 위치가 축척에 영향을 줍니다. 일반 실내 사진에서 3D 구조를 자동 복원하지 않습니다.
+
+### V20 · Seat diagnosis / 내 자리 진단
+
+**Measure → Start measurement** with external stereo speakers. Keep the phone at ear height. Compare raw and fitted residuals, pin a channel’s largest gap, change one thing and retest. Clearing readings clears pins. The first two relative responses supply a three-band smoothed offset capped at ±4 dB. The third checks mean absolute error over 21 bands. Fitted views require high repeatability and ≥0.2 dB lower error. This is a same-seat check, with no physical material inference, playback EQ or independent accuracy claim.
+
+**측정 → 측정 시작** 전에 외부 스테레오 스피커를 연결하고 휴대폰을 귀 높이에 고정하세요. 채널별 최대 차이 대역을 저장하고 한 가지만 바꿔 재측정하세요. 측정 기록을 지우면 기준도 초기화됩니다. 처음 두 번의 상대 응답으로 인접 3대역을 평활화해 ±4 dB 안에서 보정합니다. 신뢰도가 높고 3회차 21대역 평균 절대 오차가 0.2 dB 이상 줄 때만 보정 비교가 열립니다. 같은 자리에서 예측을 점검하는 기능입니다. 벽 재질 추정이나 재생 EQ에는 적용되지 않습니다.
 
 ## Three ways to start · 시작하기
 

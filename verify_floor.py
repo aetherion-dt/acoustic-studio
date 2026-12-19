@@ -12,14 +12,15 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.goto(Path('Acoustic-Studio.html').resolve().as_uri())
     p.wait_for_function('stage.view.length===3')
+    p.tap('#theme')
     p.tap('#task01')
     p.wait_for_timeout(300)
-    print(errors)
+    assert not errors
     p.tap('[data-shape="1"]')
     p.screenshot(path='output/floor.png',scale='css')
     p.tap('#applyPlan')
     p.wait_for_timeout(300)
-    print(errors[:2])
+    assert not errors
     assert p.evaluate("design.plan.points.length===6 && validPlan(planGeometry())")
     assert p.evaluate("""()=>{
       const old=design.plan;
@@ -48,5 +49,29 @@ with sync_playwright() as pw:
     assert p.input_value('#dimension0')=='5',p.inner_text('#traceError')
     p.tap('#applyPlan')
     p.wait_for_function('data.cfg.size[0]===5')
+    p.tap('#theme')
+    p.tap('[data-tab="4"]')
+    p.evaluate("""()=>{
+      const base=relativeBands(curveFromIR(modelIR(0),24000));
+      const make=(gain)=>({channel:0,rows:repeatHz.map((hz,j)=>[hz,base[j]+(j<6?gain:0)])});
+      window.syntheticRuns=gain=>[make(gain),make(gain),make(gain)];
+      installRuns(syntheticRuns(6));
+    }""")
+    p.tap('#fitGap')
+    assert p.locator('#fitGap').evaluate('el=>el.classList.contains("active")')
+    p.tap('#saveBaseline')
+    p.evaluate('installRuns(syntheticRuns(3))')
+    assert '-3.0 dB' in p.inner_text('#repeatResults')
+    p.locator('#repeatResults').evaluate("el=>{const d=document.querySelector('#lab');d.scrollTop+=el.getBoundingClientRect().top-document.querySelector('#labTop').getBoundingClientRect().bottom-6}")
+    p.wait_for_timeout(350)
+    p.screenshot(path='output/diagnosis.png',scale='css')
+    p.evaluate('installRuns(syntheticRuns(0))')
+    assert not p.locator('#fitGap').count()
+    assert p.evaluate("""()=>{
+      const runs=syntheticRuns(6);
+      runs[2]=syntheticRuns(-6)[0];
+      installRuns(runs);
+      return lab.reading.grade===0&&!document.querySelector('#fitGap');
+    }""")
     assert not errors
     browser.close()

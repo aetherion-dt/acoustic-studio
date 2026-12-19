@@ -41,21 +41,32 @@ function createViewport(){
     Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13});
     sun.shadow.mapSize.set(1024,1024);
     scene.add(new T.HemisphereLight(0xe5f4ff,0x998377,1.95),sun);
-    box(X/2,Y/2,-.09,X,Y,.16,0x273950);
+    if(!isCustom())box(X/2,Y/2,-.09,X,Y,.16,0x273950);
     slab?.dispose();
     if(isCustom()){
       const geom=planGeometry();
       slab=new T.ShapeGeometry(new T.Shape(geom.points.map(([x,y])=>new T.Vector2(x,-y))));
       mesh(slab,0,0,0,1,1,1,alpha[4]>.3?0x607681:0xbf946e).rotation.x=-Math.PI/2;
+      // Cut each plank seam at the polygon intersections.
+      if(alpha[4]<=.3)for(let y=.22;y<Y;y+=.22){
+        const cuts=geom.edges.filter(e=>!e.post&&(e.a[1]>y)!==(e.b[1]>y))
+          .map(({a,b})=>a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])).sort((a,b)=>a-b);
+        for(let i=1;i<cuts.length;i+=2){
+          box((cuts[i-1]+cuts[i])/2,y,.001,cuts[i]-cuts[i-1],.009,.002,0x957456);
+        }
+      }
       for(const {a,b,len,normal,open,wall,post} of geom.edges){
         if(post)continue;
         const panel=new T.Group();
         scene.add(panel);
         panel.position.copy(V((a[0]+b[0])/2,(a[1]+b[1])/2,0));
         panel.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+        const base=box((a[0]+b[0])/2,(a[1]+b[1])/2,-.075,len,.045,.15,open?0x41cdb0:0x273950);
+        base.rotation.y=panel.rotation.y;
         box(0,0,.025,len,.1,.05,open?0x4bcab1:0x465267,panel);
         if(open)continue;
         box(0,0,Z/2,len,.08,Z,alpha[wall]>.4?0x53657c:0xd2dce5,panel);
+        if(alpha[wall]>.4)for(let t=.15;t<len;t+=.28)box(t-len/2,0,Z*.56,.24,.11,Z*.7,0x32465e,panel);
         box(0,0,Z,len,.1,.045,0x657891,panel);
         panel.userData.normal=normal;panels.push(panel);
       }

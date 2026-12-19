@@ -680,7 +680,7 @@ async function measureSweep(channel){
           if(order.length===1){lab.groups=null;lab.reading=runs[0];showReading()}
           else installRuns(runs);
           status.textContent=W("완료 · 같은 자리의 상대 응답","Complete · relative response at this seat");
-          $("lab").scrollTop=Math.max(0,$("lab").scrollTop+status.getBoundingClientRect().top-$("labTop").getBoundingClientRect().bottom-8);
+          $("lab").scrollTop=Math.max(0,$("lab").scrollTop+(order.length>1?$("repeatResults"):status).getBoundingClientRect().top-$("labTop").getBoundingClientRect().bottom-8);
         }catch{
           stop();status.textContent=W("분석 중단 · 입력과 출력 장치를 확인하세요.","Analysis stopped. Check input and output devices.");
         }
@@ -754,7 +754,7 @@ function measureLab(){
       $("micStatus").textContent=rows.length+" "+W("개 주파수","frequencies");showReading();
     }catch{$("micStatus").textContent=W("REW 형식과 주파수 범위를 확인하세요.","Check REW format and range.")}
   };
-  $("clearLab").onclick=()=>{lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  $("clearLab").onclick=()=>{lab.reference=null;lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
   $("printLab").onclick=()=>window.print();
   showReading();
 }

@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　19</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　20</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -2406,21 +2406,32 @@ function createViewport(){
     Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13});
     sun.shadow.mapSize.set(1024,1024);
     scene.add(new T.HemisphereLight(0xe5f4ff,0x998377,1.95),sun);
-    box(X/2,Y/2,-.09,X,Y,.16,0x273950);
+    if(!isCustom())box(X/2,Y/2,-.09,X,Y,.16,0x273950);
     slab?.dispose();
     if(isCustom()){
       const geom=planGeometry();
       slab=new T.ShapeGeometry(new T.Shape(geom.points.map(([x,y])=>new T.Vector2(x,-y))));
       mesh(slab,0,0,0,1,1,1,alpha[4]>.3?0x607681:0xbf946e).rotation.x=-Math.PI/2;
+      // Cut each plank seam at the polygon intersections.
+      if(alpha[4]<=.3)for(let y=.22;y<Y;y+=.22){
+        const cuts=geom.edges.filter(e=>!e.post&&(e.a[1]>y)!==(e.b[1]>y))
+          .map(({a,b})=>a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])).sort((a,b)=>a-b);
+        for(let i=1;i<cuts.length;i+=2){
+          box((cuts[i-1]+cuts[i])/2,y,.001,cuts[i]-cuts[i-1],.009,.002,0x957456);
+        }
+      }
       for(const {a,b,len,normal,open,wall,post} of geom.edges){
         if(post)continue;
         const panel=new T.Group();
         scene.add(panel);
         panel.position.copy(V((a[0]+b[0])/2,(a[1]+b[1])/2,0));
         panel.rotation.y=-Math.atan2(b[1]-a[1],b[0]-a[0]);
+        const base=box((a[0]+b[0])/2,(a[1]+b[1])/2,-.075,len,.045,.15,open?0x41cdb0:0x273950);
+        base.rotation.y=panel.rotation.y;
         box(0,0,.025,len,.1,.05,open?0x4bcab1:0x465267,panel);
         if(open)continue;
         box(0,0,Z/2,len,.08,Z,alpha[wall]>.4?0x53657c:0xd2dce5,panel);
+        if(alpha[wall]>.4)for(let t=.15;t<len;t+=.28)box(t-len/2,0,Z*.56,.24,.11,Z*.7,0x32465e,panel);
         box(0,0,Z,len,.1,.045,0x657891,panel);
         panel.userData.normal=normal;panels.push(panel);
       }
@@ -3669,7 +3680,7 @@ async function measureSweep(channel){
           if(order.length===1){lab.groups=null;lab.reading=runs[0];showReading()}
           else installRuns(runs);
           status.textContent=W("완료 · 같은 자리의 상대 응답","Complete · relative response at this seat");
-          $("lab").scrollTop=Math.max(0,$("lab").scrollTop+status.getBoundingClientRect().top-$("labTop").getBoundingClientRect().bottom-8);
+          $("lab").scrollTop=Math.max(0,$("lab").scrollTop+(order.length>1?$("repeatResults"):status).getBoundingClientRect().top-$("labTop").getBoundingClientRect().bottom-8);
         }catch{
           stop();status.textContent=W("분석 중단 · 입력과 출력 장치를 확인하세요.","Analysis stopped. Check input and output devices.");
         }
@@ -3743,7 +3754,7 @@ function measureLab(){
       $("micStatus").textContent=rows.length+" "+W("개 주파수","frequencies");showReading();
     }catch{$("micStatus").textContent=W("REW 형식과 주파수 범위를 확인하세요.","Check REW format and range.")}
   };
-  $("clearLab").onclick=()=>{lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
+  $("clearLab").onclick=()=>{lab.reference=null;lab.groups=null;lab.reading=null;markProgress([0,1,0,1,0,1],-1);$("rewFile").value="";$("micStatus").textContent="";showReading()};
   $("printLab").onclick=()=>window.print();
   showReading();
 }
@@ -3919,12 +3930,66 @@ function adviceFor(group,worst){
     W("저역이 예측보다 약합니다. EQ를 올리기 전에 좌석이나 벽과 스피커 사이 거리를 바꿔 비교하세요.","Bass falls below the model. Compare seat or speaker-to-wall distances before boosting EQ.");
   return W("스피커 각도와 마이크 방향, 가까운 반사면을 확인하세요. 한 번에 하나만 바꿔 재측정하세요.","Check toe-in, microphone orientation and nearby surfaces. Change one thing and repeat.");
 }
+
+// Fit two sweeps only. Evaluate against a separate third sweep at the same seat.
+function holdout(group,details){
+  const [a,b,c]=group.runs.slice(0,3).map(r=>relativeBands(r.rows));
+  const residual=details.map(({pred},i)=>(a[i]+b[i])/2-pred);
+  const offset=residual.map((v,i)=>clamp(((residual[i-1]??v)+2*v+(residual[i+1]??v))/4,-4,4));
+  const error=fit=>details.reduce((s,d,i)=>s+Math.abs(c[i]-d.pred-(fit?offset[i]:0)),0)/details.length;
+  const raw=error(false),fit=error(true);
+  const accepted=group.grade===2&&raw-fit>=.2;
+  return {raw,fit,accepted,offset};
+}
+function fitCard(m,check){
+  const {raw,fit,accepted}=check;
+  const bar=(n,label,color)=>`<div style="display:grid;grid-template-columns:65px 1fr 75px;align-items:center;gap:8px;margin:8px 0;font-size:13px"><span>${label}</span>
+    <div style="background:#829ab925;border-radius:8px"><div style="width:${100*n/Math.max(.1,raw,fit)}%;height:9px;border-radius:8px;background:${color}"></div></div>
+    <span>${fixed(n,2)} dB</span></div>`;
+  return `<div class="card" style="border:1px solid #829ab940">
+    <h3>${W("3회차 예측 오차","How well did the model predict sweep 3?")}</h3>
+    ${m.grade===2?bar(raw,W("원본","Raw"),"#94a5c2")+bar(fit,W("보정안","Fit"),accepted?"#35c5ac":"#e3aa67"):""}
+    <strong>${accepted?W("3회차 평균 오차 감소 ","Sweep 3 error reduced by ")+fixed(raw-fit,2)+" dB":
+    m.grade===2?W("차이가 작거나 커져 원본을 유지합니다.","No useful gain. Keeping the original."):W("반복 신뢰도 ‘높음’에서만 보정합니다.","Fit available with high repeatability.")}</strong>
+    <details><summary>${W("보정 방식과 한계","How this works")}</summary><p>${W("1·2회로 보정하고 3회로 확인합니다. 이 자리의 예측만 바뀝니다. 재생음이나 방 자체가 개선된 수치는 아닙니다.","Fit on sweeps 1–2 and check on 3. Only this seat’s prediction changes. Playback and physical acoustics are unchanged.")}</p></details>
+    ${accepted?`<div class="line"><button id="rawGap" class="active">${W("원본 차이","Raw gap")}</button><button id="fitGap">${W("보정 후 차이","Fitted gap")}</button></div>`:""}
+  </div>`;
+}
+
+function baselineCard(m,worst){
+  const old=lab.reference?.[m.channel];
+  const current=old&&m.ranges.find(r=>r.hz===old.hz);
+  const change=current?current.value-old.value:0;
+  const comparable=current&&m.grade===2&&Math.abs(change)>Math.max(current.span,old.span);
+  return `<div class="card">
+    <h3>${W("한 가지만 바꿔 다시 측정","Change one thing and remeasure")}</h3>
+    ${current?`<b>${old.hz} Hz　${change>0?"+":""}${fixed(change,1)} dB</b>
+    <p>${!comparable?W("반복 편차 내이거나 신뢰도가 낮습니다.","Within repeat spread or low confidence."):W("저장한 기준과의 상대 음량 변화입니다. 같은 기기와 방향을 유지하세요.","Relative level change from the saved baseline. Use the same device and orientation.")}</p>`:""}
+    <div class="line noPrint">
+    <button id="saveBaseline" ${m.grade!==2?"disabled":""}>${W("기준 저장","Pin channel")} · ${worst.hz} Hz</button>
+    <button id="retrySeat">${W("측정 준비","Set up retest")}</button></div>
+    <p>${W("신뢰도 높은 채널의 최대 차이 대역을 이 탭에서만 기억합니다.","Pin the largest gap for a high-confidence channel in this tab.")}</p>
+  </div>`;
+}
+
 function renderRepeats(m){
   const area=$("repeatResults");
   area.replaceChildren();
   if(!m?.ranges)return;
   const models=lab.groups.map(g=>g&&compareRuns(g));
   const {details,mae,worst}=models[m.channel];
+  const check=holdout(m,details);
+  if(stagePaths().some(t=>t.wall===-1&&t.i===m.channel&&t.blocked)){
+    const other=lab.groups[1-m.channel];
+    area.innerHTML='<div class="card">'+W("직접음 경로가 가려졌어요. 평면에서 좌석과 스피커 사이를 확인한 후 다시 비교하세요.","Direct path blocked. Check the seat and speakers in Plan before comparing.")+'</div>';
+    if(other){
+      const btn=document.createElement("button");
+      btn.textContent="LR"[other.channel]+" · "+gradeName(other.grade);
+      btn.onclick=()=>{lab.reading=other;$("testChannel").value=other.channel;showReading()};
+      area.append(btn);
+    }
+    return;
+  }
   const signed=v=>(v>0?"+":"")+fixed(v,1);
   const worstSpan=details.find(r=>r.span===m.max);
   const [a,b]=lab.groups;
@@ -3934,13 +3999,16 @@ function renderRepeats(m){
     <h3>${"LR"[m.channel]}　·　${W("반복 신뢰도","Repeatability")}　${gradeName(m.grade)}</h3>
     <div class="line"><div>${W("중앙 편차","Median spread")}<br><b>${fixed(m.typical,2)} dB</b></div>
     <div>${W("예측 차이 평균","Mean model gap")}<br><b>${fixed(mae,1)} dB</b></div></div>
-    <p>${W("최대 반복 편차","Largest spread")} ${worstSpan.hz} Hz · ${fixed(m.max,2)} dB</p>
+    <p style="margin:3px 0">${W("최대 반복 편차","Largest spread")} ${worstSpan.hz} Hz · ${fixed(m.max,2)} dB</p>
     <h3>${W("가장 큰 예측 차이","Largest model gap")} · ${worst.hz} Hz　${signed(worst.delta)} dB</h3>
-    <div>${adviceFor(m,worst)}</div>
+    <div style="border-left:3px solid var(--mint);padding:9px 12px;margin:10px 0;background:#7acabb12;border-radius:6px">${adviceFor(m,worst)}</div>
+    ${fitCard(m,check)}
+    <h3 id="gapTitle">${W("3회 이상 중앙값 − 원본 예측","Median − raw model")}</h3>
     <canvas id="gapChart" width="660" height="228" role="img" aria-label="${W("대역별 측정과 예측 차이","Measured minus predicted by band")}"></canvas>
     <p>${W("주황은 예측보다 강함 · 민트는 약함","Amber above model · mint below")} · Hz / dB${m.max>3?W(" · * 편차 3 dB 초과"," · * spread >3 dB"):""}</p>
     <p>${W("방 치수와 위치, 벽 재질을 맞춰 주세요. 실제 스피커와 마이크 특성도 차이에 포함됩니다.","Match room dimensions, positions and walls. Gaps include speaker and mic response.")}</p>
     ${similar?`<p>${W("좌우 응답이 매우 비슷합니다. 실제 스피커가 번갈아 울렸는지 확인하세요.","Very similar responses. Check that the physical speakers alternated.")}</p>`:""}
+    ${baselineCard(m,worst)}
     <details><summary>${W("21개 대역 · 측정 − 예측","21 bands · measured − predicted")}</summary>
     <p>${W("200–1600 Hz 기준 상대값 · 편차는 최댓값과 최솟값의 차이입니다. 같은 결과가 반복돼도 절대 정확도는 보장되지 않습니다.","Relative to 200–1600 Hz. Spread is maximum minus minimum. Repeatability cannot establish accuracy.")}</p>
     <table><thead><tr><th>Hz</th><th>${W("편차","Span")}</th><th>${W("측정","Mic")}</th><th>${W("예측","Model")}</th><th>Δ dB</th></tr></thead>
@@ -3950,6 +4018,20 @@ function renderRepeats(m){
     <div class="line noPrint">${m.runs.map((_,i)=>`<button data-export="${i}">${"LR"[m.channel]}${i+1} ↓</button>`).join("")}</div></details>
   </div>`;
   drawGaps(details);
+  if(check.accepted){
+    ["rawGap","fitGap"].forEach((id,i)=>$(id).onclick=()=>{
+      $("rawGap").classList.toggle("active",!i);
+      $("fitGap").classList.toggle("active",!!i);
+      $("gapTitle").textContent=i?W("측정 중앙값 − 보정 예측","Median − fitted model"):W("측정 중앙값 − 원본 예측","Median − raw model");
+      drawGaps(details.map((d,j)=>({...d,delta:d.delta-i*check.offset[j]})));
+    });
+  }
+  $("saveBaseline").onclick=()=>{
+    lab.reference??=[];
+    lab.reference[m.channel]={hz:worst.hz,value:worst.value,span:worst.span};
+    $("saveBaseline").textContent=W("저장됨 · 재측정하세요","Pinned · ready to retest");
+  };
+  $("retrySeat").onclick=()=>{$("lab").scrollTop=0;$("beginSweep").focus({preventScroll:true})};
   area.querySelectorAll("[data-result]").forEach(btn=>btn.onclick=()=>{
     lab.reading=lab.groups[+btn.dataset.result];$("testChannel").value=btn.dataset.result;showReading();
   });
@@ -4135,7 +4217,7 @@ function openDraft(){
   $("labTitle").textContent=W("내 방 만들기","Build my room");
   $("lab").scrollTop=0;
   $("labBody").innerHTML=`<div class="line" id="footChoices">${W(["직사각형","ㄱ자형","개방형","자유형"],["Box","L room","Open","Custom"]).map((t,i)=>`<button data-shape="${i}">${t}</button>`).join("")}</div>
-    <div id="traceSlot"></div>
+    <div id="traceSlot" style="margin-top:3px"></div>
     <div class="line" id="planSize"></div>
     <canvas width="800" height="620" id="floorPad" style="touch-action:none"></canvas>
     <output id="planInfo" aria-live="polite"></output>
@@ -4158,7 +4240,7 @@ function openDraft(){
     return f;
   });
   let photo=null,corners=[];
-  $("traceSlot").innerHTML=`<button id="loadMap" style="margin-top:8px">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
+  $("traceSlot").innerHTML=`<button id="loadMap">＋ ${W("평면도 사진으로 그리기","Trace a floor plan")}</button>
     <input id="mapFile" hidden type="file" accept="image/png,image/jpeg,image/webp">
     <div id="traceControls" hidden>
     <p>${W("위에서 본 평면도의 모서리를 순서대로 누르세요. 첫 벽의 실제 길이를 입력하세요. 사진은 이 기기에서만 처리됩니다.","Tap corners in sequence on a top-down plan. Enter the first wall length. Photos stay on this device.")}</p>
@@ -4232,7 +4314,7 @@ function openDraft(){
     }
     c.beginPath();g.points.forEach((q,i)=>i?c.lineTo(...point(q)):c.moveTo(...point(q)));
     c.closePath();c.fillStyle="#49d0af2e";c.fill();
-    c.textAlign="center";c.font="bold 25px system-ui";
+    c.textAlign="center";c.font="bold 30px system-ui";
     for(const e of g.edges){
       const a=point(e.a),b=point(e.b);
       c.strokeStyle=e.open?"#ffb975":"#71e4c8";c.lineWidth=5;c.setLineDash(e.open?[12,10]:[]);
@@ -4330,12 +4412,12 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #loadMap{width:100%;border-style:dashed}
 #lab #traceError{font-size:13px;color:#dc8551}
 #lab #traceControls .line{margin:8px 0}
-#lab #planSize{margin:8px 0}
+#lab #planSize{margin:4px 0}
 #planSize input{display:block;width:100%;background:#83a5d017;color:inherit;border:1px solid #879dc74a;border-radius:9px;padding:9px 6px;font-size:16px}
 #lab :is(#footChoices,#toolsPlan) button{padding:6px 2px;font-size:12px}
 @media(max-width:600px){#lab #floorPad{width:min(100%,38dvh);margin:auto;height:auto} }
 #lab #applyPlan{flex:1.55}
-#lab #toolsPlan{margin:10px 0}
+#lab #toolsPlan{margin:3px 0}
 #planInfo{font-size:14px}
 #lab #planHint{margin:4px 0}
 </style>`);
