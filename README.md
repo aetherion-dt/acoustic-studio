@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V29 · Mobile measurement**<br>
+**V30 · Room report**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
@@ -391,3 +391,11 @@ The median rejects isolated tails. Hz labels indicate correlated sweep segments 
 Launch directly into measurement. The installed web shortcut requires a connection. Each sweep shows remaining time. The phone guide has its own language control.
 
 測定ガイドの言語ボタンで日本語に切り替えます。詳細ツールは韓国語・英語です。
+
+### V30 · Room report
+
+음악·영화·녹음·회의·생활 중 목적을 고르고 한 가지씩 시험하세요. 원형 막대는 후반/초반 전력비입니다.
+
+The ring shows late/early mean power. Consistent requires three attempts, ≤1 dB spread, ≥20 dB minimum margin and processing reported off. Suggestions are experiments, not diagnoses. Different sample rates or processing settings suppress direction.
+
+音楽・映画・録音・会議・日常から選択。円は後期と初期の平均パワー比です。

@@ -4454,8 +4454,9 @@ function phoneReport(result){
     return;
   }
   const ref=lab.phoneRef,delta=ref?result.value-ref.value:0;
-  const clear=ref&&Math.abs(delta)>Math.max(1,ref.spread,result.spread);
-  const title=!ref?Q("첫 비교 기준을 만드세요","Set a starting point","基準を設定"):
+  const compatible=!ref||(ref.fs===result.fs&&ref.processing===result.processing);
+  const clear=compatible&&ref&&Math.abs(delta)>Math.max(1,ref.spread,result.spread);
+  const title=!compatible?Q("입력 조건이 달라요","Input settings changed","入力条件が変わりました"):!ref?Q("첫 비교 기준을 만드세요","Set a starting point","基準を設定"):
     !clear?Q("뚜렷한 변화가 없어요","No clear change","明確な変化なし"):
     delta<0?Q("울림이 더 빨리 줄었어요","Faster decay","響きが短くなりました"):Q("울림이 더 오래 남아요","More lingering energy","響きが長くなりました");
   const tip=!ref?W("기준을 저장한 뒤 두꺼운 커튼을 닫아 보세요. 같은 위치와 음량으로 다시 측정하세요.","Pin this reading. Close heavy curtains and repeat at the same position and volume."):
@@ -4467,17 +4468,19 @@ function phoneReport(result){
   panel.innerHTML=`<small>${W("반복 편차","Repeat spread")}　${fixed(result.spread,1)} dB</small>
     ${result.attempts?`<p>${W("채택","Kept")} ${result.values.length}/${result.attempts} · ${W("최소 신호 차이","Min. margin")} ${fixed(result.margin,1)} dB<br>${W("일관된 신호","Consistent signal")} · ${result.bands.join(" / ")||"—"} Hz</p>`:""}
     <h2>${title}</h2>
+    <section id="coach"></section>
     ${ref?bar(ref,W("기준","Before")):""}${bar(result,W("현재","Now"))}
     <p>${W("막대가 짧을수록 초반 대비 후반 울림이 약합니다.","Shorter bars indicate less late energy relative to early energy.")}</p>
-    <div class="nextTry">${tip}</div>
+    <div class="nextTry">${!compatible?Q("기준을 새로 저장하세요.","Pin a new baseline.","基準を再設定してください。"):ref&&clear?tip:Q("기준 저장 후 한 가지만 바꿔 다시 측정하세요.","Pin a baseline and change one thing before retesting.","基準を保存し、1つだけ変更して再測定します。")}</div>
     <div class="line"><button id="pinPhone">${Q("현재 기준 저장","Pin current","基準を保存")}</button>
     <button id="repeatPhone" class="active">${Q("다시 측정","Retest","再測定")}</button></div>
     <details id="twinFit"></details>
     <details><summary>${W("판정 기준과 한계","Method & limits")}</summary>
     <p>${W("20–80 ms 대비 80–240 ms의 평균 에너지입니다. 1 dB와 두 편차를 모두 넘는 변화만 표시합니다. 기기 처리 영향이 포함되며 절대 잔향 시간이나 명료도가 아닙니다.","Mean power at 80–240 ms relative to 20–80 ms. Changes must exceed 1 dB and both spreads. Includes device effects. Cannot establish RT60 or clarity.")}</p>
     <p>${result.processing}</p><button id="forgetPhone">${W("기록 지우기","Clear readings")}</button></details>`;
+  roomCoach(result);
   twinCard(result);
-  $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result)};
+  $("pinPhone").onclick=()=>{lab.phoneRef=result;phoneReport(result);$("pinPhone").textContent=Q("✓ 기준 저장됨","✓ Pinned","✓ 保存済み")};
   $("repeatPhone").onclick=()=>$("quickStart").click();
   $("forgetPhone").onclick=()=>{lab.twin=null;designReport();lab.phoneRef=lab.phone=null;lab.spots=[];lab.spot=null;phoneSpots();panel.replaceChildren()};
 }
@@ -4596,6 +4599,40 @@ function Q(ko,en,ja){
   if(lab.locale==null&&/^[012]$/.test(preferences.getItem("phoneLocale")))lab.locale=+preferences.getItem("phoneLocale");
   return [ko,en,ja][lab.locale??(english?1:0)];
 }
+
+function roomCoach(result){
+  const goals=[
+    [Q("음악","Music","音楽"),Q("좌석을 벽에서 30 cm 앞으로 옮긴 뒤 같은 곡의 보컬 위치를 비교하세요.","Move the seat 30 cm from the wall. Listen for vocal focus on the same track.","席を壁から30 cm前に動かし、同じ曲の歌声を比べます。")],
+    [Q("영화","Film","映画"),Q("커튼을 닫고 같은 대사를 들어 보세요.","Close the curtains and replay the same dialogue.","カーテンを閉じ、同じ台詞を聞き比べます。")],
+    [Q("녹음","Recording","録音"),Q("옆 벽에 두꺼운 천을 걸고 같은 문장을 녹음해 비교하세요.","Hang a thick blanket along a side wall and record the same phrase.","横の壁に厚い布を掛け、同じ文を録音します。")],
+    [Q("회의","Calls","会議"),Q("책상을 벽에서 20 cm 떼고 같은 자리에서 말소리를 확인하세요.","Move the desk 20 cm away from the wall and compare speech.","机を壁から20 cm離し、声を比べます。")],
+    [Q("생활","Living","日常"),Q("러그를 한 장 깔고 같은 자리에서 다시 측정하세요.","Try a rug, then retest at the same spot.","ラグを敷き、同じ位置で再測定します。")]
+  ];
+  const strong=result.margin>=20&&result.spread<=1&&!/[?]|ON/.test(result.processing)&&result.attempts===3;
+  const note=strong?Q("반복 일치","Consistent","安定"):Q("참고용","Indicative","参考値");
+  const index=lab.goalIndex??0;
+  const host=$("coach");
+  host.innerHTML=`<div class="gauge" style="--amount:${Math.min(100,100*10**(result.value/10))}%"><b>${fixed(result.value,1)}<br>dB</b></div>
+    <div><small>${note}</small><strong>${Q("초반 대비 후반 에너지","Late vs early power","初期に対する後期の強さ")}</strong>
+    ${Q("낮을수록 빨리 줄어요","Lower means less lingering","低いほど響きが短い")}</div>
+    <div class="goalList">${goals.map(([name],i)=>`<button aria-pressed="${i===index}" data-use="${i}">${name}</button>`).join("")}</div>
+    <div class="experiment"><b>${Q("다음 실험","Next experiment","次の試み")}</b> · ${goals[index][1]}</div>`;
+  host.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    lab.goalIndex=+b.dataset.use;roomCoach(result);
+    host.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+  });
+}
+document.head.insertAdjacentHTML("beforeend",`<style>
+#coach{display:grid;grid-template-columns:80px 1fr;gap:13px;align-items:center;font-size:13px;line-height:1.55;margin:14px 0}
+#coach .gauge{display:grid;place-items:center;border-radius:50%;height:80px;background:conic-gradient(#3bd4bc var(--amount),#779abe38 0)}
+#coach .gauge b{display:grid;place-content:center;border-radius:50%;width:70px;height:70px;background:#102338;color:#efffff;text-align:center;font:700 15px/1.3 system-ui}
+#coach strong{display:block;font-size:16px}
+#coach .experiment,#coach .goalList{grid-column:1/-1}
+#coach .goalList{display:flex;flex-wrap:wrap;gap:5px}
+#coach button{font-size:12px;padding:4px 8px;flex:auto}
+#coach button[aria-pressed=true]{background:#58dec2;color:#092b35}
+#coach .experiment{border-left:3px solid #46c6af;background:#61b3bb15;padding:10px 12px;border-radius:0 10px 10px 0}
+</style>`);
 </script>
   <script>// Clockwise in screen coordinates. Geometry is normalized to the room bounds.
 function emptyPlan(){

@@ -24,6 +24,19 @@ with sync_playwright() as pw:
       return !test([-8,-8,-15])&&test([-8,-8,-15,-8]).value===-8&&
         !test([-8,-8,-15,-15])&&!test([null,null,null,-7,-7,-7]);
     }""")
+    # Delayed synthetic sweep with two discrete reflections, no hardware.
+    responses=p.evaluate("""()=>{
+   const out=[];
+   for(const fs of [44100,48000]){
+     const x=sweep(fs),y=new Float32Array(fs*4.4);
+     for(let i=0;i<x.length;i++)for(const [delay,g] of [[.4,1],[.44,.35],[.52,.12]])y[i+Math.round(delay*fs)]+=g*x[i];
+     const {ir,lag}=deconvolve(x,y,fs,true);
+     out.push([fs,lag/fs,tailSample(ir,fs),sweepCoverage(x,y,fs,lag,inputCheck(y,fs,.05))])
+   }
+   return out;
+ }""")
+    for fs,lag,ratio,coverage in responses:
+        assert abs(lag-.4)<1/fs and abs(ratio+13.56)<.05 and len(coverage)==5
     p.tap('[data-tab="4"]')
     for _ in range(3):
         p.tap('#phoneLang')
@@ -38,6 +51,9 @@ with sync_playwright() as pw:
     }""")
     p.screenshot(path="output/quick.png",scale="css")
     p.evaluate("phoneReport({value:-8,spread:1,processing:'Test'})")
+    for i in range(5):
+        p.tap(f'[data-use="{i}"]')
+        assert p.locator(f'[data-use="{i}"]').get_attribute('aria-pressed')=='true'
     assert '8.0' in p.inner_text('#phoneResult')
     p.tap('#pinPhone')
     p.evaluate("phoneReport({value:-12,spread:.5,processing:'Test'})")
