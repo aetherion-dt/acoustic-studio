@@ -915,7 +915,7 @@ SOFTWARE.
     }
   </style>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　17</small
+    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　18</small
     ><button id="lang" aria-label="Language">EN</button
     ><button id="theme">☀ 라이트</button>
   </header>
@@ -2036,6 +2036,7 @@ function balancePoint(pair,p) {
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
 function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
+  if(isCustom())return polygonPaths(room,toe,pattern);
   const {pair,p}=room, {size}=data.cfg,alpha=treatedAlpha();
   const list=[];
   pair.forEach((s,i)=>{
@@ -2070,6 +2071,11 @@ function report() {
     ms<.03?words("도착 시간 차이 0.03 ms 미만 · 음량과 반사는 다를 수 있어요.","Under 0.03 ms apart. Levels and reflections can still differ."):
     words("같은 거리의 자리까지 ","Move ")+shift.toFixed(2)+words(" m · 점선 원을 확인하세요."," m to the dashed marker for equal distances.");
   $("align").disabled=!target;
+  if(l.blocked||r.blocked){
+    $("finding").textContent=words("직접음 차단","Direct sound blocked");
+    $("action").textContent=words("평면에서 기둥과 벽을 피해 좌석을 옮겨 보세요.","Move the seat so both speakers are in sight.");
+    $("align").disabled=true;
+  }
   $("align").classList.toggle("on",ms<.03);
   $("offset").classList.toggle("on",!!target && ms>=.03 && first==="L");
   $("offset").disabled=!target;
@@ -2255,6 +2261,7 @@ function connectStage(src,bus) {
 function tuneStage(initial=false) {
   if(!stage.routes.length || !spatial()) return;
   const paths=stagePaths(), yaw=stage.yaw*Math.PI/180;
+  if(paths.length!==stage.routes.length)return;
   const norm=Math.max(1,Math.sqrt(paths.reduce((n,r)=>n+r.amp*r.amp,0)));
   const set=(param,value)=>{
     if(initial) param.value=value;
@@ -2294,7 +2301,8 @@ function drawStage({g,P,face,dot,text,ray,furniture}) {
     g.beginPath();g.arc(...P(q),11,0,Math.PI*2);
     g.setLineDash([3,3]);g.strokeStyle=mint;g.lineWidth=2;g.stroke();g.setLineDash([]);
   }
-  for(const {i,wall,bounce} of stagePaths()){
+  for(const {i,wall,bounce,blocked} of stagePaths()){
+    if(blocked)continue;
     if(stage.solo!=="both" && stage.solo!=="LR"[i]) continue;
     if(wall<0) ray([pair[i],p],colors[i],2.3,[]);
     else if($("rays").checked && (iso||wall<4)) ray([pair[i],bounce,p],colors[i]+"aa",1,[5,5]);
@@ -2524,6 +2532,7 @@ function createViewport(){
     if(design.grid){
       for(let i=0;i<18;i++)for(let j=0;j<13;j++){
         const x=X*(i+.5)/18,y=Y*(j+.5)/13;
+        if(isCustom()&&!inRoom([x,y]))continue;
         const v=clamp((fieldAt(x,y)+24)/30,0,1);
         const point=mesh(ball,x,y,p[2],.027+.035*v,.027+.035*v,.027+.035*v,
           [0x475cdf,0x468ee9,0x60c7fa,0x64e2ba,0xe7da77,0xff9750,0xff5346][Math.round(6*v)]);
@@ -2646,7 +2655,7 @@ function roomEstimates(a=treatedAlpha()){
   [x,y,z].forEach((s,i)=>{
     for(let n=1;n*343/(2*s)<=200;n++)modes.push({hz:n*343/(2*s),axis:"XYZ"[i],n});
   });
-  return {rt:.161*x*y*z/area,modes:modes.sort((a,b)=>a.hz-b.hz)};
+  return {rt:customRT(a)??.161*x*y*z/area,modes:modes.sort((a,b)=>a.hz-b.hz)};
 }
 function designReport(){
   if(!$("designNav"))return;
@@ -2656,20 +2665,20 @@ function designReport(){
   const w=words, m=metrics(stage), {rt,modes}=roomEstimates();
   const {pair,p}=layout();
   const reflections=m.paths.filter(t=>t.wall>=0).sort((a,b)=>b.amp-a.amp);
-  const peak=reflections[0], gap=peak.d-m.paths[peak.i*7].d;
+  const peak=reflections[0], gap=peak.d-m.paths.find(t=>t.i===peak.i&&t.wall<0).d;
   const fmt=q=>q.map(v=>fixed(v)).join(" / ");
   const tile=(name,value,caption)=>'<div><small>'+name+'</small><strong>'+value+'</strong><small>'+caption+'</small></div>';
   $("insights").innerHTML=
     tile(w("예상 잔향 RT60","Estimated RT60"),fixed(rt)+" s",w("사빈식 · 광대역","Sabine · broadband"))+
     tile(w("저역 축 모드","Axial fundamentals"),fixed(modes[0].hz,1)+" Hz",w("최저 공진 후보","Lowest resonance"))+
     tile(w("경계 간섭 SBIR","Boundary interference"),gap>.001?Math.round(343/(2*gap))+" Hz":"—",w("최강 반사와 역위상","First opposition"))+
-    tile(w("직접음 L − R","Direct L − R"),fixed(m.level,1)+" dB",w("머리 중심 기준","At head centre"));
-  $("early").textContent=w("강한 초기 반사 · ","Strongest first reflection · ")+"LR"[peak.i]+" → "+wallNames()[peak.wall]+" · XYZ "+fmt(peak.bounce)+" m · +"+fixed(gap/343*1000)+" ms";
+    tile(w("직접음 L − R","Direct L − R"),m.paths.some(t=>t.wall<0&&t.blocked)?"—":fixed(m.level,1)+" dB",w("머리 중심 기준","At head centre"));
+  $("early").textContent=!peak.amp?w("유효한 반사 없음","No valid reflection"):w("강한 초기 반사 · ","Strongest first reflection · ")+"LR"[peak.i]+" → "+wallNames()[peak.wall]+" · XYZ "+fmt(peak.bounce)+" m · +"+fixed(gap/343*1000)+" ms";
   if($("modesList").dataset.size!==String(data.cfg.size)){
     $("modesList").dataset.size=String(data.cfg.size);
     $("modesList").innerHTML=modes.map(t=>'<button data-hz="'+fixed(t.hz,1)+'">'+t.axis+t.n+' · '+fixed(t.hz,1)+'</button>').join("");
   }
-  $("points").innerHTML=reflections.map(t=>"<div>"+"LR"[t.i]+" · "+wallNames()[t.wall]+"　"+fmt(t.bounce)+" m</div>").join("");
+  $("points").innerHTML=reflections.filter(t=>!t.blocked).map(t=>"<div>"+"LR"[t.i]+" · "+wallNames()[t.wall]+"　"+fmt(t.bounce)+" m</div>").join("");
   $("axis").textContent=w("스테레오 중심 경향","Direct image bias")+" · "+(Math.abs(m.level)<.2?w("중앙","Centre"):m.level>0?"L":"R")+" · "+w("반사 에너지 L − R ","Reflected energy L − R ")+fixed(m.reflection,1)+" dB";
   $("balance").value=clamp(-m.level,-9,9);
   $("clash").textContent=[...pair,p].some(collision)?w("가구와 위치가 겹칩니다.","Placement overlaps furniture."):"";
@@ -2761,11 +2770,12 @@ function fieldAt(x,y){
 function planLayer({P,face,g,text}){
   const [X,Y]=data.cfg.size;
   if(design.heat){
-    const key=JSON.stringify([data.cfg,snapshotRig(),stage.solo,design.freq,treatedAlpha()]);
+    const key=JSON.stringify([design.plan,data.cfg,snapshotRig(),stage.solo,design.freq,treatedAlpha()]);
     if(key!==design.key){
       const img=document.createElement("canvas");img.width=64;img.height=48;
       const c=img.getContext("2d");
       for(let i=0;i<64;i++)for(let j=0;j<48;j++){
+        if(isCustom()&&!inRoom([(i+.5)*X/64,(j+.5)*Y/48],planGeometry(),0))continue;
         const db=fieldAt((i+.5)*X/64,(j+.5)*Y/48);
         c.fillStyle="hsl("+(235-225*clamp((db+24)/30,0,1))+" 74% 52%)";
         c.fillRect(i,j,1,1);
@@ -2783,7 +2793,7 @@ function planLayer({P,face,g,text}){
     text(words(...catalog[o.type]),x,y+4,"white");
   });
   if($("rays").checked){
-    for(const t of stagePaths())if(t.wall>=0&&t.wall<4){
+    for(const t of stagePaths())if(!t.blocked&&t.wall>=0&&t.wall<4){
       const [x,y]=P(t.bounce);
       g.fillStyle=t.i?"#ffb755":"#66ffdf";g.beginPath();g.arc(x,y,5,0,Math.PI*2);g.fill();
     }
@@ -3306,6 +3316,14 @@ function transform(samples, n) {
 function modelIR(channel,alpha=treatedAlpha()){
   const {p,pair}=layout(),s=pair[channel],dims=data.cfg.size;
   const dist=Math.hypot(...s.map((v,k)=>v-p[k])),ir=new Float64Array(16384);
+  if(isCustom()){
+    for(const path of polygonPaths(layout(),stage.toe,stage.pattern,alpha)){
+      if(path.i!==channel||path.blocked)continue;
+      const t=Math.max(0,(path.d-dist)*24000/343),k=Math.floor(t);
+      ir[k]+=path.amp*(1-t+k);ir[k+1]+=path.amp*(t-k);
+    }
+    return ir;
+  }
   const axes=s.map((v,k)=>Array.from({length:37},(_,j)=>{
     const n=j-18,h=Math.abs(n),odd=h%2,pairs=h>>1;
     const gain=Math.sqrt((1-alpha[2*k])**(pairs+(odd&&n<0?1:0))*
@@ -3377,7 +3395,7 @@ function analysisLab(ch=0){
   const {modes}=roomEstimates();
   const paths=stagePaths().filter(t=>t.i===ch);
   const first=paths.slice(1).sort((a,b)=>b.amp-a.amp)[0],delta=first.d-paths[0].d;
-  $("labBody").innerHTML=`<p>${W("18차 반사 예측 · 서브 제외 · 청취는 1차 반사","Order 18 prediction · mains only · first-order playback")}</p>
+  $("labBody").innerHTML=`<p>${isCustom()?W("자유형 · 1차 반사 · 모드는 외곽 치수 기준","Custom · first reflections · modes use bounding dimensions"):W("18차 반사 예측 · 서브 제외 · 청취는 1차 반사","Order 18 prediction · mains only · first-order playback")}</p>
   ${labChart("frLab")}<p>${W("민트 L · 주황 R · 직접음 기준","Mint L · amber R · relative to direct sound")}</p>
   <div class="line"><button id="anaL">L</button><button id="anaR">R</button></div>
   <div class="card"><h3>SBIR · ${wallNames()[first.wall]}　${delta>.001?Math.round(343/(2*delta))+" Hz":"—"}</h3>
@@ -3389,6 +3407,7 @@ function analysisLab(ch=0){
   <div class="line"><b>Hz</b><b>EDT · s</b><b>RT60 · s</b></div>
   ${rows.map(([f,m])=>`<div class="line"><span>${f}</span><output>${metricText(m.edt)}</output><output>${metricText(m.rt)}</output></div>`).join("")}
   <p>${W("T20 외삽 · 반사 차수 제한으로 잔향이 짧게 추정될 수 있습니다.","T20 extrapolation · finite reflection order can shorten estimates.")}</p></div>`;
+  if(isCustom())$("labBody").lastElementChild.hidden=true;
   ["anaL","anaR"].forEach((id,i)=>{
     $(id).classList.toggle("active",ch===i);
     $(id).onclick=()=>analysisLab(i);
@@ -3400,7 +3419,7 @@ function analysisLab(ch=0){
       const lo=Math.round(k/2**(1/24)),hi=Math.round(k*2**(1/24));
       let sum=0;
       for(let j=lo;j<=hi;j++)sum+=10**(db[j]/10);
-      return 10*Math.log10(sum/(hi-lo+1))-20*Math.log10(Math.max(1e-7,x[0]));
+      return 10*Math.log10(sum/(hi-lo+1))-20*Math.log10(Math.max(1e-7,x[0]||Math.max(...x)));
     };
   }),"L / R     ·     dB    /    Hz     ·     1/12 oct");
   const g=graphBase("waterLab","WATERFALL    ·    20 – 300 Hz     /     0 – 160 ms");
@@ -3452,7 +3471,8 @@ function treatmentLab(){
   <button id="gridLab">${W("3D 음압 격자","3D pressure grid")} · ${design.freq} Hz　${design.grid?"ON":"OFF"}</button>
   <p>${W("파랑 −24 → 빨강 +6 dB · 귀 높이의 상대 음압 · WebGL 필요","Blue −24 → red +6 dB · ear-height relative pressure · requires WebGL")}</p>`;
   const peak=stagePaths().filter(t=>t.wall>=0&&t.wall<4).sort((a,b)=>b.amp-a.amp)[0];
-  $("bounceLab").textContent=wallNames()[peak.wall]+" · XYZ "+peak.bounce.map(n=>fixed(n)).join(" / ")+" m";
+  $("panelLab").disabled=!peak.amp;
+  $("bounceLab").textContent=!peak.amp?"—":wallNames()[peak.wall]+" · XYZ "+peak.bounce.map(n=>fixed(n)).join(" / ")+" m";
   ["beforeLab","afterLab"].forEach((id,i)=>{
     $(id).classList.toggle("active",!!i===design.treated);
     $(id).onclick=()=>{design.treated=!!i;if(stage.mode==="dry")modeChange("phones");refreshStage();treatmentLab()};
@@ -3671,7 +3691,7 @@ function showReading(){
   const fmt=s=>`EDT ${metricText(s.edt)} s　C50 ${metricText(s.c50,1)} dB　C80 ${metricText(s.c80,1)} dB`;
   $("roomLab").textContent="AETHERION　/　"+data.cfg.size.join(" × ")+" m　·　XYZ "+layout().p.map(v=>fixed(v)).join(" / ")+" m";
   $("legendLab").textContent=W("민트 · 예측","Mint · model")+(m?W("　주황 · ","　Amber · ")+m.type:"");
-  $("modelLab").textContent=W("예측　","Model　")+fmt(stats);
+  $("modelLab").textContent=isCustom()?W("자유형 · 1차 반사만 계산","Custom · first reflections only"):W("예측　","Model　")+fmt(stats);
   $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
   $("captureInfo").textContent=m?.processing?m.fs+" Hz · "+m.processing+" · "+W("? 미보고","? unreported"):"";
   $("readingCSV").hidden=!m;
@@ -4246,6 +4266,49 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #planInfo{font-size:14px}
 #lab #planHint{margin:4px 0}
 </style>`);
+
+// Only interior hits are specular. A ray grazing a corner is conservatively dropped.
+function clearLeg(a,b,g){
+  return !g.edges.some(({a:c,b:d})=>{
+    const s=orient(c,d,a),t=orient(c,d,b);
+    return s*t<0&&Math.min(Math.abs(s),Math.abs(t))>1e-8&&orient(a,b,c)*orient(a,b,d)<=1e-9;
+  });
+}
+function polygonPaths({pair,p},toe,pattern,alpha=treatedAlpha()){
+  const g=planGeometry(),out=[];
+  pair.forEach((s,i)=>{
+    const angle=(i?1:-1)*toe*Math.PI/180;
+    const clear=clearLeg(s,p,g);
+    function add(wall,image,bounce,valid){
+      const delta=image.map((v,k)=>v-p[k]),d=Math.hypot(...delta);
+      const dir=bounce.map((v,k)=>v-s[k]);
+      const aim=(dir[0]*Math.cos(angle)+dir[1]*Math.sin(angle))/Math.max(.001,Math.hypot(...dir));
+      const amp=valid?(1-pattern+pattern*aim)*Math.sqrt(1-(alpha[wall]||0))/Math.max(.35,d):0;
+      out.push({wall,i,bounce,d,amp,delta,blocked:!valid});
+    }
+    add(-1,s,p,clear);
+    for(const {a,b,len,normal:n,open,wall} of g.edges){
+      const h=orient(a,b,s)/len,k=orient(a,b,p)/len;
+      const image=[s[0]-2*h*n[0],s[1]-2*h*n[1],s[2]];
+      const hit=p.map((v,j)=>v+(image[j]-v)*k/Math.max(1e-6,h+k));
+      const valid=!open&&h>0&&k>0&&segmentDistance(hit,a,b)<1e-7&&
+        [a,b].every(q=>Math.hypot(q[0]-hit[0],q[1]-hit[1])>.0001)&&clearLeg(p,hit,g)&&clearLeg(s,hit,g);
+      add(wall,image,valid?hit:p,valid);
+    }
+    for(const wall of [4,5]){
+      const z=wall===4?0:data.cfg.size[2],image=[s[0],s[1],2*z-s[2]];
+      add(wall,image,p.map((v,j)=>v+(image[j]-v)*(z-p[2])/(image[2]-p[2])),clear);
+    }
+  });
+  return out;
+}
+
+function customRT(a){
+  if(!isCustom())return null;
+  const {edges,area}=planGeometry(),z=data.cfg.size[2];
+  const loss=edges.reduce((sum,e)=>sum+e.len*z*(e.open?1:a[e.wall]),area*(a[4]+a[5]));
+  return .161*area*z/loss;
+}
 </script>
   <script>const $ = (id) => document.getElementById(id);
 let currentTrack;

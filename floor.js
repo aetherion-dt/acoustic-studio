@@ -204,3 +204,46 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #planInfo{font-size:14px}
 #lab #planHint{margin:4px 0}
 </style>`);
+
+// Only interior hits are specular. A ray grazing a corner is conservatively dropped.
+function clearLeg(a,b,g){
+  return !g.edges.some(({a:c,b:d})=>{
+    const s=orient(c,d,a),t=orient(c,d,b);
+    return s*t<0&&Math.min(Math.abs(s),Math.abs(t))>1e-8&&orient(a,b,c)*orient(a,b,d)<=1e-9;
+  });
+}
+function polygonPaths({pair,p},toe,pattern,alpha=treatedAlpha()){
+  const g=planGeometry(),out=[];
+  pair.forEach((s,i)=>{
+    const angle=(i?1:-1)*toe*Math.PI/180;
+    const clear=clearLeg(s,p,g);
+    function add(wall,image,bounce,valid){
+      const delta=image.map((v,k)=>v-p[k]),d=Math.hypot(...delta);
+      const dir=bounce.map((v,k)=>v-s[k]);
+      const aim=(dir[0]*Math.cos(angle)+dir[1]*Math.sin(angle))/Math.max(.001,Math.hypot(...dir));
+      const amp=valid?(1-pattern+pattern*aim)*Math.sqrt(1-(alpha[wall]||0))/Math.max(.35,d):0;
+      out.push({wall,i,bounce,d,amp,delta,blocked:!valid});
+    }
+    add(-1,s,p,clear);
+    for(const {a,b,len,normal:n,open,wall} of g.edges){
+      const h=orient(a,b,s)/len,k=orient(a,b,p)/len;
+      const image=[s[0]-2*h*n[0],s[1]-2*h*n[1],s[2]];
+      const hit=p.map((v,j)=>v+(image[j]-v)*k/Math.max(1e-6,h+k));
+      const valid=!open&&h>0&&k>0&&segmentDistance(hit,a,b)<1e-7&&
+        [a,b].every(q=>Math.hypot(q[0]-hit[0],q[1]-hit[1])>.0001)&&clearLeg(p,hit,g)&&clearLeg(s,hit,g);
+      add(wall,image,valid?hit:p,valid);
+    }
+    for(const wall of [4,5]){
+      const z=wall===4?0:data.cfg.size[2],image=[s[0],s[1],2*z-s[2]];
+      add(wall,image,p.map((v,j)=>v+(image[j]-v)*(z-p[2])/(image[2]-p[2])),clear);
+    }
+  });
+  return out;
+}
+
+function customRT(a){
+  if(!isCustom())return null;
+  const {edges,area}=planGeometry(),z=data.cfg.size[2];
+  const loss=edges.reduce((sum,e)=>sum+e.len*z*(e.open?1:a[e.wall]),area*(a[4]+a[5]));
+  return .161*area*z/loss;
+}

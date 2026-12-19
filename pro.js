@@ -327,6 +327,14 @@ function transform(samples, n) {
 function modelIR(channel,alpha=treatedAlpha()){
   const {p,pair}=layout(),s=pair[channel],dims=data.cfg.size;
   const dist=Math.hypot(...s.map((v,k)=>v-p[k])),ir=new Float64Array(16384);
+  if(isCustom()){
+    for(const path of polygonPaths(layout(),stage.toe,stage.pattern,alpha)){
+      if(path.i!==channel||path.blocked)continue;
+      const t=Math.max(0,(path.d-dist)*24000/343),k=Math.floor(t);
+      ir[k]+=path.amp*(1-t+k);ir[k+1]+=path.amp*(t-k);
+    }
+    return ir;
+  }
   const axes=s.map((v,k)=>Array.from({length:37},(_,j)=>{
     const n=j-18,h=Math.abs(n),odd=h%2,pairs=h>>1;
     const gain=Math.sqrt((1-alpha[2*k])**(pairs+(odd&&n<0?1:0))*
@@ -398,7 +406,7 @@ function analysisLab(ch=0){
   const {modes}=roomEstimates();
   const paths=stagePaths().filter(t=>t.i===ch);
   const first=paths.slice(1).sort((a,b)=>b.amp-a.amp)[0],delta=first.d-paths[0].d;
-  $("labBody").innerHTML=`<p>${W("18차 반사 예측 · 서브 제외 · 청취는 1차 반사","Order 18 prediction · mains only · first-order playback")}</p>
+  $("labBody").innerHTML=`<p>${isCustom()?W("자유형 · 1차 반사 · 모드는 외곽 치수 기준","Custom · first reflections · modes use bounding dimensions"):W("18차 반사 예측 · 서브 제외 · 청취는 1차 반사","Order 18 prediction · mains only · first-order playback")}</p>
   ${labChart("frLab")}<p>${W("민트 L · 주황 R · 직접음 기준","Mint L · amber R · relative to direct sound")}</p>
   <div class="line"><button id="anaL">L</button><button id="anaR">R</button></div>
   <div class="card"><h3>SBIR · ${wallNames()[first.wall]}　${delta>.001?Math.round(343/(2*delta))+" Hz":"—"}</h3>
@@ -410,6 +418,7 @@ function analysisLab(ch=0){
   <div class="line"><b>Hz</b><b>EDT · s</b><b>RT60 · s</b></div>
   ${rows.map(([f,m])=>`<div class="line"><span>${f}</span><output>${metricText(m.edt)}</output><output>${metricText(m.rt)}</output></div>`).join("")}
   <p>${W("T20 외삽 · 반사 차수 제한으로 잔향이 짧게 추정될 수 있습니다.","T20 extrapolation · finite reflection order can shorten estimates.")}</p></div>`;
+  if(isCustom())$("labBody").lastElementChild.hidden=true;
   ["anaL","anaR"].forEach((id,i)=>{
     $(id).classList.toggle("active",ch===i);
     $(id).onclick=()=>analysisLab(i);
@@ -421,7 +430,7 @@ function analysisLab(ch=0){
       const lo=Math.round(k/2**(1/24)),hi=Math.round(k*2**(1/24));
       let sum=0;
       for(let j=lo;j<=hi;j++)sum+=10**(db[j]/10);
-      return 10*Math.log10(sum/(hi-lo+1))-20*Math.log10(Math.max(1e-7,x[0]));
+      return 10*Math.log10(sum/(hi-lo+1))-20*Math.log10(Math.max(1e-7,x[0]||Math.max(...x)));
     };
   }),"L / R     ·     dB    /    Hz     ·     1/12 oct");
   const g=graphBase("waterLab","WATERFALL    ·    20 – 300 Hz     /     0 – 160 ms");
@@ -473,7 +482,8 @@ function treatmentLab(){
   <button id="gridLab">${W("3D 음압 격자","3D pressure grid")} · ${design.freq} Hz　${design.grid?"ON":"OFF"}</button>
   <p>${W("파랑 −24 → 빨강 +6 dB · 귀 높이의 상대 음압 · WebGL 필요","Blue −24 → red +6 dB · ear-height relative pressure · requires WebGL")}</p>`;
   const peak=stagePaths().filter(t=>t.wall>=0&&t.wall<4).sort((a,b)=>b.amp-a.amp)[0];
-  $("bounceLab").textContent=wallNames()[peak.wall]+" · XYZ "+peak.bounce.map(n=>fixed(n)).join(" / ")+" m";
+  $("panelLab").disabled=!peak.amp;
+  $("bounceLab").textContent=!peak.amp?"—":wallNames()[peak.wall]+" · XYZ "+peak.bounce.map(n=>fixed(n)).join(" / ")+" m";
   ["beforeLab","afterLab"].forEach((id,i)=>{
     $(id).classList.toggle("active",!!i===design.treated);
     $(id).onclick=()=>{design.treated=!!i;if(stage.mode==="dry")modeChange("phones");refreshStage();treatmentLab()};
@@ -692,7 +702,7 @@ function showReading(){
   const fmt=s=>`EDT ${metricText(s.edt)} s　C50 ${metricText(s.c50,1)} dB　C80 ${metricText(s.c80,1)} dB`;
   $("roomLab").textContent="AETHERION　/　"+data.cfg.size.join(" × ")+" m　·　XYZ "+layout().p.map(v=>fixed(v)).join(" / ")+" m";
   $("legendLab").textContent=W("민트 · 예측","Mint · model")+(m?W("　주황 · ","　Amber · ")+m.type:"");
-  $("modelLab").textContent=W("예측　","Model　")+fmt(stats);
+  $("modelLab").textContent=isCustom()?W("자유형 · 1차 반사만 계산","Custom · first reflections only"):W("예측　","Model　")+fmt(stats);
   $("readLab").textContent=m?.stats?"Mic　"+fmt(m.stats):"";
   $("captureInfo").textContent=m?.processing?m.fs+" Hz · "+m.processing+" · "+W("? 미보고","? unreported"):"";
   $("readingCSV").hidden=!m;

@@ -2,7 +2,7 @@
 
 # Aetherion · Acoustic Studio
 
-**V17 · Plan a room, compare two layouts, hear the difference.**<br>
+**V18 · Plan a room, compare two layouts, hear the difference.**<br>
 내 방을 만들고 두 배치를 같은 소리로 비교해 보세요.
 
 **[Open live demo · 웹에서 바로 체험 ↗](https://acoustic.atrn.ai/)**
@@ -100,6 +100,12 @@ The graph compares independent relative levels, referenced to each curve’s ava
 **Build my room** → choose an outline → drag corners → apply in 3D. Split walls, mark openings or add up to four 40 cm posts. The first geometry preview uses rectangular acoustic estimates.
 
 **내 방 만들기**에서 모양을 고르고 꼭짓점을 끌어 3D에 적용하세요. 벽 분할, 개방부, 40 cm 기둥 최대 4개를 지원합니다. 이 버전의 음향 추정은 직사각형 기준입니다.
+
+### V18 · First reflections / 반사 경로 분석
+
+Custom floors use finite wall segments, specular post faces, line-of-sight checks and absorbing openings. Listen in stereo or headphones and turn on rays in Plan. Sabine uses the drawn area. Axial modes use the bounding box. No diffraction, adjoining-room return or late tail is modelled here. Wall finishes follow the closest axis.
+
+자유형 방에서는 평면의 반사선을 켜고 스테레오나 헤드폰으로 들어 보세요. 벽 길이, 기둥, 개방부와 가림을 반영합니다. 재질은 가장 가까운 축 방향을 따릅니다. 사빈식은 그린 면적 기준이고 축 모드는 외곽 치수 기준입니다. 회절, 옆방에서 돌아오는 소리와 후기 잔향은 제외합니다.
 
 ## Three ways to start · 시작하기
 

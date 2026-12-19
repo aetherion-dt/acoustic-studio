@@ -167,6 +167,7 @@ function createViewport(){
     if(design.grid){
       for(let i=0;i<18;i++)for(let j=0;j<13;j++){
         const x=X*(i+.5)/18,y=Y*(j+.5)/13;
+        if(isCustom()&&!inRoom([x,y]))continue;
         const v=clamp((fieldAt(x,y)+24)/30,0,1);
         const point=mesh(ball,x,y,p[2],.027+.035*v,.027+.035*v,.027+.035*v,
           [0x475cdf,0x468ee9,0x60c7fa,0x64e2ba,0xe7da77,0xff9750,0xff5346][Math.round(6*v)]);

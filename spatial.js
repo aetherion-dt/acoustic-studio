@@ -45,6 +45,7 @@ function balancePoint(pair,p) {
   return mid.map((x,i)=>x+v[i]*clamp(t,low,high));
 }
 function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
+  if(isCustom())return polygonPaths(room,toe,pattern);
   const {pair,p}=room, {size}=data.cfg,alpha=treatedAlpha();
   const list=[];
   pair.forEach((s,i)=>{
@@ -79,6 +80,11 @@ function report() {
     ms<.03?words("도착 시간 차이 0.03 ms 미만 · 음량과 반사는 다를 수 있어요.","Under 0.03 ms apart. Levels and reflections can still differ."):
     words("같은 거리의 자리까지 ","Move ")+shift.toFixed(2)+words(" m · 점선 원을 확인하세요."," m to the dashed marker for equal distances.");
   $("align").disabled=!target;
+  if(l.blocked||r.blocked){
+    $("finding").textContent=words("직접음 차단","Direct sound blocked");
+    $("action").textContent=words("평면에서 기둥과 벽을 피해 좌석을 옮겨 보세요.","Move the seat so both speakers are in sight.");
+    $("align").disabled=true;
+  }
   $("align").classList.toggle("on",ms<.03);
   $("offset").classList.toggle("on",!!target && ms>=.03 && first==="L");
   $("offset").disabled=!target;
@@ -264,6 +270,7 @@ function connectStage(src,bus) {
 function tuneStage(initial=false) {
   if(!stage.routes.length || !spatial()) return;
   const paths=stagePaths(), yaw=stage.yaw*Math.PI/180;
+  if(paths.length!==stage.routes.length)return;
   const norm=Math.max(1,Math.sqrt(paths.reduce((n,r)=>n+r.amp*r.amp,0)));
   const set=(param,value)=>{
     if(initial) param.value=value;
@@ -303,7 +310,8 @@ function drawStage({g,P,face,dot,text,ray,furniture}) {
     g.beginPath();g.arc(...P(q),11,0,Math.PI*2);
     g.setLineDash([3,3]);g.strokeStyle=mint;g.lineWidth=2;g.stroke();g.setLineDash([]);
   }
-  for(const {i,wall,bounce} of stagePaths()){
+  for(const {i,wall,bounce,blocked} of stagePaths()){
+    if(blocked)continue;
     if(stage.solo!=="both" && stage.solo!=="LR"[i]) continue;
     if(wall<0) ray([pair[i],p],colors[i],2.3,[]);
     else if($("rays").checked && (iso||wall<4)) ray([pair[i],bounce,p],colors[i]+"aa",1,[5,5]);
