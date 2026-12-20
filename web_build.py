@@ -16,6 +16,9 @@ def build():
         return match[1] + ':{file:"' + name + '"'
     html,count = re.subn(r'(\w+):\{file:"data:audio/flac;base64,([^"]+)"',split,html)
     assert count == 5
+    import shutil
+    shutil.copytree("rooms", out / "rooms", dirs_exist_ok=True, ignore=shutil.ignore_patterns("test*"))
+    html=html.replace("<header>", '<header><a href="rooms/?scale=campus&amp;role=desk" style="color:inherit;font-size:14px">층별 소음 비교 ↗</a>',1)
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
     (out/"app.webmanifest").write_text(json.dumps({

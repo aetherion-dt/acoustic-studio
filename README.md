@@ -220,6 +220,14 @@ Find a layout → Balanced, Less moving or Less reflection. Search shifted 60° 
 
 배치 추천에서 균형·최소 이동·약한 반사 중 하나를 선택하세요. 중심을 옮긴 60° 삼각형 후보에서 가림과 충돌을 제외하고, 이동 거리와 초기 반사를 가중 비교합니다. 가능한 벽에 흡음 패널을 제안하며 적용 후 되돌릴 수 있습니다. 후보 안에서의 비교로, 실제 설치 전 창문과 통로를 확인하세요.
 
+## [Compare room noise](https://acoustic.atrn.ai/rooms/?scale=campus&role=desk)
+
+Compare modeled noise across towers and search for C48. These estimates are separate from the single-room acoustic solver.
+
+This interactive example uses simulated operations. It sends no commands to building equipment. · 공간별 소음 비교
+
+[![Compare room noise](docs/campus.jpg)](https://acoustic.atrn.ai/rooms/?scale=campus&role=desk)
+
 ## Three ways to start · 시작하기
 
 | Start | English | 한국어 |

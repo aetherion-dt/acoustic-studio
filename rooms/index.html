@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acoustic Rooms · Aetherion</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="shell top">
+  <b class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Aetherion <em>/</em> Acoustic Rooms</b>
+  <div><button id="importPlan">도면</button> <button id="lang">EN</button> <button id="theme" aria-label="Theme">☀</button></div>
+</div></header>
+<main class="shell">
+  <section id="brief" hidden></section>
+  <div id="roles"><button id="manager"></button><button id="visitor"></button></div>
+  <button id="jumpBands"></button>
+  <section id="quiet" hidden>
+    <h1 id="quietTitle"></h1><p id="quietInfo"></p>
+    <p id="repeat" role="status" hidden></p><div class="quietGrid"><div id="quietPlan"></div><div id="quietList"></div></div>
+    <div id="quietActions"><strong id="choice" role="status"></strong><button id="undoChoice"></button><button id="choose"></button></div>
+  </section>
+  <div class="heading"><div><small id="tag"></small><h1 id="title"></h1></div><nav id="presets"></nav></div>
+  <div class="workspace">
+    <section class="stage">
+      <div class="head"><h2 id="mapTitle"></h2><span id="key"></span></div>
+      <div id="layers"></div><button id="compareOpen" aria-haspopup="dialog"></button><div id="plan"><canvas id="space" tabindex="0" aria-label="3D room view"></canvas>
+<div class="tools" id="views"></div>
+<div id="zoom"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Reset view">⌖</button></div>
+<span id="hint"></span></div>
+      <div id="legend"></div><div id="exposure"></div><button id="tune" aria-expanded="false">조절</button>
+      <div id="rooms"></div>
+      <div id="verdict" aria-live="polite"></div>
+    </section>
+    <section class="controls">
+      <div class="head"><h2 id="conditions"></h2><button id="reset"></button><button id="doneTune">✓</button></div>
+      <div id="hours"></div><div id="live"></div><div id="inputs"></div><div id="buildSpec"></div>
+      <div class="buttons"><button id="pin"></button><button id="save"></button></div>
+    </section>
+  </div>
+
+  <section class="inspect">
+    <div class="head"><h2 id="detail"></h2><span id="dimensions"></span></div>
+    <div id="stats"></div><div id="delta"></div>
+    <div class="graphs"><div><h3 id="sourceTitle"></h3><div id="sources"></div></div>
+    <div><h3 id="bandTitle"></h3><div id="chart"></div></div></div>
+    <details id="seatCompare"><summary id="seatHeading"></summary>
+      <label for="seatOther" id="seatLabel"></label> <select id="seatOther"></select>
+      <p id="seatPeak" aria-live="polite"></p><div id="seatBands"></div>
+    </details>
+    <div id="paths"></div><div id="advice"></div>
+    <details><summary id="method"></summary><p id="notes"></p><div id="table"></div></details>
+  </section>
+  <footer>AE / 08　 ·　 SYNTHETIC ROOM STUDY　 ·　 LOCAL</footer>
+</main>
+<script src="model.js"></script><script src="scene.js"></script><script src="spaces.js"></script><script src="plans.js"></script><script src="designer.js"></script><script src="layers.js"></script><script src="comparison.js"></script><script src="readings.js"></script><script src="campus.js"></script><script src="app.js"></script>
+</html>
