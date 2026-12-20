@@ -1,0 +1,13 @@
+#firstListen{display:none}
+@media(max-width:800px){
+ body:not(.consoleView) #firstListen{display:block;margin:6px 0 10px}
+ #firstListen>div{display:flex;justify-content:space-between;align-items:center;gap:6px}
+ #firstListen p,#firstListen output{display:block;font:14px/1.4 system-ui;margin:5px 0;word-break:keep-all}
+ #firstListen button{min-height:42px;font-size:14px;padding:6px 10px}
+ #seatPair button{flex:1}
+ #seatPair [aria-pressed=true]{background:#7ff2d3;color:#102e36}
+ body:not(.simpleListen) #firstListen :is(p,output,#seatPair){display:none}
+ body.simpleListen:not(.consoleView) :is(#labDock,#designNav,#modes,#trackInfo,#camera,#panelToggle,#scene>.row,.lab,#analytics,#proposal){display:none!important}
+ body.simpleListen:not(.consoleView) #scene{padding:8px}
+ body.simpleListen:not(.consoleView) #scene canvas{max-height:45dvh}
+}
