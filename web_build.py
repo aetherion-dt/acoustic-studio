@@ -16,8 +16,17 @@ def build():
         return match[1] + ':{file:"' + name + '"'
     html,count = re.subn(r'(\w+):\{file:"data:audio/flac;base64,([^"]+)"',split,html)
     assert count == 5
-    import shutil
-    shutil.copytree("rooms", out / "rooms", dirs_exist_ok=True, ignore=shutil.ignore_patterns("test*"))
+    rooms = out / "rooms"
+    rooms.mkdir(exist_ok=True)
+    source = Path("rooms/index.html")
+    assets = re.findall(r'(?:href|src)="([^"]+)"', source.read_text())
+    if "campus.js" not in assets:
+        raise ValueError("Campus entry point is missing")
+    for name in assets:
+        if not re.fullmatch(r"[a-zA-Z0-9_-]+[.](?:css|js)", name):
+            raise ValueError(f"Unexpected room asset: {name}")
+        (rooms / name).write_bytes((source.parent / name).read_bytes())
+    (rooms / source.name).write_bytes(source.read_bytes())
     html=html.replace("<header>", '<header><a href="rooms/?scale=campus&amp;role=desk" style="color:inherit;font-size:14px">층별 소음 비교 ↗</a>',1)
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
