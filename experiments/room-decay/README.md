@@ -31,6 +31,12 @@ After entering a T20 limit and required count, open **장애 모의**. Toggle un
 
 T20 상한 1.4초, C50 하한 6 dB, 필요 수 2곳에서 0 m와 1.25 m를 제외하면 두 곳 모두 복구해야 합니다. 보류 위치를 복구해도 충족 수는 늘지 않습니다. 실제 장애 감지나 장비 제어 없이 저장된 측정값이 그대로 유지된다고 가정합니다.
 
+### Prioritize adjacent transitions · 인접 구간 점검 순서
+
+Enter a T20 limit and optionally a C50 minimum. Open **인접 구간 점검 순서** to compare adjacent positions from the meeting room toward the hallway. This screening rule lists a newly missed target first, then consecutive misses, pairs with a borderline or withheld fit, and finally recovery or continued compliance. Within each category, larger absolute changes in the −20 dB crossing time come first. Select a pair to inspect both curves and the highlighted threshold. The ranking excludes simulated outages and does not diagnose a physical fault.
+
+T20 상한 1.4초와 C50 하한 7 dB를 입력하면 0 m에서 1.25 m로 이동할 때 명료도 목표를 벗어납니다. 이 구간의 −20 dB 도달 시간 차이는 +27.5 ms입니다. 보류된 측정이 포함된 구간은 변화량이 더 커도 측정 확인 대상으로 표시합니다.
+
 ### Compare two outage scenarios · 장애 조합 비교
 
 Select unavailable locations, then press **현재 조합을 비교 기준으로 고정**. Change the current selection to compare the remaining count and the margin or shortfall against your required count. Only the unavailable locations are pinned. Both scenarios use the current acoustic targets, and refreshing clears the comparison. These are hypothetical outages, not a live availability feed.

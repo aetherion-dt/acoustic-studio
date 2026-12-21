@@ -230,8 +230,8 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
 
-Jump to the largest change in decay time between adjacent measurements along a meeting room–hallway path. Compare two simulated outages under the same acoustic targets and see which leaves enough qualifying locations.
-감쇠 시간이 가장 크게 바뀐 구간으로 바로 이동하고, 같은 음향 조건에서 두 장애 조합의 후보 수와 부족분을 비교하세요.
+Jump to the largest change in decay time between adjacent measurements along a meeting room–hallway path. Prioritize transitions that miss acoustic targets and review uncertain measurements separately.
+감쇠 시간이 가장 크게 바뀐 구간으로 바로 이동하고, 목표를 벗어난 구간과 측정 확인이 필요한 구간을 구분하세요.
 
 Incomplete decay records pause comparison and identify the first affected position.
 측정 위치나 감쇠 샘플이 빠지면 비교를 중단하고 문제가 발생한 위치를 표시합니다.
