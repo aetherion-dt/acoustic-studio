@@ -4,6 +4,12 @@ How much longer does sound linger across a doorway? Compare five recorded impuls
 
 ![Measured decay at 3.75 m compared with the starting position](comparison.png)
 
+## Energy by arrival time · 도달 시간별 에너지
+
+Expand the energy comparison to see what fraction of each recording arrives before 50 ms, from 50 to 100 ms, and after 100 ms. Differences are percentage points relative to the selected reference. The shares come from the stored decay curves and do not measure absolute loudness.
+
+두 위치의 에너지를 각각 100%로 놓고 세 시간대의 비중을 비교합니다. 기준점을 바꾸면 후기음 차이가 가장 큰 구간도 다시 계산합니다.
+
 ## Try it offline · 실행 방법
 
 Download this directory and open [replay.html](replay.html) with [rir-records.js](rir-records.js) beside it. Choose a reference under **비교 기준**, then select a distance or press **기록 재생**. The dashed curve stays fixed. The solid curve changes every two seconds. With reduced motion enabled, select positions manually.

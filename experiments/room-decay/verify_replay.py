@@ -19,6 +19,20 @@ with sync_playwright() as pw:
         assert [s.split("변동폭 ")[1].split(",")[0] for s in labels]==['18.0%','17.7%','29.0%','15.1%','13.0%']
         assert [s.endswith("보류") for s in labels]==[False,False,True,False,False]
         assert p.locator("#steps button").evaluate_all("bs=>bs.every(b=>b.clientWidth>=44&&b.scrollWidth<=b.clientWidth)")
+        click("#energy summary")
+        assert "차이 없음" in p.inner_text("#energyNote")
+        click("#steps button:nth-child(4)")
+        assert p.locator("#parts td:last-child").all_text_contents()==["-14.7%p","+6.1%p","+8.6%p"]
+        assert p.inner_text("#parts .largest th")=="100 ms 이후"
+        assert "100 ms 이후 8.6%p 증가" in p.inner_text("#energyNote")
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.select_option("#reference","3")
+        click("#steps button:first-child")
+        assert p.locator("#parts td:last-child").all_text_contents()==["+14.7%p","-6.1%p","-8.6%p"]
+        assert "감소" in p.inner_text("#energyNote")
+        assert p.evaluate("rows.every(r=>Math.abs(energyShares(r).reduce((a,b)=>a+b)-100)<1e-9)")
+        p.select_option("#reference","0")
+        click("#energy summary")
         initial=p.get_attribute('#curve','points')
         click('#play')
         p.wait_for_function("document.querySelector('#pos').textContent==='1.25 m'")
