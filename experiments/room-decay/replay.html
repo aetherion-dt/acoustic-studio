@@ -102,6 +102,11 @@ footer{font-size:13px;margin-top:12px}
 #offline span{display:block}
 #recovery{white-space:pre-line;padding:10px;background:#edf4f5;border-radius:10px;font-size:14px}
 #restore{width:100%;margin:8px 0}
+#pinOutage{width:100%;margin:4px 0 8px}
+#risk table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
+#risk td,#risk th{padding:6px 2px;text-align:center;border-bottom:1px solid #d6e3e8;overflow-wrap:anywhere}
+#risk caption{font-weight:700;color:#075e59;padding:6px 0}
+#risk:not(:empty){margin-bottom:10px}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -152,7 +157,9 @@ footer{font-size:13px;margin-top:12px}
 <small>사용 불가 위치를 누르고 다시 눌러 복구하세요. 저장된 음향 조건을 유지한 가정이며 실제 장비 상태와 무관합니다. 다른 집계는 장애 전 기준입니다.</small>
 <div id="offline" role="group" aria-label="사용 불가 위치 선택"></div>
 <div id="recovery" role="status"></div>
-<button id="restore">모의 장애 전체 해제</button>
+<button id="restore">현재 모의 장애 해제</button>
+<button id="pinOutage" aria-pressed="false">현재 조합을 비교 기준으로 고정</button>
+<div id="risk" role="status"></div>
 </details>
 <div id="uncertainty" role="status"></div>
 <div id="recheck"></div>
@@ -396,6 +403,28 @@ if(gap){
   const offline=new Set();
   const labelAt=i=>rows[i].cm/100+" m";
   let qualified=[];
+  let pinned=null;
+  function compareOutages(available,need){
+    const box=get("risk");
+    box.replaceChildren();
+    if(!pinned)return;
+    const before=qualified.filter(i=>!pinned.has(i)).length;
+    const delta=available-before;
+    const list=set=>[...set].sort((a,b)=>a-b).map(labelAt).join(", ")||"없음";
+    const margin=n=>n<need?(need-n)+"곳 부족":n===need?"목표 일치":(n-need)+"곳 여유";
+    const line=(label,a,b)=>'<tr><th scope="row">'+label+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
+    const result=delta?"현재 후보 "+Math.abs(delta)+"곳 "+(delta<0?"감소":"증가"):"충족 위치 수 동일";
+    box.innerHTML='<table><caption>'+result+'</caption><thead><tr><th>비교 항목</th><th>고정 조합</th><th>현재 조합</th></tr></thead><tbody>'+
+      line("사용 불가",list(pinned),list(offline))+line("남은 후보",before+"곳",available+"곳")+
+      (need?line("필요 "+need+"곳",margin(before),margin(available)):"")+
+      '</tbody></table><small>장애 조합만 고정됩니다. 두 조합에 현재 음향 목표를 적용하며 새로고침하면 초기화됩니다.</small>';
+  }
+  get("pinOutage").onclick=()=>{
+    pinned=pinned?null:new Set(offline);
+    get("pinOutage").textContent=pinned?"비교 기준 해제":"현재 조합을 비교 기준으로 고정";
+    get("pinOutage").setAttribute("aria-pressed",!!pinned);
+    updateRecovery();
+  };
   function updateRecovery(){
     const lost=qualified.filter(i=>offline.has(i));
     const available=qualified.length-lost.length,need=Number(get("need").value);
@@ -407,6 +436,7 @@ if(gap){
     if(lost.length)lines.push("복구 시 후보로 돌아오는 위치: "+lost.map(labelAt).join(", "));
     else if(offline.size)lines.push("선택한 위치는 원래 목표 미충족 또는 보류 상태입니다.");
     get("recovery").textContent=lines.join("\n");
+    compareOutages(available,need);
     get("restore").disabled=!offline.size;
     [...get("offline").children].forEach((button,i)=>{
       button.setAttribute("aria-pressed",offline.has(i));
@@ -423,6 +453,7 @@ if(gap){
   function screenTarget(){
     get("outage").hidden=true;
     get("recovery").textContent="";
+    get("risk").replaceChildren();
     qualified=[];
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();

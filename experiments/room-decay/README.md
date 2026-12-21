@@ -31,6 +31,12 @@ After entering a T20 limit and required count, open **장애 모의**. Toggle un
 
 T20 상한 1.4초, C50 하한 6 dB, 필요 수 2곳에서 0 m와 1.25 m를 제외하면 두 곳 모두 복구해야 합니다. 보류 위치를 복구해도 충족 수는 늘지 않습니다. 실제 장애 감지나 장비 제어 없이 저장된 측정값이 그대로 유지된다고 가정합니다.
 
+### Compare two outage scenarios · 장애 조합 비교
+
+Select unavailable locations, then press **현재 조합을 비교 기준으로 고정**. Change the current selection to compare the remaining count and the margin or shortfall against your required count. Only the unavailable locations are pinned. Both scenarios use the current acoustic targets, and refreshing clears the comparison. These are hypothetical outages, not a live availability feed.
+
+T20 상한 1.4초, C50 하한 6 dB, 필요 수 2곳에서 2.5 m 위치만 제외하고 조합을 고정하세요. 현재 장애를 해제한 뒤 0 m만 제외하면 같은 한 곳의 장애라도 남은 후보가 2곳에서 1곳으로 줄어듭니다. 비교 기준을 해제하면 현재 조합만 남습니다.
+
 ### Would rechecking a withheld fit change the decision? · 재측정 우선순위
 
 When the requested count is not met, the viewer holds all other readings and C50 values fixed. It adds only withheld positions that meet the optional C50 minimum to a hypothetical upper bound. Select a candidate to inspect its archived curve. No sensor is activated and the current count stays unchanged.
