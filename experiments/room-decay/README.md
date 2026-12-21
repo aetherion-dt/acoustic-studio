@@ -25,6 +25,12 @@ The viewer counts positions using the upper endpoint, the default T20 and the lo
 
 T20 상한 0.8초, C50 하한 6 dB, 필요 위치 2곳을 입력해 보세요. 기본값으로는 2곳이 통과하지만 범위 상단에서는 1곳만 남습니다. 1.25 m 위치가 경계에 있으므로 조건을 바꾸기 전에 이 지점의 기록을 확인할 수 있습니다.
 
+### Would rechecking a withheld fit change the decision? · 재측정 우선순위
+
+When the requested count is not met, the viewer holds all other readings and C50 values fixed. It adds only withheld positions that meet the optional C50 minimum to a hypothetical upper bound. Select a candidate to inspect its archived curve. No sensor is activated and the current count stays unchanged.
+
+T20 상한 1.4초로 5곳이 필요하면 현재 4곳만 통과합니다. 2.5 m 위치를 다시 측정해 T20이 통과할 경우에만 5곳이 될 수 있습니다. C50 하한을 6 dB로 설정하면 이 위치는 명료도도 미달하므로 T20만 다시 확인할 후보에서 제외됩니다. 이 상한은 재측정 결과를 예측하지 않습니다.
+
 ### How many measured positions do you need? · 필요한 위치 수
 
 Choose **필요한 측정 위치 수** to see the shortfall. The viewer holds one criterion fixed and finds the smallest relaxation of the other that would include the requested number of positions. It ranks eligible upper T20 endpoints in ascending order or C50 values in descending order. Low-fit positions stay excluded. The inputs never change automatically.

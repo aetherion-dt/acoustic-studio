@@ -91,6 +91,9 @@ footer{font-size:13px;margin-top:12px}
 #jumps button{display:block;width:100%;margin:6px 0;text-align:left;padding:8px 12px;font-size:14px}
 #jumps button[aria-pressed=true],#crossRows .selected{background:#d4f3e8;color:#075e59}
 #jumps button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #d5831c}
+#recheck:not(:empty){margin:8px 0;padding:10px;border:1px solid #d6e3e8;border-radius:12px;font-size:14px}
+#recheck small{display:block;margin:5px 0}
+#recheck button{width:100%;margin-top:4px}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -137,6 +140,7 @@ footer{font-size:13px;margin-top:12px}
 <label id="needRow">필요한 측정 위치 수<select id="need"><option value="0">지정 안 함</option></select></label>
 <p id="targetSummary" role="status"></p>
 <div id="uncertainty" role="status"></div>
+<div id="recheck"></div>
 <div id="options" role="status"></div>
 <div id="impact" role="status"></div>
 <div id="targetList"></div>
@@ -321,12 +325,32 @@ if(gap){
     return value.toFixed(digits);
   }
   rows.forEach((_,i)=>get("need").add(new Option((i+1)+"곳",i+1)));
+  function recheckPlan(minimum,count){
+    const need=Number(get("need").value);
+    if(need<=count)return;
+    const held=rows.filter(r=>r.r2<fitCutoff);
+    if(!held.length)return;
+    const candidates=held.filter(r=>!Number.isFinite(minimum)||r.c50>=minimum);
+    const box=get("recheck"),title=document.createElement("b"),note=document.createElement("small");
+    const possible=count+candidates.length;
+    title.textContent=possible>=need?"보류 위치의 T20 재측정으로 판단이 달라질 수 있습니다":
+      "보류 위치의 T20만 재측정해도 "+(need-possible)+"곳 이상 부족";
+    note.textContent="다른 위치와 C50은 그대로 두고, 재측정 후보가 모두 T20을 통과한다고 가정한 상한 "+possible+"곳입니다. 현재 충족 수에는 포함하지 않습니다.";
+    if(candidates.length<held.length)note.textContent+=" C50 미달로 제외: "+held.filter(r=>r.c50<minimum).map(r=>r.cm/100+" m").join(", ")+".";
+    box.append(title,note);
+    for(const r of candidates){
+      const button=document.createElement("button"),i=rows.indexOf(r);
+      button.textContent=r.cm/100+" m 보류 기록 보기 · R² "+r.r2.toFixed(4);
+      button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
+      box.append(button);
+    }
+  }
   function capacity(limit,minimum,count){
     const n=Number(get("need").value);
     if(!n)return "";
     if(count>=n)return "현재 조건으로 "+n+"곳 이상 확보 가능 · 변경 불필요";
     const eligible=rows.filter(r=>r.r2>=fitCutoff);
-    if(n>eligible.length)return "적합도 통과 "+eligible.length+"곳 · 목표를 바꿔도 "+n+"곳 확보 불가";
+    if(n>eligible.length)return "적합도 통과 "+eligible.length+"곳 · 현재 기록만으로는 "+n+"곳 확보 불가";
     const combined=Number.isFinite(minimum);
     const time=eligible.filter(r=>!combined||r.c50>=minimum).map(r=>r.span[1]).sort((a,b)=>a-b)[n-1];
     const lines=[(n-count)+"곳 부족 · 한 조건만 변경하는 경우 (미적용)"];
@@ -359,6 +383,7 @@ if(gap){
     list.replaceChildren();
     const impact=get("impact");
     impact.replaceChildren();
+    get("recheck").replaceChildren();
     get("uncertainty").replaceChildren();
     get("options").textContent="";
     const clarity=get("minClarity"),minimum=clarity.valueAsNumber;
@@ -430,6 +455,7 @@ if(gap){
       impact.append(summary,note);
     }
     showSensitivity(count,nominal,borderline);
+    recheckPlan(minimum,count);
     get("options").textContent=capacity(limit,minimum,count);
     get("targetSummary").textContent=(combined?"두 조건 충족 ":"목표 이내 ")+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
   }
