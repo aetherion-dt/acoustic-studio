@@ -93,11 +93,17 @@ with sync_playwright() as pw:
         assert "4 / 5" in p.inner_text("#targetSummary")
         p.fill("#minClarity","6")
         assert "두 조건 충족 2 / 5" in p.inner_text("#targetSummary")
+        assert p.inner_text("#impact b")=="T20만 적용 4곳 · C50만 적용 2곳"
+        assert "C50 하한만 미달 2곳" in p.inner_text("#impact")
+        assert "적합도 보류 1곳 제외" in p.inner_text("#impact")
         assert p.locator("#targetList b").all_text_contents()==["목표 이내","목표 이내","적합도 보류","C50 미달","C50 미달"]
         assert "5.964 dB · 미달" in p.inner_text("#targetList")
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert "C50 0.036 dB 부족" in p.inner_text("#targetList button:last-child")
         p.fill("#target","0.8")
+        assert "T20만 경계·초과 1곳" in p.inner_text("#impact")
+        assert "두 조건 모두 미충족 2곳" in p.inner_text("#impact")
+        assert "하한만 미달" not in p.inner_text("#impact")
         assert p.locator("#targetList button:first-child .gap").count()==0
         assert p.inner_text("#targetList button:nth-child(2) .gap")=="T20 상단 0.0066초 초과"
         assert p.inner_text("#targetList button:nth-child(3) .gap")=="T20 재검토 · 초과량 보류 / C50 0.519 dB 부족"
@@ -117,6 +123,13 @@ with sync_playwright() as pw:
         p.fill("#minClarity","")
         assert "목표 이내 4 / 5" in p.inner_text("#targetSummary")
         assert not p.locator(".criterion").count()
+        assert p.inner_text("#impact")==""
+        p.fill("#minClarity","0")
+        assert "전부 두 조건 충족" in p.inner_text("#impact")
+        p.fill("#target","0")
+        assert p.inner_text("#impact")==""
+        p.fill("#target","1.4")
+        p.fill("#minClarity","")
         click("#targetList button:nth-child(4)")
         assert p.inner_text("#pos")=="3.75 m" and p.inner_text("#rt")=="1.298 s"
         assert p.locator("#targetList [aria-pressed=true]").inner_text().startswith("3.75 m")

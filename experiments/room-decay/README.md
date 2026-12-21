@@ -19,6 +19,12 @@ C50 하한은 선택 사항입니다. 예를 들어 T20 상한 1.4초와 C50 하
 
 입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
 
+### Which requirement limits the choices? · 조건별 후보 수
+
+Enter both limits to compare the number of candidates under each requirement alone. Both counts use the same positions with usable T20 fits. At 1.4 s and 6 dB, four pass the T20 limit, two pass the C50 limit and two pass both. The remaining two eligible positions miss only the clarity target. The fifth position is withheld from both counts.
+
+두 조건을 입력하면 T20만 경계·초과인 곳, C50만 미달인 곳, 두 조건을 모두 충족하지 못한 곳을 중복 없이 집계합니다. 적합도 보류 위치는 비교 대상에서 별도로 제외합니다. 입력한 목표를 자동으로 변경하지 않습니다.
+
 ### How far is a position from the targets? · 목표와의 차이
 
 Each flagged position shows the amount by which the upper T20 estimate exceeds your limit and any C50 shortfall. At 5 m, limits of 0.8 s and 6 dB give a T20 range endpoint 0.5198 s over target and a C50 shortfall of 0.036 dB. A withheld fit has no T20 gap. Differences smaller than the displayed precision use a less-than sign.

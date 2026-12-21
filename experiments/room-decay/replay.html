@@ -72,6 +72,8 @@ footer{font-size:13px;margin-top:12px}
 #limits input{display:block;margin-top:4px;width:100%;box-sizing:border-box}
 #targetList .criterion{display:block;font-size:12px;margin-top:3px}
 #targetList .gap{grid-column:1/-1;font-weight:500;font-size:13px;text-align:left;padding:4px 6px;border-top:1px solid #809eaa66;overflow-wrap:anywhere}
+#impact:not(:empty){background:#edf4f5;border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14px}
+#impact small{display:block;margin-top:4px}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -107,6 +109,7 @@ footer{font-size:13px;margin-top:12px}
 <div id="limits"><label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
 <label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
 <p id="targetSummary" role="status"></p>
+<div id="impact" role="status"></div>
 <div id="targetList"></div>
 <small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 초과량은 T20 추정 범위 상단과 상한의 차이입니다. 부족량은 C50 하한과 저장값의 차이입니다. 목표와의 차이이며 시공 효과나 인증 기준이 아닙니다.</small>
 </details>
@@ -231,6 +234,8 @@ if(mismatch){
   function screenTarget(){
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();
+    const impact=get("impact");
+    impact.replaceChildren();
     const clarity=get("minClarity"),minimum=clarity.valueAsNumber;
     const invalid=clarity.validity.badInput||(clarity.value!==""&&!Number.isFinite(minimum));
     clarity.setAttribute("aria-invalid",invalid);
@@ -245,11 +250,16 @@ if(mismatch){
       return;
     }
     const combined=Number.isFinite(minimum);
-    let count=0;
+    let count=0,timePass=0,clarityPass=0,held=0;
     rows.forEach((row,i)=>{
       const [lo,hi]=row.span;
       const timeState=row.r2<fitCutoff?"적합도 보류":hi<=limit?"목표 이내":lo>limit?"초과":"경계";
       const below=combined&&row.c50<minimum;
+      if(row.r2<fitCutoff)held++;
+      else{
+        if(hi<=limit)timePass++;
+        if(!below)clarityPass++;
+      }
       const state=below&&timeState==="목표 이내"?"C50 미달":timeState;
       if(state==="목표 이내")count++;
       const button=document.createElement("button");
@@ -276,6 +286,19 @@ if(mismatch){
       button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
       list.append(button);
     });
+    if(combined){
+      const eligible=rows.length-held;
+      const summary=document.createElement("b"),note=document.createElement("small");
+      summary.textContent="T20만 적용 "+timePass+"곳 · C50만 적용 "+clarityPass+"곳";
+      const blockers=[];
+      if(timePass>count)blockers.push("C50 하한만 미달 "+(timePass-count)+"곳");
+      if(clarityPass>count)blockers.push("T20만 경계·초과 "+(clarityPass-count)+"곳");
+      const both=eligible-timePass-clarityPass+count;
+      if(both)blockers.push("두 조건 모두 미충족 "+both+"곳");
+      note.textContent="동일한 "+eligible+"곳 기준 (적합도 보류 "+held+"곳 제외) · "+
+        (blockers.join(" · ")||(eligible?"전부 두 조건 충족":"비교 가능한 위치 없음"));
+      impact.append(summary,note);
+    }
     get("targetSummary").textContent=(combined?"두 조건 충족 ":"목표 이내 ")+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
   }
   get("target").oninput=get("minClarity").oninput=screenTarget;
