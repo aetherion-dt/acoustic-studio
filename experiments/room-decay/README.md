@@ -4,6 +4,17 @@ How much longer does sound linger across a doorway? Compare five recorded impuls
 
 ![Measured decay at 3.75 m compared with the starting position](comparison.png)
 
+## Screen positions against a T20 limit · 목표 시간 비교
+
+Open **목표 잔향 시간으로 위치 찾기** and enter your upper limit in seconds. At 0.8 s, the full sensitivity range at 0 m is within the limit. The 1.25 m range crosses it, the 2.5 m fit is withheld, and the two remaining ranges exceed it. Select a row to inspect its curve.
+
+- **목표 이내** means the upper endpoint is at or below the limit.
+- **경계** means the lower endpoint meets the limit but the upper endpoint exceeds it.
+- **초과** means the entire range exceeds the limit.
+- **적합도 보류** takes precedence when R² is below 0.98.
+
+입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
+
 ## Energy by arrival time · 도달 시간별 에너지
 
 Expand the energy comparison to see what fraction of each recording arrives before 50 ms, from 50 to 100 ms, and after 100 ms. Differences are percentage points relative to the selected reference. The shares come from the stored decay curves and do not measure absolute loudness.

@@ -59,6 +59,14 @@ footer{font-size:13px;margin-top:12px}
 #energy th:first-child{text-align:left}
 #energy .largest{background:#e0f5ef;color:#065a50}
 #energyNote{margin:8px 0;color:#075e59;font-weight:650}
+#targetBox{border-top:1px solid #d6e3e8;margin-top:6px}
+#targetBox summary{font-weight:650}
+#targetBox input{font:16px system-ui;width:110px;min-height:44px;border:1px solid #adc4cd;border-radius:9px;padding:4px 8px}
+#targetBox input:focus-visible{outline:3px solid #c77612}
+#targetSummary{margin:8px 0;color:#075e59}
+#targetList button{width:100%;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:4px;margin:4px 0;font-size:13px}
+#targetList button[aria-pressed=false] b{color:#80410d}
+#targetList button[data-result="목표 이내"][aria-pressed=false] b{color:#075e59}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -89,6 +97,13 @@ footer{font-size:13px;margin-top:12px}
 <nav id="steps" aria-label="측정 위치 선택"></nav>
 <nav aria-label="기록 재생"><button id="prev">이전</button><button id="play">기록 재생</button><button id="next">다음</button></nav>
 <small id="mode"></small>
+<details id="targetBox">
+<summary>목표 잔향 시간으로 위치 찾기</summary>
+<label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
+<p id="targetSummary" role="status"></p>
+<div id="targetList"></div>
+<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. 위치를 눌러 곡선을 확인하세요. 입력값은 사용자 목표이며 인증 기준이 아닙니다.</small>
+</details>
 <details id="energy">
 <summary>명료도 변화 분석 · 시간대별 에너지 비중</summary>
 <table aria-label="피크 이후 시간 구간별 에너지 비중 비교">
@@ -199,9 +214,36 @@ if(mismatch){
       b.innerHTML=item.cm/100+" m<span>"+score+"</span><i aria-hidden='true'></i><span>"+width+"</span>"+state;
     });
     get("status").textContent=(timer?"저장본 재생":"저장본 정지")+" · "+(i+1)+" / 5";
+    [...get("targetList").children].forEach((button,j)=>button.setAttribute("aria-pressed",j===i));
     get("prev").disabled=i===0;
     get("next").disabled=i===4;
   }
+  function screenTarget(){
+    const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
+    list.replaceChildren();
+    const valid=Number.isFinite(limit)&&limit>0;
+    input.setAttribute("aria-invalid",!valid&&(input.value!==""||input.validity.badInput));
+    if(!valid){
+      get("targetSummary").textContent="0보다 큰 목표 시간을 초 단위로 입력하세요.";
+      return;
+    }
+    let count=0;
+    rows.forEach((row,i)=>{
+      const [lo,hi]=row.span;
+      const state=row.r2<fitCutoff?"적합도 보류":hi<=limit?"목표 이내":lo>limit?"초과":"경계";
+      if(state==="목표 이내")count++;
+      const button=document.createElement("button");
+      button.dataset.result=state;
+      button.setAttribute("aria-pressed",current===i);
+      const range=row.r2<fitCutoff?"R² "+row.r2.toFixed(4):lo+"–"+hi+" s";
+      button.innerHTML="<span>"+row.cm/100+" m</span><span>"+range+"</span><b>"+state+"</b>";
+      button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
+      list.append(button);
+    });
+    get("targetSummary").textContent="목표 이내 "+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
+  }
+  get("target").oninput=screenTarget;
+  screenTarget();
   function stop(){clearInterval(timer);timer=null;get("play").textContent="기록 재생"}
   function choose(i){stop();display(i)}
   rows.forEach((r,i)=>{

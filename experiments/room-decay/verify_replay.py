@@ -78,6 +78,22 @@ with sync_playwright() as pw:
             click('#steps button:last-child')
             assert ('기준 대비' not in p.inner_text('#readout'))==blocked
         assert not errors,errors
+        click("#targetBox summary")
+        p.fill("#target","0.8")
+        assert p.locator("#targetList b").all_text_contents()==["목표 이내","경계","적합도 보류","초과","초과"]
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        for limit,expected in [("0.7259","목표 이내"),("0.6034","경계"),("0.6033","초과")]:
+            p.fill("#target",limit)
+            assert p.locator("#targetList b").first.inner_text()==expected
+        assert "0 / 5" in p.inner_text("#targetSummary")
+        for invalid in ["-1","0",""]:
+            p.fill("#target",invalid)
+            assert p.locator("#targetList button").count()==0
+        p.fill("#target","1.4")
+        assert "4 / 5" in p.inner_text("#targetSummary")
+        click("#targetList button:nth-child(4)")
+        assert p.inner_text("#pos")=="3.75 m" and p.inner_text("#rt")=="1.298 s"
+        assert p.locator("#targetList [aria-pressed=true]").inner_text().startswith("3.75 m")
         # A plausible number from the wrong location passes basic type checks.
         original=(root/'rir-records.js').read_text()
         for edit in ("r.c50=window.rirRecords[1].c50", "r.curve[20]+=0.01"):
