@@ -19,6 +19,22 @@ with sync_playwright() as pw:
         assert [s.split("변동폭 ")[1].split(",")[0] for s in labels]==['18.0%','17.7%','29.0%','15.1%','13.0%']
         assert [s.endswith("보류") for s in labels]==[False,False,True,False,False]
         assert p.locator("#steps button").evaluate_all("bs=>bs.every(b=>b.clientWidth>=44&&b.scrollWidth<=b.clientWidth)")
+        click("#crossings summary")
+        def differences():
+            return p.locator("#crossRows td:last-child").all_text_contents()
+        assert differences()==["동일"]*3
+        assert p.evaluate("crossingMs([0,-10,-10],-10)")==2.5
+        assert p.evaluate("crossingMs([...Array(200).fill(0),-30],-30)")==500
+        click("#steps button:nth-child(4)")
+        assert differences()==["+55","+162.5","—"]
+        assert p.locator("#crossRows .miss").count()==1
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.select_option("#reference","3")
+        assert differences()==["동일","동일","—"]
+        click("#steps button:first-child")
+        assert differences()==["-55","-162.5","—"]
+        p.select_option("#reference","0")
+        click("#crossings summary")
         click("#energy summary")
         assert "차이 없음" in p.inner_text("#energyNote")
         click("#steps button:nth-child(4)")
@@ -39,6 +55,7 @@ with sync_playwright() as pw:
         click('#play')
         assert p.get_attribute('#curve','points')!=initial
         assert "-1.1 dB" in p.inner_text("#clarityChange")
+        assert differences()==["+10","+27.5","+62.5"]
         reference=p.get_attribute('#curve','points')
         p.select_option('#reference','1')
         assert p.inner_text("#clarityChange")=="C50 기준 위치"

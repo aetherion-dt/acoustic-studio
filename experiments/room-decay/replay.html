@@ -83,6 +83,11 @@ footer{font-size:13px;margin-top:12px}
 #uncertainty span{background:white;padding:6px 2px;border-radius:7px;font-size:13px}
 #uncertainty strong{font-size:18px}
 #uncertainty small{display:block}
+#crossings table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
+#crossings th,#crossings td{padding:8px 2px;border-bottom:1px solid #d6e3e8}
+#crossings th:first-child{text-align:left}
+#crossings caption{color:#075e59;text-align:left;font-weight:650}
+#crossings .miss{color:#813609}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -113,6 +118,13 @@ footer{font-size:13px;margin-top:12px}
 <nav id="steps" aria-label="측정 위치 선택"></nav>
 <nav aria-label="기록 재생"><button id="prev">이전</button><button id="play">기록 재생</button><button id="next">다음</button></nav>
 <small id="mode"></small>
+<details id="crossings">
+<summary>감쇠 단계별 도달 시간 비교</summary>
+<table><caption id="crossCaption"></caption>
+<thead><tr><th>감쇠</th><th>기준</th><th>현재</th><th>차이</th></tr></thead>
+<tbody id="crossRows"></tbody></table>
+<small>피크 후 각 기준 이하로 처음 내려간 저장 시점(ms)입니다. 양수는 현재 위치가 더 늦다는 뜻입니다. 2.5 ms 간격으로 비교하며 500 ms 이내 미도달 시 차이를 계산하지 않습니다. T20 회귀와 별개입니다.</small>
+</details>
 <details id="targetBox">
 <summary>잔향 시간과 명료도 목표로 위치 찾기</summary>
 <div id="limits"><label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
@@ -197,6 +209,19 @@ if(gap){
     const a=remaining(50),b=remaining(100);
     return [100-a,a-b,b];
   }
+  function crossingMs(curve,threshold){
+    const index=curve.findIndex(value=>value<=threshold);
+    return index<0?null:index*2.5;
+  }
+  function compareCrossings(base,r){
+    get("crossCaption").textContent="기준 "+base.cm/100+" m → 현재 "+r.cm/100+" m · 단위 ms";
+    get("crossRows").innerHTML=[-10,-20,-30].map(level=>{
+      const a=crossingMs(base.curve,level),b=crossingMs(r.curve,level);
+      const cell=value=>value===null?'<td class="miss">미도달</td>':"<td>"+value+"</td>";
+      const change=a===null||b===null?"—":a===b?"동일":(b>a?"+":"")+(b-a);
+      return '<tr><th scope="row">'+level+' dB</th>'+cell(a)+cell(b)+'<td>'+change+'</td></tr>';
+    }).join("");
+  }
   function compareEnergy(base,r){
     const ref=energyShares(base),now=energyShares(r);
     const diff=now.map((v,j)=>Number((v-ref[j]).toFixed(1)));
@@ -232,6 +257,7 @@ if(gap){
     get("baseline").setAttribute("points",points(base));
     get("baseName").textContent=base.cm/100+" m";
     compareEnergy(base,r);
+    compareCrossings(base,r);
     const delta=r.t20-base.t20;
     const comparison=base.r2<fitCutoff?"기준 위치 적합도 낮음 · T20 보류":
       low?"현재 위치 적합도 낮음 · T20 보류":

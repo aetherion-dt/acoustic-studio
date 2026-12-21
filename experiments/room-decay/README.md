@@ -43,6 +43,12 @@ Each flagged position shows the amount by which the upper T20 estimate exceeds y
 
 T20은 추정 범위 상단을 기준으로 초과량을 계산합니다. 적합도가 낮으면 초과량은 보류하고 C50 부족량만 확인합니다. 이 숫자는 목표와 저장된 추정값의 차이이며 시공 효과나 측정 정확도를 나타내지 않습니다.
 
+## Decay milestones · 감쇠 단계별 도달 시간
+
+Open **감쇠 단계별 도달 시간 비교** to compare the first stored sample at or below −10, −20 and −30 dB after each peak. Positive differences mean a later crossing at the current position. Equal sample times have 2.5 ms resolution. If either decay never reaches the threshold in the 500 ms window, the viewer withholds the difference. These sample times do not depend on the T20 fit or playback speed.
+
+0 m를 기준으로 3.75 m를 선택하면 −10 dB에 55 ms, −20 dB에 162.5 ms 늦게 도달합니다. −30 dB는 현재 위치에서 500 ms 안에 도달하지 않아 차이를 표시하지 않습니다.
+
 ## Energy by arrival time · 도달 시간별 에너지
 
 Expand the energy comparison to see what fraction of each recording arrives before 50 ms, from 50 to 100 ms, and after 100 ms. Differences are percentage points relative to the selected reference. The shares come from the stored decay curves and do not measure absolute loudness.
