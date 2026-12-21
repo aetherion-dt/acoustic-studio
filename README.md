@@ -230,8 +230,8 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
 
-Jump to the largest change in decay time between adjacent measurements along a meeting room–hallway path. Check whether remeasuring a withheld T20 could change the number of qualifying positions.
-감쇠 시간이 가장 크게 바뀐 구간으로 바로 이동하고, 보류된 위치의 잔향 시간을 다시 측정하면 목표 충족 여부가 달라질 수 있는지 확인하세요.
+Jump to the largest change in decay time between adjacent measurements along a meeting room–hallway path. Simulate unavailable locations and see how many must return to meet your target.
+감쇠 시간이 가장 크게 바뀐 구간으로 바로 이동하고, 위치별 사용 불가 상황을 가정해 목표 회복에 필요한 최소 복구 수를 확인하세요.
 
 Incomplete decay records pause comparison and identify the first affected position.
 측정 위치나 감쇠 샘플이 빠지면 비교를 중단하고 문제가 발생한 위치를 표시합니다.

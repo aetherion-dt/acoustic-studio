@@ -94,6 +94,14 @@ footer{font-size:13px;margin-top:12px}
 #recheck:not(:empty){margin:8px 0;padding:10px;border:1px solid #d6e3e8;border-radius:12px;font-size:14px}
 #recheck small{display:block;margin:5px 0}
 #recheck button{width:100%;margin-top:4px}
+#outage{border:1px solid #adc4cd;border-radius:12px;padding:0 10px;margin:8px 0}
+#outage summary{font-weight:650}
+#offline{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#offline button{font-size:13px;min-width:78px}
+#offline button[aria-pressed=true]{background:#883811}
+#offline span{display:block}
+#recovery{white-space:pre-line;padding:10px;background:#edf4f5;border-radius:10px;font-size:14px}
+#restore{width:100%;margin:8px 0}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -139,6 +147,13 @@ footer{font-size:13px;margin-top:12px}
 <label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
 <label id="needRow">필요한 측정 위치 수<select id="need"><option value="0">지정 안 함</option></select></label>
 <p id="targetSummary" role="status"></p>
+<details id="outage" hidden>
+<summary>장애 모의 · 복구가 필요한 위치 확인</summary>
+<small>사용 불가 위치를 누르고 다시 눌러 복구하세요. 저장된 음향 조건을 유지한 가정이며 실제 장비 상태와 무관합니다. 다른 집계는 장애 전 기준입니다.</small>
+<div id="offline" role="group" aria-label="사용 불가 위치 선택"></div>
+<div id="recovery" role="status"></div>
+<button id="restore">모의 장애 전체 해제</button>
+</details>
 <div id="uncertainty" role="status"></div>
 <div id="recheck"></div>
 <div id="options" role="status"></div>
@@ -378,7 +393,37 @@ if(gap){
       " · 적합도 보류 및 C50 미달 제외. 위치별 양 끝값 비교이며 확률이 아닙니다.";
     box.append(note);
   }
+  const offline=new Set();
+  const labelAt=i=>rows[i].cm/100+" m";
+  let qualified=[];
+  function updateRecovery(){
+    const lost=qualified.filter(i=>offline.has(i));
+    const available=qualified.length-lost.length,need=Number(get("need").value);
+    const lines=["충족 위치 · 장애 전 "+qualified.length+" → 현재 "+available+" → 전체 복구 시 "+qualified.length+"곳"];
+    if(!need)lines.push("필요한 측정 위치 수를 지정하면 복구 필요량이 표시됩니다.");
+    else if(available>=need)lines.push("목표 유지 · 여유 "+(available-need)+"곳");
+    else if(qualified.length<need)lines.push("전체 복구 후에도 "+(need-qualified.length)+"곳 부족 · 목표 조건 재검토");
+    else lines.push("목표 회복에 최소 "+(need-available)+"곳 복구 필요");
+    if(lost.length)lines.push("복구 시 후보로 돌아오는 위치: "+lost.map(labelAt).join(", "));
+    else if(offline.size)lines.push("선택한 위치는 원래 목표 미충족 또는 보류 상태입니다.");
+    get("recovery").textContent=lines.join("\n");
+    get("restore").disabled=!offline.size;
+    [...get("offline").children].forEach((button,i)=>{
+      button.setAttribute("aria-pressed",offline.has(i));
+      button.lastChild.textContent=offline.has(i)?"사용 불가":"사용 가능";
+    });
+  }
+  rows.forEach((_,i)=>{
+    const button=document.createElement("button");
+    button.append(labelAt(i),document.createElement("span"));
+    button.onclick=()=>{if(offline.has(i))offline.delete(i);else offline.add(i);updateRecovery()};
+    get("offline").append(button);
+  });
+  get("restore").onclick=()=>{offline.clear();updateRecovery();get("offline").firstChild.focus()};
   function screenTarget(){
+    get("outage").hidden=true;
+    get("recovery").textContent="";
+    qualified=[];
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();
     const impact=get("impact");
@@ -416,7 +461,7 @@ if(gap){
         if(!below)clarityPass++;
       }
       const state=below&&timeState==="목표 이내"?"C50 미달":timeState;
-      if(state==="목표 이내")count++;
+      if(state==="목표 이내"){count++;qualified.push(i)}
       const button=document.createElement("button");
       button.dataset.result=state;
       button.setAttribute("aria-pressed",current===i);
@@ -454,6 +499,8 @@ if(gap){
         (blockers.join(" · ")||(eligible?"전부 두 조건 충족":"비교 가능한 위치 없음"));
       impact.append(summary,note);
     }
+    get("outage").hidden=false;
+    updateRecovery();
     showSensitivity(count,nominal,borderline);
     recheckPlan(minimum,count);
     get("options").textContent=capacity(limit,minimum,count);
