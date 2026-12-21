@@ -37,6 +37,12 @@ Enter a T20 limit and optionally a C50 minimum. Open **인접 구간 점검 순�
 
 T20 상한 1.4초와 C50 하한 7 dB를 입력하면 0 m에서 1.25 m로 이동할 때 명료도 목표를 벗어납니다. 이 구간의 −20 dB 도달 시간 차이는 +27.5 ms입니다. 보류된 측정이 포함된 구간은 변화량이 더 커도 측정 확인 대상으로 표시합니다.
 
+### Compare inspection priorities before and after changing targets · 점검 순서 전후 비교
+
+In the adjacent transitions panel, select **현재 목표와 점검 순서 고정** and change either acoustic threshold. Each row compares the same pair of locations with its pinned classification and position in the list. The summary counts classification changes and rank movements separately. These counts can overlap. Releasing the comparison keeps the current targets. Reloading clears the snapshot.
+
+T20 상한 1.4초와 C50 하한 6 dB에서 점검 순서를 고정한 뒤 C50 하한을 7 dB로 높이면 0–1.25 m 구간이 4순위에서 1순위로 바뀝니다. 동일한 실측 기록에 다른 기준을 적용한 결과이며 시공 전후 측정 비교는 아닙니다.
+
 ### Compare two outage scenarios · 장애 조합 비교
 
 Select unavailable locations, then press **현재 조합을 비교 기준으로 고정**. Change the current selection to compare the remaining count and the margin or shortfall against your required count. Only the unavailable locations are pinned. Both scenarios use the current acoustic targets, and refreshing clears the comparison. These are hypothetical outages, not a live availability feed.

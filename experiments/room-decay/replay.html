@@ -109,6 +109,8 @@ footer{font-size:13px;margin-top:12px}
 #risk:not(:empty){margin-bottom:10px}
 #priority button{display:block;width:100%;font-size:14px;padding:8px;margin:6px 0;text-align:left}
 #priority button span{display:block;font-weight:400}
+#priorityDiff:not(:empty){font-size:14px;background:#edf4f5;padding:10px;white-space:pre-line}
+#priority .shift{border-top:1px solid #adc4cd;margin-top:5px;padding-top:4px;color:#075e59;font-weight:650}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -170,6 +172,8 @@ footer{font-size:13px;margin-top:12px}
 <details id="priority" hidden>
 <summary>인접 구간 점검 순서 · 목표 이탈과 감쇠 변화</summary>
 <small>회의실에서 복도 방향으로 목표 이탈, 연속 미달, 적합도 보류·경계, 그 외 순입니다. 같은 등급은 −20 dB 도달 시간 차이의 절댓값 순입니다. 모의 장애는 제외합니다.</small>
+<button id="pinPriority" aria-pressed="false">현재 목표와 점검 순서 고정</button>
+<div id="priorityDiff" role="status"></div>
 <div id="pairs"></div>
 </details>
 <div id="targetList"></div>
@@ -465,7 +469,10 @@ if(gap){
     get("offline").append(button);
   });
   get("restore").onclick=()=>{offline.clear();updateRecovery();get("offline").firstChild.focus()};
-  function prioritize(states){
+  const categories=["목표 이탈","연속 미달","측정 확인","목표 회복·유지"];
+  let pinnedPriority=null;
+  function prioritize(states,limit,minimum){
+    const targets="T20 ≤ "+limit+"초 · "+(Number.isFinite(minimum)?"C50 ≥ "+minimum+" dB":"C50 제한 없음");
     const pairs=rows.slice(1).map((row,j)=>{
       const i=j+1,from=states[j],to=states[i];
       const uncertain=[from,to].some(s=>s==="경계"||s==="적합도 보류");
@@ -475,20 +482,42 @@ if(gap){
     });
     const magnitude=p=>p.delta===null?-1:Math.abs(p.delta);
     pairs.sort((a,b)=>a.rank-b.rank||magnitude(b)-magnitude(a)||a.i-b.i);
-    for(const {i,rank,from,to,delta} of pairs){
+    const pin=get("pinPriority");
+    pin.onclick=()=>{
+      pinnedPriority=pinnedPriority?null:{targets,pairs};
+      pin.setAttribute("aria-pressed",!!pinnedPriority);
+      pin.textContent=pinnedPriority?"점검 기준 해제":"현재 목표와 점검 순서 고정";
+      screenTarget();
+    };
+    let changed=0,moved=0;
+    for(const [index,{i,rank,from,to,delta}] of pairs.entries()){
       const button=document.createElement("button");
       const change=delta===null?"미도달 포함":(delta>0?"+":"")+delta+" ms";
-      button.textContent=["목표 이탈","연속 미달","측정 확인","목표 회복·유지"][rank]+" · "+labelAt(i-1)+" → "+labelAt(i);
+      button.textContent=categories[rank]+" · "+labelAt(i-1)+" → "+labelAt(i);
       const note=document.createElement("span");
       note.textContent=from+" → "+to+" · −20 dB "+change;
       button.append(note);
+      if(pinnedPriority){
+        const previous=pinnedPriority.pairs.findIndex(pair=>pair.i===i);
+        const old=pinnedPriority.pairs[previous];
+        if(old.rank!==rank)changed++;
+        if(previous!==index)moved++;
+        const shift=document.createElement("span");
+        shift.className="shift";
+        shift.textContent=(previous===index?(index+1)+"순위 유지":(previous+1)+"순위 → "+(index+1)+"순위")+
+          " · "+(old.rank===rank?"분류 유지":categories[old.rank]+" → "+categories[rank]);
+        button.append(shift);
+      }
       button.onclick=()=>jumpToPair(button,-20,i);
       get("pairs").append(button);
     }
+    if(pinnedPriority)get("priorityDiff").textContent="고정 "+pinnedPriority.targets+"\n현재 "+targets+
+      "\n분류 변경 "+changed+"구간 · 순위 변경 "+moved+"구간";
     get("priority").hidden=false;
   }
   function screenTarget(){
     get("priority").hidden=true;
+    get("priorityDiff").textContent="";
     get("pairs").replaceChildren();
     get("outage").hidden=true;
     get("recovery").textContent="";
@@ -571,7 +600,7 @@ if(gap){
     }
     get("outage").hidden=false;
     updateRecovery();
-    prioritize([...list.children].map(button=>button.dataset.result));
+    prioritize([...list.children].map(button=>button.dataset.result),limit,minimum);
     showSensitivity(count,nominal,borderline);
     recheckPlan(minimum,count);
     get("options").textContent=capacity(limit,minimum,count);
