@@ -67,6 +67,10 @@ footer{font-size:13px;margin-top:12px}
 #targetList button{width:100%;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:4px;margin:4px 0;font-size:13px}
 #targetList button[aria-pressed=false] b{color:#80410d}
 #targetList button[data-result="목표 이내"][aria-pressed=false] b{color:#075e59}
+#limits{display:flex;gap:10px;flex-wrap:wrap}
+#limits label{flex:1;min-width:118px;font-size:14px}
+#limits input{display:block;margin-top:4px;width:100%;box-sizing:border-box}
+#targetList .criterion{display:block;font-size:12px;margin-top:3px}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -98,11 +102,12 @@ footer{font-size:13px;margin-top:12px}
 <nav aria-label="기록 재생"><button id="prev">이전</button><button id="play">기록 재생</button><button id="next">다음</button></nav>
 <small id="mode"></small>
 <details id="targetBox">
-<summary>목표 잔향 시간으로 위치 찾기</summary>
-<label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
+<summary>잔향 시간과 명료도 목표로 위치 찾기</summary>
+<div id="limits"><label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
+<label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
 <p id="targetSummary" role="status"></p>
 <div id="targetList"></div>
-<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. 위치를 눌러 곡선을 확인하세요. 입력값은 사용자 목표이며 인증 기준이 아닙니다.</small>
+<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 입력값은 사용자 목표이며 인증 기준이 아닙니다.</small>
 </details>
 <details id="energy">
 <summary>명료도 변화 분석 · 시간대별 에너지 비중</summary>
@@ -221,28 +226,44 @@ if(mismatch){
   function screenTarget(){
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();
+    const clarity=get("minClarity"),minimum=clarity.valueAsNumber;
+    const invalid=clarity.validity.badInput||(clarity.value!==""&&!Number.isFinite(minimum));
+    clarity.setAttribute("aria-invalid",invalid);
     const valid=Number.isFinite(limit)&&limit>0;
     input.setAttribute("aria-invalid",!valid&&(input.value!==""||input.validity.badInput));
     if(!valid){
       get("targetSummary").textContent="0보다 큰 목표 시간을 초 단위로 입력하세요.";
       return;
     }
+    if(invalid){
+      get("targetSummary").textContent="C50 하한을 숫자로 입력하거나 비워 두세요.";
+      return;
+    }
+    const combined=Number.isFinite(minimum);
     let count=0;
     rows.forEach((row,i)=>{
       const [lo,hi]=row.span;
-      const state=row.r2<fitCutoff?"적합도 보류":hi<=limit?"목표 이내":lo>limit?"초과":"경계";
+      const timeState=row.r2<fitCutoff?"적합도 보류":hi<=limit?"목표 이내":lo>limit?"초과":"경계";
+      const below=combined&&row.c50<minimum;
+      const state=below&&timeState==="목표 이내"?"C50 미달":timeState;
       if(state==="목표 이내")count++;
       const button=document.createElement("button");
       button.dataset.result=state;
       button.setAttribute("aria-pressed",current===i);
       const range=row.r2<fitCutoff?"R² "+row.r2.toFixed(4):lo+"–"+hi+" s";
       button.innerHTML="<span>"+row.cm/100+" m</span><span>"+range+"</span><b>"+state+"</b>";
+      if(combined){
+        const reason=document.createElement("span");
+        reason.className="criterion";
+        reason.textContent="C50 "+row.c50.toFixed(3)+" dB · "+(below?"미달":"충족");
+        button.children[1].append(reason);
+      }
       button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
       list.append(button);
     });
-    get("targetSummary").textContent="목표 이내 "+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
+    get("targetSummary").textContent=(combined?"두 조건 충족 ":"목표 이내 ")+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
   }
-  get("target").oninput=screenTarget;
+  get("target").oninput=get("minClarity").oninput=screenTarget;
   screenTarget();
   function stop(){clearInterval(timer);timer=null;get("play").textContent="기록 재생"}
   function choose(i){stop();display(i)}

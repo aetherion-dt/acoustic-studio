@@ -91,6 +91,17 @@ with sync_playwright() as pw:
             assert p.locator("#targetList button").count()==0
         p.fill("#target","1.4")
         assert "4 / 5" in p.inner_text("#targetSummary")
+        p.fill("#minClarity","6")
+        assert "두 조건 충족 2 / 5" in p.inner_text("#targetSummary")
+        assert p.locator("#targetList b").all_text_contents()==["목표 이내","목표 이내","적합도 보류","C50 미달","C50 미달"]
+        assert "5.964 dB · 미달" in p.inner_text("#targetList")
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        for threshold,n in [("5.964",3),("5.965",2),("0",4),("-1",4),("8",0)]:
+            p.fill("#minClarity",threshold)
+            assert f"두 조건 충족 {n} / 5" in p.inner_text("#targetSummary")
+        p.fill("#minClarity","")
+        assert "목표 이내 4 / 5" in p.inner_text("#targetSummary")
+        assert not p.locator(".criterion").count()
         click("#targetList button:nth-child(4)")
         assert p.inner_text("#pos")=="3.75 m" and p.inner_text("#rt")=="1.298 s"
         assert p.locator("#targetList [aria-pressed=true]").inner_text().startswith("3.75 m")

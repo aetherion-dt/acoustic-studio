@@ -4,14 +4,18 @@ How much longer does sound linger across a doorway? Compare five recorded impuls
 
 ![Measured decay at 3.75 m compared with the starting position](comparison.png)
 
-## Screen positions against a T20 limit · 목표 시간 비교
+## Screen positions by T20 and C50 · 목표 시간 비교
 
-Open **목표 잔향 시간으로 위치 찾기** and enter your upper limit in seconds. At 0.8 s, the full sensitivity range at 0 m is within the limit. The 1.25 m range crosses it, the 2.5 m fit is withheld, and the two remaining ranges exceed it. Select a row to inspect its curve.
+Open **잔향 시간과 명료도 목표로 위치 찾기** and enter your upper limit in seconds. At 0.8 s, the full sensitivity range at 0 m is within the limit. The 1.25 m range crosses it, the 2.5 m fit is withheld, and the two remaining ranges exceed it. Select a row to inspect its curve.
 
 - **목표 이내** means the upper endpoint is at or below the limit.
 - **경계** means the lower endpoint meets the limit but the upper endpoint exceeds it.
 - **초과** means the entire range exceeds the limit.
 - **적합도 보류** takes precedence when R² is below 0.98.
+
+Optionally set **C50 하한** to require a minimum clarity value. With T20 ≤ 1.4 s and C50 ≥ 6 dB, only 0 m and 1.25 m meet both criteria. The comparison uses the stored three-decimal C50 value shown in each row. **C50 미달** flags insufficient clarity even when the decay range passes. A low-fit T20 remains withheld regardless of clarity. Clear the second field to screen by T20 alone.
+
+C50 하한은 선택 사항입니다. 예를 들어 T20 상한 1.4초와 C50 하한 6 dB를 함께 적용하면 0 m와 1.25 m 두 위치가 남습니다. C50은 위치별 행에 표시한 소수점 세 자리 값으로 비교합니다.
 
 입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
 
