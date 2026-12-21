@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acoustic Studio · 실측 기록 재생</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf4f5;color:#142e43;font:15px/1.45 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
+main{max-width:930px;margin:auto;padding:clamp(12px,3vw,30px)}
+header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+header{font-weight:700;font-size:14px}
+h1{font-size:clamp(23px,4vw,35px);letter-spacing:-.03em;margin:16px 0 4px}
+p{margin:6px 0 12px}
+small,footer,p{color:#476174;font-size:14px}
+#status{color:#006352;background:#d4f3e8;border-radius:15px;padding:5px 10px}
+#status.bad{color:#8b2604;background:#ffe7d9}
+section{background:white;border:1px solid #d6e3e8;border-radius:22px;padding:clamp(12px,2.4vw,22px);box-shadow:0 10px 40px #2445630a}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
+.metrics div{border-left:3px solid #1d9488;padding-left:9px}
+strong{display:block;font-size:clamp(18px,3vw,27px);letter-spacing:-.04em}
+figure{margin:0;background:#10283e;border-radius:16px;color:#eaf7ff;padding:12px}
+svg{width:100%;height:clamp(148px,21vh,230px);display:block;overflow:visible}
+figcaption,.line{font-size:13px}
+.line{padding:8px 0;color:#49667b}
+button{cursor:pointer;border:1px solid #cadce1;border-radius:11px;background:#f1f6f8;color:inherit;min-height:46px;font:600 15px system-ui;flex:1;padding:5px}
+button:focus-visible,summary:focus-visible{outline:3px solid #c77612;outline-offset:2px}
+button[aria-pressed=true],#play{background:#00685f;color:white}
+#play{flex:2}
+nav+nav{margin-top:10px}
+summary{padding:12px 0;cursor:pointer}
+a{color:#00685f}
+footer{font-size:13px;margin-top:12px}
+@media(max-width:480px){.metrics small{font-size:12px}.metrics div{padding-left:5px}nav button{font-size:13px}header{font-size:12px}}
+#quality{margin:6px 0;padding:7px 10px;background:#e6f5f2;color:#09594e;border-radius:9px;font-size:13px}
+#quality.low{background:#fff0dc;color:#813609}
+#quality b{display:block}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#steps button{padding:6px 1px;font-size:13px;line-height:1.45}
+#steps span{display:block;font-weight:500;font-size:12px}
+#steps i{display:block;margin:4px 10%;height:4px;background:linear-gradient(to right,currentColor var(--width),#99adbd40 var(--width));border-radius:4px}
+#steps .hold{background:#fff0dc;color:#813609;border-color:#db995e}
+#steps .hold[aria-pressed=true]{background:#893809;color:white}
+#steps [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;outline:1px solid #14374b}
+#steps :focus-visible{outline:3px solid #c77612}
+#guide{font-size:13px;margin:0 0 5px;color:#34556a}
+@media(min-width:700px){#compareRow label{display:flex;align-items:center;gap:8px}main{padding-block:12px}h1{margin-top:6px}}
+@media(max-width:480px){svg{height:clamp(132px,22vh,182px)}#steps button{font-size:12px}}
+#compareRow{display:flex;gap:8px;align-items:center;margin-bottom:5px}
+#compareRow label{font-size:13px;font-weight:700;white-space:nowrap}
+#reference{display:block;font:16px system-ui;min-height:44px;color:#142e43;background:#f1f6f8;border:1px solid #adc4cd;border-radius:10px;padding:4px}
+#reference:focus-visible{outline:3px solid #c77612}
+#readout{line-height:1.45;padding:0}
+</style>
+<main>
+<header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
+<h1>회의실에서 복도까지</h1>
+<p>공개 실측 저장본 · 실시간 관측 아님 · 합성 모델과 별개</p>
+<section id="panel" hidden>
+<div class="metrics">
+<div><small>경로 위치</small><strong id="pos"></strong></div>
+<div><small>잔향 추정 T20</small><strong id="rt"></strong></div>
+<div><small>명료도 C50</small><strong id="clarity"></strong></div>
+</div>
+<figure>
+<figcaption>피크 이후 에너지 감쇠 · dB　<span style="color:#62f2d1">━ 현재</span>　┄ <span id="baseName">0 m</span> 기준　<span style="color:#ffca74">┄ 선형 적합</span></figcaption>
+<svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="500밀리초 동안의 에너지 감쇠 곡선">
+<path stroke="#3a556b" d="M0 5H600 M0 52.5H600 M0 100H600 M0 147.5H600 M0 195H600"/>
+<polygon id="area" fill="#35cbb226"/>
+<polyline id="baseline" stroke="#bbd3ed" stroke-dasharray="5 5" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
+<polyline id="curve" fill="none" stroke="#62f2d1" stroke-width="3" vector-effect="non-scaling-stroke"/>
+<line id="fitLine" stroke="#ffca74" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
+</svg>
+<figcaption class="line" style="color:#bbd3ed;padding:0"><span>0 ms</span><span>250 ms</span><span>500 ms</span></figcaption>
+</figure>
+<div id="quality" role="status"><b id="fitLabel"></b><span id="sensitivity"></span></div>
+<div id="compareRow"><label>비교 기준<select id="reference"></select></label>
+<div id="readout" class="line" role="status"></div></div>
+<div class="line"><b>회의실</b><span>출입구</span><b>복도</b></div>
+<div id="guide">T20 신뢰도 비교 · R² ≥ 0.98 통과 · 변동폭은 작을수록 안정적</div>
+<nav id="steps" aria-label="측정 위치 선택"></nav>
+<nav aria-label="기록 재생"><button id="prev">이전</button><button id="play">기록 재생</button><button id="next">다음</button></nav>
+<small id="mode"></small>
+</section>
+<p id="error" role="alert"></p>
+<details><summary>측정 방법과 해석 한계</summary>
+회의실 음원과 마이크 사이에 시야가 확보된 경로에서 101개 지점 중 5개를 추출했습니다. 재생 간격은 2초로 실제 이동 시간이 아닙니다. 48 kHz WAV 첫 채널의 최대 절댓값부터 제곱 신호를 역적분했습니다. 그래프는 2.5 ms 간격, 세로 눈금은 위부터 0, −15, −30, −45, −60 dB입니다. T20은 −5~−25 dB 회귀로 60 dB 감쇠 시간을 추정합니다. R²는 같은 구간의 선형 적합도입니다. 이 데모는 R²가 0.98 미만이면 T20과 기준 차이 표시를 보류합니다. 이 기준은 시연용입니다. 구간 민감도는 기본 구간과 −5~−20, −10~−25 dB에서 각각 외삽한 잔향 시간의 최솟값과 최댓값입니다. 위치별 변동폭은 세 추정값의 최댓값과 최솟값 차이를 기본 T20으로 나눈 백분율입니다. 막대는 다섯 위치 중 가장 큰 변동폭을 기준으로 비교합니다. 통과 여부는 R²만으로 정하며 변동폭은 구간 선택에 얼마나 민감한지 보여줍니다. 반복 측정 신뢰구간이나 절대 오차가 아닙니다. C50은 피크 후 첫 50 ms와 이후 에너지의 비입니다. 잡음 보정과 대역 필터를 적용하지 않은 자체 분석이며 공인 측정값이 아닙니다.
+</details>
+<footer>Thomas McKenzie, Sebastian Schlecht, Ville Pulkki (2021) · <a href="https://zenodo.org/records/4506379" rel="noreferrer">A dataset of measured room impulse responses for the transition between coupled rooms</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a> · 5개 위치 발췌 및 감쇠 지표·그래프 재계산</footer>
+</main>
+<script src="rir-records.js"></script>
+<script>
+const get=id=>document.getElementById(id);
+const rows=window.rirRecords;
+const validFit=r=>Number.isFinite(r.r2)&&r.r2>=0&&r.r2<=1&&
+  Array.isArray(r.span)&&r.span.length===2&&r.span.every(Number.isFinite)&&
+  r.span[0]>0&&r.span[0]<=r.t20&&r.t20<=r.span[1]&&
+  Array.isArray(r.segment)&&r.segment.length===4&&r.segment.every(Number.isFinite)&&
+  r.segment[0]>=0&&r.segment[0]<r.segment[2]&&r.segment[2]<=500&&r.segment[1]>r.segment[3];
+if(!Array.isArray(rows)||rows.length!==5||!rows.every((r,i)=>r?.cm===i*125&&validFit(r)&&Number.isFinite(r.t20)&&r.t20>0&&Number.isFinite(r.c50)&&Array.isArray(r.curve)&&r.curve.length===201&&r.curve[0]===0&&r.curve.every((x,k)=>Number.isFinite(x)&&(!k||x<=r.curve[k-1])))){
+  get("status").textContent="저장본 연결 실패";
+  get("status").className="bad";
+  get("error").textContent="기록이 누락되었거나 손상되었습니다. 같은 폴더의 rir-records.js를 확인하세요. 대체 데이터는 표시하지 않습니다.";
+}else{
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
+  let current=0,timer=null;
+  const points=r=>r.curve.map((v,i)=>i*3+","+Math.min(195,5-v*190/60)).join(" ");
+  const selector=get("reference");
+  rows.forEach((row,j)=>selector.add(new Option(row.cm/100+" m",j)));
+  selector.onchange=()=>display(current);
+  const spread=r=>100*(r.span[1]-r.span[0])/r.t20;
+  const fitCutoff=.98;
+  function display(i){
+    current=i;
+    const r=rows[i],path=points(r);
+    get("curve").setAttribute("points",path);
+    get("area").setAttribute("points","0,195 "+path+" 600,195");
+    get("pos").textContent=r.cm/100+" m";
+    const low=r.r2<fitCutoff;
+    const [start,a,end,b]=r.segment;
+    for(const [key,value] of Object.entries({x1:start*1.2,y1:5-a*190/60,x2:end*1.2,y2:5-b*190/60}))
+      get("fitLine").setAttribute(key,value);
+    get("quality").classList.toggle("low",low);
+    get("fitLabel").textContent="R² "+r.r2.toFixed(4)+(low?" · 낮은 적합도 · T20 비교 보류":" · 선형 적합 −5 ~ −25 dB");
+    get("sensitivity").textContent="구간 민감도 "+r.span.map(v=>v.toFixed(3)).join(" – ")+" s · 신뢰구간 아님";
+    get("rt").textContent=low?"보류":r.t20.toFixed(3)+" s";
+    get("clarity").textContent=r.c50.toFixed(1)+" dB";
+    const base=rows[selector.selectedIndex];
+    get("baseline").setAttribute("points",points(base));
+    get("baseName").textContent=base.cm/100+" m";
+    const delta=r.t20-base.t20;
+    const comparison=base.r2<fitCutoff?"기준 위치 적합도 낮음 · 비교 보류":
+      low?"현재 위치 적합도 낮음 · 비교 보류":
+      base===r?"현재 위치가 비교 기준":"기준 대비 T20 "+(delta>0?"+":"")+delta.toFixed(3)+" s";
+    get("readout").textContent="100 ms 감쇠 "+r.curve[40].toFixed(1)+" dB · "+comparison;
+    const maxSpread=Math.max(...rows.map(spread))||1;
+    [...get("steps").children].forEach((b,j)=>{
+      const item=rows[j],hold=item.r2<fitCutoff;
+      const width=spread(item).toFixed(1)+"%",score=item.r2.toFixed(4);
+      const state=hold?"보류":"통과";
+      b.setAttribute("aria-pressed",j===i);
+      b.classList.toggle("hold",hold);
+      b.style.setProperty("--width",100*spread(item)/maxSpread+"%");
+      b.setAttribute("aria-label",item.cm/100+" m, R² "+score+", 변동폭 "+width+", "+state);
+      b.innerHTML=item.cm/100+" m<span>"+score+"</span><i aria-hidden='true'></i><span>"+width+"</span>"+state;
+    });
+    get("status").textContent=(timer?"저장본 재생":"저장본 정지")+" · "+(i+1)+" / 5";
+    get("prev").disabled=i===0;
+    get("next").disabled=i===4;
+  }
+  function stop(){clearInterval(timer);timer=null;get("play").textContent="기록 재생"}
+  function choose(i){stop();display(i)}
+  rows.forEach((r,i)=>{
+    const b=document.createElement("button");
+    b.textContent=r.cm/100+" m";b.onclick=()=>choose(i);get("steps").append(b);
+  });
+  function motion(){
+    choose(current);
+    get("play").hidden=reduce.matches;
+    get("mode").textContent=reduce.matches?"동작 줄이기 · 위치를 눌러 직접 이동":"2초마다 다음 측정 위치로 이동 · 마지막 위치에서 정지";
+  }
+  get("prev").onclick=()=>choose(current-1);
+  get("next").onclick=()=>choose(current+1);
+  get("play").onclick=()=>{
+    if(timer)return choose(current);
+    if(reduce.matches)return;
+    timer=setInterval(()=>{if(current===3)stop();display(current+1)},2000);
+    get("play").textContent="일시 정지";display(current===4?0:current);
+  };
+  reduce.addEventListener("change",motion);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)choose(current)});
+  get("panel").hidden=false;motion();
+}
+</script>
+</html>

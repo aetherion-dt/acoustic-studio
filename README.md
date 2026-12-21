@@ -228,6 +228,11 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 [![Compare room noise](docs/campus.jpg)](https://acoustic.atrn.ai/rooms/?scale=campus&role=desk)
 
+### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
+
+Compare five archived measurements between a meeting room and a hallway in an offline viewer.
+회의실과 복도 사이의 다섯 위치에서 측정한 감쇠 곡선과 잔향 시간 추정치를 비교해 보세요.
+
 ## Three ways to start · 시작하기
 
 | Start | English | 한국어 |

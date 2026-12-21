@@ -1,0 +1,32 @@
+# Room decay · 회의실에서 복도까지
+
+How much longer does sound linger across a doorway? Compare five recorded impulse responses along a 5 m path. The Korean-language viewer runs locally without a microphone or network connection.
+
+![Measured decay at 3.75 m compared with the starting position](comparison.png)
+
+## Try it offline · 실행 방법
+
+Download this directory and open [replay.html](replay.html) with [rir-records.js](rir-records.js) beside it. Choose a reference under **비교 기준**, then select a distance or press **기록 재생**. The dashed curve stays fixed. The solid curve changes every two seconds. With reduced motion enabled, select positions manually.
+
+두 파일을 같은 폴더에 두고 HTML을 브라우저로 여세요. 비교 기준을 0 m로 설정하고 3.75 m를 누르면 추정 잔향 시간이 약 0.616초 더 길게 나타납니다. 2.5 m에서는 적합도가 낮아 비교를 보류합니다. 재생 간격은 실제 이동 시간과 무관합니다.
+
+## How to read the plot
+
+- The first WAV channel is aligned to its largest absolute sample. Reverse integration of squared samples gives the normalized energy decay. The plot covers 500 ms at 2.5 ms intervals, with horizontal lines every 15 dB down to −60 dB.
+- T20 extrapolates the −5 to −25 dB slope to a 60 dB decay. A comparison is withheld if either fit has R² below 0.98, a demonstration threshold. C50 compares energy in the first 50 ms after the peak with the remaining energy.
+- The sensitivity range includes estimates from −5 to −20 and −10 to −25 dB. The percentage is the range width divided by the full-window estimate. It describes window dependence, not statistical confidence. No noise correction or octave filtering is applied.
+- These are archived measurements with derived broadband estimates. The viewer does not measure the current room.
+
+## Reproduce
+
+Run from this directory with Python 3, Playwright, WebKit and Chrome installed.
+
+```sh
+python3 verify_replay.py
+```
+
+Optional regeneration with NumPy and curl requires network access. Run `python3 extract_rir.py` to replace the derived records from the published WAV ZIP using HTTP byte ranges. The script selects five of 101 positions from Meeting Room to Hallway, Source in Room 1, With Line of Sight. The viewer needs no original audio files.
+
+## Credit and licensing
+
+Thomas McKenzie, Sebastian Schlecht and Ville Pulkki (2021), [A dataset of measured room impulse responses for the transition between coupled rooms](https://doi.org/10.5281/zenodo.4506379), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The curves, estimates and their depiction in the screenshot are adapted from this dataset. Retain attribution and identify changes when reusing them. The experiment code uses the repository’s [MIT license](../../LICENSE).

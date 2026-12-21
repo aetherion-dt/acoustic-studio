@@ -1,0 +1,65 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+root=Path(__file__).resolve().parent
+url=(root/'replay.html').as_uri()
+with sync_playwright() as pw:
+    for width in (390,820,1440):
+        touch=width<1000
+        b=pw.webkit.launch() if touch else pw.chromium.launch(channel="chrome")
+        p=b.new_page(viewport=dict(width=width,height=844),is_mobile=touch,has_touch=touch)
+        p.set_default_timeout(4000)
+        errors=[]
+        p.on('pageerror',lambda e:errors.append(str(e)))
+        p.route('http**/*',lambda r:r.abort())
+        p.goto(url)
+        click=p.tap if touch else p.click
+        assert p.is_visible('#panel') and p.inner_text('#rt')=='0.682 s'
+        assert p.evaluate('document.documentElement.scrollWidth<=innerWidth && play.getBoundingClientRect().bottom<=innerHeight')
+        labels=p.locator("#steps button").evaluate_all("buttons=>buttons.map(b=>b.getAttribute('aria-label'))")
+        assert [s.split("변동폭 ")[1].split(",")[0] for s in labels]==['18.0%','17.7%','29.0%','15.1%','13.0%']
+        assert [s.endswith("보류") for s in labels]==[False,False,True,False,False]
+        assert p.locator("#steps button").evaluate_all("bs=>bs.every(b=>b.clientWidth>=44&&b.scrollWidth<=b.clientWidth)")
+        initial=p.get_attribute('#curve','points')
+        click('#play')
+        p.wait_for_function("document.querySelector('#pos').textContent==='1.25 m'")
+        click('#play')
+        assert p.get_attribute('#curve','points')!=initial
+        reference=p.get_attribute('#curve','points')
+        p.select_option('#reference','1')
+        assert p.get_attribute('#baseline','points')==reference and '현재 위치가 비교 기준' in p.inner_text('#readout')
+        click('#steps button:first-child')
+        assert '-0.076 s' in p.inner_text('#readout')
+        click('#steps button:last-child')
+        assert '+0.492 s' in p.inner_text('#readout')
+        p.select_option('#reference','2')
+        assert '기준 위치 적합도 낮음' in p.inner_text('#readout')
+        assert p.inner_text('#rt')=='1.250 s'
+        p.select_option('#reference','0')
+        assert p.get_attribute('#baseline','points')==initial
+        click('#steps button:nth-child(3)')
+        assert p.inner_text('#rt')=='보류' and '낮은 적합도' in p.inner_text('#quality')
+        assert '기준 대비' not in p.inner_text('#readout')
+        assert p.get_attribute('#fitLine','x1') and p.inner_text('#clarity')=='5.5 dB'
+        click('#steps button:nth-child(4)')
+        assert '기준 대비' in p.inner_text('#readout') and '신뢰구간 아님' in p.inner_text('#quality')
+        assert '낮은 적합도' not in p.inner_text('#quality')
+        click('#play')
+        p.wait_for_function("document.querySelector('#next').disabled")
+        assert '정지' in p.inner_text('#status') and p.inner_text('#rt')=='1.250 s'
+        p.emulate_media(reduced_motion='reduce')
+        p.locator('#play').wait_for(state='hidden')
+        click('#prev')
+        assert p.inner_text('#clarity')=='3.9 dB'
+        for score,blocked in [(0.9799,True),(0.98,False)]:
+            p.evaluate("x=>window.rirRecords[0].r2=x",score)
+            click('#steps button:first-child')
+            assert (p.inner_text('#rt')=='보류')==blocked
+            assert p.get_attribute('#steps [aria-pressed=true]','aria-label').endswith("보류" if blocked else "통과")
+            click('#steps button:last-child')
+            assert ('기준 대비' not in p.inner_text('#readout'))==blocked
+        assert not errors,errors
+        p.route('**/rir-records.js',lambda r:r.abort())
+        p.reload()
+        assert p.is_hidden('#panel') and '실패' in p.inner_text('#status')
+        print(width,'passed',flush=True)
+        b.close()
