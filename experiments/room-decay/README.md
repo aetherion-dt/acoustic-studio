@@ -19,6 +19,12 @@ C50 하한은 선택 사항입니다. 예를 들어 T20 상한 1.4초와 C50 하
 
 입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
 
+### How many measured positions do you need? · 필요한 위치 수
+
+Choose **필요한 측정 위치 수** to see the shortfall. The viewer holds one criterion fixed and finds the smallest relaxation of the other that would include the requested number of positions. It ranks eligible upper T20 endpoints in ascending order or C50 values in descending order. Low-fit positions stay excluded. The inputs never change automatically.
+
+예를 들어 3곳이 필요하고 T20 상한이 1.4초, C50 하한이 6 dB이면 C50 하한을 5.964 dB로 바꾸는 경우에 3곳이 포함됩니다. T20만 변경해서는 부족합니다. 이 계산은 저장된 측정 위치에만 적용하며 실제 좌석 수나 예약 가능 여부를 뜻하지 않습니다.
+
 ### Which requirement limits the choices? · 조건별 후보 수
 
 Enter both limits to compare the number of candidates under each requirement alone. Both counts use the same positions with usable T20 fits. At 1.4 s and 6 dB, four pass the T20 limit, two pass the C50 limit and two pass both. The remaining two eligible positions miss only the clarity target. The fifth position is withheld from both counts.

@@ -92,6 +92,14 @@ with sync_playwright() as pw:
         p.fill("#target","1.4")
         assert "4 / 5" in p.inner_text("#targetSummary")
         p.fill("#minClarity","6")
+        p.select_option("#need","3")
+        assert "5.964 dB" in p.inner_text("#options") and "T20만 변경해도 부족" in p.inner_text("#options")
+        assert p.input_value("#target")=="1.4" and p.input_value("#minClarity")=="6"
+        p.select_option("#need","2")
+        assert "변경 불필요" in p.inner_text("#options")
+        p.select_option("#need","5")
+        assert "확보 불가" in p.inner_text("#options")
+        p.select_option("#need","3")
         assert "두 조건 충족 2 / 5" in p.inner_text("#targetSummary")
         assert p.inner_text("#impact b")=="T20만 적용 4곳 · C50만 적용 2곳"
         assert "C50 하한만 미달 2곳" in p.inner_text("#impact")
@@ -101,6 +109,9 @@ with sync_playwright() as pw:
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert "C50 0.036 dB 부족" in p.inner_text("#targetList button:last-child")
         p.fill("#target","0.8")
+        assert p.inner_text("#options").count("변경해도 부족")==2
+        p.select_option("#need","2")
+        assert "0.8066초" in p.inner_text("#options")
         assert "T20만 경계·초과 1곳" in p.inner_text("#impact")
         assert "두 조건 모두 미충족 2곳" in p.inner_text("#impact")
         assert "하한만 미달" not in p.inner_text("#impact")
@@ -123,6 +134,13 @@ with sync_playwright() as pw:
         p.fill("#minClarity","")
         assert "목표 이내 4 / 5" in p.inner_text("#targetSummary")
         assert not p.locator(".criterion").count()
+        p.fill("#target","0.8")
+        assert "0.8066초" in p.inner_text("#options") and "C50" not in p.inner_text("#options")
+        p.fill("#target","")
+        assert not p.inner_text("#options")
+        p.fill("#target","1.4")
+        p.select_option("#need","0")
+        assert not p.inner_text("#options")
         assert p.inner_text("#impact")==""
         p.fill("#minClarity","0")
         assert "전부 두 조건 충족" in p.inner_text("#impact")

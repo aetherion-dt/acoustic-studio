@@ -74,6 +74,9 @@ footer{font-size:13px;margin-top:12px}
 #targetList .gap{grid-column:1/-1;font-weight:500;font-size:13px;text-align:left;padding:4px 6px;border-top:1px solid #809eaa66;overflow-wrap:anywhere}
 #impact:not(:empty){background:#edf4f5;border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14px}
 #impact small{display:block;margin-top:4px}
+#need{font:16px system-ui;border:1px solid #adc4cd;border-radius:9px;background:white;color:#142e43;min-height:44px;padding:5px 12px}
+#needRow{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+#options:not(:empty){padding:9px 12px;border-left:3px solid #007567;background:#effaf6;font-size:14px;white-space:pre-line}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -108,7 +111,9 @@ footer{font-size:13px;margin-top:12px}
 <summary>잔향 시간과 명료도 목표로 위치 찾기</summary>
 <div id="limits"><label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
 <label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
+<label id="needRow">필요한 측정 위치 수<select id="need"><option value="0">지정 안 함</option></select></label>
 <p id="targetSummary" role="status"></p>
+<div id="options" role="status"></div>
 <div id="impact" role="status"></div>
 <div id="targetList"></div>
 <small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 초과량은 T20 추정 범위 상단과 상한의 차이입니다. 부족량은 C50 하한과 저장값의 차이입니다. 목표와의 차이이며 시공 효과나 인증 기준이 아닙니다.</small>
@@ -231,11 +236,29 @@ if(mismatch){
     if(value<10**(-digits)*(1-1e-9))return "<"+(10**(-digits)).toFixed(digits);
     return value.toFixed(digits);
   }
+  rows.forEach((_,i)=>get("need").add(new Option((i+1)+"곳",i+1)));
+  function capacity(limit,minimum,count){
+    const n=Number(get("need").value);
+    if(!n)return "";
+    if(count>=n)return "현재 조건으로 "+n+"곳 이상 확보 가능 · 변경 불필요";
+    const eligible=rows.filter(r=>r.r2>=fitCutoff);
+    if(n>eligible.length)return "적합도 통과 "+eligible.length+"곳 · 목표를 바꿔도 "+n+"곳 확보 불가";
+    const combined=Number.isFinite(minimum);
+    const time=eligible.filter(r=>!combined||r.c50>=minimum).map(r=>r.span[1]).sort((a,b)=>a-b)[n-1];
+    const lines=[(n-count)+"곳 부족 · 한 조건만 변경하는 경우 (미적용)"];
+    lines.push(time===undefined?"T20만 변경해도 부족":"T20 상한을 "+time.toFixed(4)+"초로 높이면 가능");
+    if(combined){
+      const clarity=eligible.filter(r=>r.span[1]<=limit).map(r=>r.c50).sort((a,b)=>b-a)[n-1];
+      lines.push(clarity===undefined?"C50만 변경해도 부족":"C50 하한을 "+clarity.toFixed(3)+" dB로 낮추면 가능");
+    }
+    return lines.join("\n");
+  }
   function screenTarget(){
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();
     const impact=get("impact");
     impact.replaceChildren();
+    get("options").textContent="";
     const clarity=get("minClarity"),minimum=clarity.valueAsNumber;
     const invalid=clarity.validity.badInput||(clarity.value!==""&&!Number.isFinite(minimum));
     clarity.setAttribute("aria-invalid",invalid);
@@ -299,8 +322,10 @@ if(mismatch){
         (blockers.join(" · ")||(eligible?"전부 두 조건 충족":"비교 가능한 위치 없음"));
       impact.append(summary,note);
     }
+    get("options").textContent=capacity(limit,minimum,count);
     get("targetSummary").textContent=(combined?"두 조건 충족 ":"목표 이내 ")+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
   }
+  get("need").onchange=screenTarget;
   get("target").oninput=get("minClarity").oninput=screenTarget;
   screenTarget();
   function stop(){clearInterval(timer);timer=null;get("play").textContent="기록 재생"}
