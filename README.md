@@ -230,8 +230,8 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
 
-Compare decay and clarity at five positions between a meeting room and a hallway. Choose how many measured positions you need and see whether changing one T20 or C50 threshold would suffice.
-다섯 위치의 감쇠 곡선과 명료도를 비교하고, 필요한 위치 수를 충족하려면 어느 조건을 얼마나 바꿔야 하는지 확인하세요.
+Compare decay and clarity at five positions between a meeting room and a hallway. See whether your required count of positions still meets the T20 and C50 targets when the decay fit varies.
+다섯 위치의 감쇠 곡선과 명료도를 비교하고, 잔향 추정 범위에 따라 필요한 위치 수를 충족하는지 확인하세요.
 
 ## Three ways to start · 시작하기
 

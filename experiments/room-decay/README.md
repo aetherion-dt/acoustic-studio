@@ -19,6 +19,12 @@ C50 하한은 선택 사항입니다. 예를 들어 T20 상한 1.4초와 C50 하
 
 입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
 
+### Does the fitting window change the decision? · 추정 범위별 후보 수
+
+The viewer counts positions using the upper endpoint, the default T20 and the lower endpoint of each position’s fitting-window range. Low-fit readings and positions below the optional C50 minimum stay excluded throughout. The upper-endpoint count still drives the threshold suggestions. The two endpoint scenarios combine individual extrema, which may come from different windows. They do not estimate probabilities or confidence bounds.
+
+T20 상한 0.8초, C50 하한 6 dB, 필요 위치 2곳을 입력해 보세요. 기본값으로는 2곳이 통과하지만 범위 상단에서는 1곳만 남습니다. 1.25 m 위치가 경계에 있으므로 조건을 바꾸기 전에 이 지점의 기록을 확인할 수 있습니다.
+
 ### How many measured positions do you need? · 필요한 위치 수
 
 Choose **필요한 측정 위치 수** to see the shortfall. The viewer holds one criterion fixed and finds the smallest relaxation of the other that would include the requested number of positions. It ranks eligible upper T20 endpoints in ascending order or C50 values in descending order. Low-fit positions stay excluded. The inputs never change automatically.

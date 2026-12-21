@@ -112,6 +112,25 @@ with sync_playwright() as pw:
         assert p.inner_text("#options").count("변경해도 부족")==2
         p.select_option("#need","2")
         assert "0.8066초" in p.inner_text("#options")
+        def counts():
+            return p.locator("#uncertainty strong").all_text_contents()
+        assert counts()==["1곳","2곳","2곳"]
+        assert "경계 위치 확인 필요" in p.inner_text("#uncertainty")
+        assert "1.25 m" in p.inner_text("#uncertainty small")
+        p.fill("#minClarity","7")
+        assert counts()==["1곳","1곳","1곳"]
+        assert "하단에서도 1곳 부족" in p.inner_text("#uncertainty")
+        p.fill("#minClarity","0")
+        p.fill("#target","1.2")
+        assert counts()==["2곳","2곳","4곳"]
+        assert "상단에서도" in p.inner_text("#uncertainty")
+        assert "2.5 m" not in p.inner_text("#uncertainty small")
+        p.fill("#target","0.6724")
+        assert counts()==["0곳","0곳","2곳"]
+        p.fill("#target","0.8066")
+        assert counts()==["2곳","2곳","2곳"]
+        p.fill("#target","0.8")
+        p.fill("#minClarity","6")
         assert "T20만 경계·초과 1곳" in p.inner_text("#impact")
         assert "두 조건 모두 미충족 2곳" in p.inner_text("#impact")
         assert "하한만 미달" not in p.inner_text("#impact")
@@ -137,7 +156,7 @@ with sync_playwright() as pw:
         p.fill("#target","0.8")
         assert "0.8066초" in p.inner_text("#options") and "C50" not in p.inner_text("#options")
         p.fill("#target","")
-        assert not p.inner_text("#options")
+        assert not p.inner_text("#options") and not p.inner_text("#uncertainty")
         p.fill("#target","1.4")
         p.select_option("#need","0")
         assert not p.inner_text("#options")
