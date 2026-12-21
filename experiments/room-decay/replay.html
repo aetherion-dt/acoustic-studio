@@ -149,14 +149,32 @@ const validFit=r=>Number.isFinite(r.r2)&&r.r2>=0&&r.r2<=1&&
   r.span[0]>0&&r.span[0]<=r.t20&&r.t20<=r.span[1]&&
   Array.isArray(r.segment)&&r.segment.length===4&&r.segment.every(Number.isFinite)&&
   r.segment[0]>=0&&r.segment[0]<r.segment[2]&&r.segment[2]<=500&&r.segment[1]>r.segment[3];
-const validRecords=Array.isArray(rows)&&rows.length===5&&Array.from(rows).every((r,i)=>r?.cm===i*125&&validFit(r)&&Number.isFinite(r.t20)&&r.t20>0&&Number.isFinite(r.c50)&&Array.isArray(r.curve)&&r.curve.length===201&&r.curve[0]===0&&r.curve.every((x,k)=>Number.isFinite(x)&&(!k||x<=r.curve[k-1])));
+function missingRecord(records){
+  if(!Array.isArray(records))return "";
+  for(let i=0;i<5;i++){
+    const row=records[i],position=i*1.25+" m";
+    if(row?.cm!==i*125)return position+" 위치 기록이 없거나 순서가 다릅니다.";
+    if(!Array.isArray(row.curve))return position+" 감쇠 곡선이 없습니다.";
+    // Indexed reads also catch sparse arrays, whose holes are skipped by every().
+    for(let k=0;k<=200;k++){
+      if(!Number.isFinite(row.curve[k]))return position+" 위치의 "+k*2.5+" ms 감쇠 샘플이 없거나 유효하지 않습니다.";
+    }
+  }
+  return "";
+}
+const gap=missingRecord(rows);
+const validRecords=!gap&&Array.isArray(rows)&&rows.length===5&&rows.every(r=>validFit(r)&&Number.isFinite(r.t20)&&r.t20>0&&Number.isFinite(r.c50)&&r.curve.length===201&&r.curve[0]===0&&r.curve.every((x,k)=>!k||x<=r.curve[k-1]));
 // At 50 ms, remaining energy / total = 1 / (1 + early / late).
 // Both quantities are stored to 0.001 dB, so allow two half-step errors.
 const mismatch=validRecords&&rows.find(r=>{
   const residual=-10*Math.log10(1+10**(r.c50/10));
   return Math.abs(residual-r.curve[20])>0.001000001;
 });
-if(mismatch){
+if(gap){
+  get("status").textContent="기록 불완전";
+  get("status").className="bad";
+  get("error").textContent=gap+" 비교를 중단했습니다. 전체 저장본을 다시 열어 주세요.";
+}else if(mismatch){
   get("status").textContent="저장본 불일치";
   get("status").className="bad";
   get("error").textContent=mismatch.cm/100+" m 위치의 C50과 50 ms 감쇠값이 일치하지 않아 비교를 중단했습니다. 같은 버전의 HTML과 rir-records.js를 다시 열어 주세요.";

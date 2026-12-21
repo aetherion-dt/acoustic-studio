@@ -70,6 +70,12 @@ T20 비교가 보류돼도 기준 위치와의 C50 차이는 확인할 수 있�
 - The sensitivity range includes estimates from −5 to −20 and −10 to −25 dB. The percentage is the range width divided by the full-window estimate. It describes window dependence, not statistical confidence. No noise correction or octave filtering is applied.
 - These are archived measurements with derived broadband estimates. The viewer does not measure the current room.
 
+### Incomplete recordings · 기록 누락 검사
+
+Before playback, the viewer checks the five expected positions in order and all 201 decay samples per position (0–500 ms in 2.5 ms steps). A missing position or invalid sample stops the comparison. The message identifies the first affected position and, for a sample, its time. Reopen the complete saved dataset to retry.
+
+위치나 샘플이 빠진 경우 누락값을 보간하거나 남은 위치만으로 후보 수를 계산하지 않습니다. 오류에 표시된 첫 위치와 시간을 확인하고 전체 저장본을 다시 여세요.
+
 ## Reproduce
 
 Run from this directory with Python 3, Playwright, WebKit and Chrome installed.

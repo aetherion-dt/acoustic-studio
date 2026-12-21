@@ -172,6 +172,20 @@ with sync_playwright() as pw:
         assert p.locator("#targetList [aria-pressed=true]").inner_text().startswith("3.75 m")
         # A plausible number from the wrong location passes basic type checks.
         original=(root/'rir-records.js').read_text()
+        for edit,reason in [
+            ("delete window.rirRecords[2]", "2.5 m 위치 기록"),
+            ("delete r.curve[200]", "500 ms"),
+            ("r.curve.length=40", "100 ms"),
+            ("delete r.curve[20]", "50 ms"),
+            ("r.curve[1]=null", "2.5 ms"),
+        ]:
+            payload=original+"\n{const r=window.rirRecords[2];"+edit+";}"
+            p.route('**/rir-records.js',lambda route:route.fulfill(body=payload,content_type="application/javascript"))
+            p.reload()
+            assert p.is_hidden("#panel") and p.inner_text("#status")=="기록 불완전"
+            assert reason in p.inner_text("#error") and "2.5 m" in p.inner_text("#error")
+            assert not p.locator("#targetList button").count()
+            p.unroute('**/rir-records.js')
         for edit in ("r.c50=window.rirRecords[1].c50", "r.curve[20]+=0.01"):
             payload=original+"\n{const r=window.rirRecords[2];"+edit+";}"
             p.route('**/rir-records.js',lambda route:route.fulfill(body=payload,content_type="application/javascript"))

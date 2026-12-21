@@ -233,6 +233,9 @@ This interactive example uses simulated operations. It sends no commands to buil
 Compare decay and clarity at five positions between a meeting room and a hallway. See whether your required count of positions still meets the T20 and C50 targets when the decay fit varies.
 다섯 위치의 감쇠 곡선과 명료도를 비교하고, 잔향 추정 범위에 따라 필요한 위치 수를 충족하는지 확인하세요.
 
+Incomplete decay records pause comparison and identify the first affected position.
+측정 위치나 감쇠 샘플이 빠지면 비교를 중단하고 문제가 발생한 위치를 표시합니다.
+
 ## Three ways to start · 시작하기
 
 | Start | English | 한국어 |
