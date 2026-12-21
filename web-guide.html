@@ -1,0 +1,94 @@
+<style>
+#studioGuide{display:flex;align-items:center;gap:16px;max-width:1480px;margin:auto;border-bottom:1px solid #8095ad55;font:500 14px/1.45 system-ui,sans-serif;color:inherit;text-align:left;word-break:keep-all}
+#studioGuide .links{display:flex;align-items:center;gap:14px;flex:none}
+#studioGuide a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:14px;font-weight:650;text-decoration:none}
+#studioGuide a:first-child{color:#78efd9}
+#studioGuide a:hover{text-decoration:underline}
+#studioGuide a:focus-visible{outline:3px solid #e68c38;outline-offset:1px}
+#studioGuide .hint{font-size:13px;padding:4px 0}
+#studioGuide .hint b{font-weight:750;color:inherit}
+#studioGuide[data-page="rooms"]{width:min(1216px,94%)}
+.light #studioGuide a:first-child,body[data-theme=light] #studioGuide a:first-child,html[data-theme=light] #studioGuide a:first-child{color:#00665b}
+@media(min-width:981px) and (min-height:560px){
+body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
+.consoleView #studioGuide{position:absolute;inset:0 clamp(12px,1.6vw,32px) auto;max-width:none}
+}
+@media(max-width:980px){
+#studioGuide{flex-wrap:wrap;gap:0 12px}
+#studioGuide .links{gap:16px}
+#studioGuide .hint{width:100%;padding:0 0 6px}
+}
+#phoneGuide{font:500 13px/1.4 system-ui,sans-serif;margin:0 0 8px;word-break:keep-all}
+#phoneGuide a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:inherit;margin-right:12px}
+#phoneGuide span{display:block;margin-top:4px}
+@media(max-width:370px){#studioGuide .links{gap:6px}#studioGuide a{padding-inline:5px;font-size:13px}}
+</style>
+<div id="studioGuide" data-local data-page="__PAGE__">
+  <div class="links" role="navigation" aria-label="Aetherion">
+    <a href="https://labs.atrn.ai/">← Labs</a>
+    <a href="https://atrn.ai/">Aetherion</a>
+    <a id="studioPeer"></a>
+  </div>
+  <div class="hint"><b id="guideGoal"></b> · <span id="guideStep"></span></div>
+</div>
+<script>
+;(()=>{
+  const bar=document.getElementById('studioGuide'), rooms=bar.dataset.page==='rooms';
+  const peer=document.getElementById('studioPeer');
+  peer.href=rooms?'/':'/rooms/?scale=campus&role=desk';
+  const params=new URLSearchParams(location.search),role=params.get('role');
+  const campus=params.get('scale')==='campus';
+  function updateGuide(){
+    const en=document.documentElement.lang==='en';
+    const t=(ko,eng)=>en?eng:ko;
+    peer.textContent=rooms?'↑ Studio':t('층별 소음 비교 →','Rooms →');
+    const guest=document.body.classList.contains('guest');
+    let goal,step;
+    if(!rooms){
+      goal=t('좌우 소리 균형','Stereo balance');
+      step=matchMedia('(max-width:800px)').matches&&document.body.classList.contains('simpleListen')
+        ?t('A와 B 비교 · 0 ms면 좌우 동시 도착','Tap A or B. At 0 ms both arrive together.')
+        :t('‘같은 거리로 이동’을 눌러 보세요. 0 ms면 좌우 동시 도착입니다.','Select Equal distances. At 0 ms both arrive together.');
+    }else if(role==='owner'){
+      goal=t('소음 요약','Noise summary');
+      step=campus?t('동을 선택하세요. 목록 위쪽일수록 평균 소음이 큽니다.','Select a building. Louder floors appear first.'):t('시간별 막대를 비교하세요. 높을수록 해당 시간대의 최대 소음이 큽니다.','Compare the bars. Taller bars mean louder peak rooms.');
+    }else if(role==='field'){
+      goal=t('모의 점검','Demo check');
+      step=campus?t('구역을 눌러 예측 범위를 보세요. dBA가 높을수록 시끄럽습니다.','Select a zone to see the range. Higher dBA means louder.'):t('한 곳을 선택하고 40 dBA 예시 기준 초과 여부를 확인하세요.','Choose a location and check it against the example 40 dBA limit.');
+    }else if(role==='staff'||role==='guest'||(!campus&&guest)){
+      goal=t('조용한 자리 찾기','Find a quiet seat');
+      step=t('목록에서 후보를 누르세요. dBA가 낮을수록 조용합니다.','Select a candidate. Lower dBA means quieter.');
+    }else if(campus){
+      goal=t('층별 소음 비교','Compare floor noise');
+      step=t('기준을 고정하고 다른 층을 누르세요. 차이가 양수면 더 시끄럽습니다.','Pin a reference and select another floor. Positive means louder.');
+    }else{
+      goal=t('회의실 고르기','Choose a meeting room');
+      step=t('방을 누르세요. 말소리 여유가 클수록 배경음보다 목소리가 큽니다.','Select a room. A larger speech margin means voices stand out more.');
+    }
+    document.getElementById('guideGoal').textContent=goal;
+    document.getElementById('guideStep').textContent=step;
+  }
+  const observer=new MutationObserver(updateGuide);
+  observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+  matchMedia('(max-width:800px)').addEventListener('change',updateGuide);
+  updateGuide();
+  if(!rooms)document.addEventListener('DOMContentLoaded',()=>{
+    const host=document.getElementById('labBody');
+    if(!host)return;
+    function phoneGuide(){
+      const panel=document.getElementById('phonePanel');
+      if(!panel||panel.querySelector('#phoneGuide'))return;
+      const intro=document.createElement('div');
+      intro.id='phoneGuide';
+      intro.innerHTML='<a href="https://labs.atrn.ai/">← Labs</a><a href="/">↑ Studio</a><span></span>';
+      const language=panel.querySelector('#phoneLang')?.textContent||'';
+      intro.querySelector('span').textContent=language.includes('English')?'Compare room decay. Start at low volume. More seconds mean a longer tail.':
+        language.includes('日本語')?'小音量で測定を開始。秒数が大きいほど響きが長く続きます。':'낮은 음량으로 울림을 측정하세요. 초 단위 값이 클수록 소리가 오래 남습니다.';
+      panel.prepend(intro);
+    }
+    new MutationObserver(phoneGuide).observe(host,{childList:true});
+    phoneGuide();
+  });
+})();
+</script>

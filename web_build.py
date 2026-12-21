@@ -26,8 +26,13 @@ def build():
         if not re.fullmatch(r"[a-zA-Z0-9_-]+[.](?:css|js)", name):
             raise ValueError(f"Unexpected room asset: {name}")
         (rooms / name).write_bytes((source.parent / name).read_bytes())
-    (rooms / source.name).write_bytes(source.read_bytes())
-    html=html.replace("<header>", '<header><a href="rooms/?scale=campus&amp;role=desk" style="color:inherit;font-size:14px">층별 소음 비교 ↗</a>',1)
+    guide = Path("web-guide.html").read_text()
+    def guided(page, name):
+        if page.count("<header>") != 1:
+            raise ValueError(f"Expected one header in {name}")
+        return page.replace("<header>", guide.replace("__PAGE__", name) + "<header>", 1)
+    (rooms / source.name).write_text(guided(source.read_text(), "rooms"))
+    html = guided(html, "studio")
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
     (out/"app.webmanifest").write_text(json.dumps({
