@@ -24,21 +24,27 @@ with sync_playwright() as pw:
         p.wait_for_function("document.querySelector('#pos').textContent==='1.25 m'")
         click('#play')
         assert p.get_attribute('#curve','points')!=initial
+        assert "-1.1 dB" in p.inner_text("#clarityChange")
         reference=p.get_attribute('#curve','points')
         p.select_option('#reference','1')
+        assert p.inner_text("#clarityChange")=="C50 기준 위치"
         assert p.get_attribute('#baseline','points')==reference and '현재 위치가 비교 기준' in p.inner_text('#readout')
         click('#steps button:first-child')
-        assert '-0.076 s' in p.inner_text('#readout')
+        assert "+1.1 dB" in p.inner_text("#clarityChange")
+        assert '-0.076 s'  in p.inner_text('#readout')
         click('#steps button:last-child')
         assert '+0.492 s' in p.inner_text('#readout')
         p.select_option('#reference','2')
-        assert '기준 위치 적합도 낮음' in p.inner_text('#readout')
+        assert "+0.5 dB" in p.inner_text("#clarityChange")
+        assert '기준 위치 적합도 낮음'  in p.inner_text('#readout')
         assert p.inner_text('#rt')=='1.250 s'
         p.select_option('#reference','0')
         assert p.get_attribute('#baseline','points')==initial
         click('#steps button:nth-child(3)')
         assert p.inner_text('#rt')=='보류' and '낮은 적합도' in p.inner_text('#quality')
         assert '기준 대비' not in p.inner_text('#readout')
+        assert "-2.3 dB · 초기음 비중 감소" in p.inner_text("#clarityChange")
+        assert p.evaluate("play.getBoundingClientRect().bottom<=innerHeight && document.documentElement.scrollWidth<=innerWidth")
         assert p.get_attribute('#fitLine','x1') and p.inner_text('#clarity')=='5.5 dB'
         click('#steps button:nth-child(4)')
         assert '기준 대비' in p.inner_text('#readout') and '신뢰구간 아님' in p.inner_text('#quality')
@@ -58,6 +64,17 @@ with sync_playwright() as pw:
             click('#steps button:last-child')
             assert ('기준 대비' not in p.inner_text('#readout'))==blocked
         assert not errors,errors
+        # A plausible number from the wrong location passes basic type checks.
+        original=(root/'rir-records.js').read_text()
+        for edit in ("r.c50=window.rirRecords[1].c50", "r.curve[20]+=0.01"):
+            payload=original+"\n{const r=window.rirRecords[2];"+edit+";}"
+            p.route('**/rir-records.js',lambda route:route.fulfill(body=payload,content_type="application/javascript"))
+            p.reload()
+            assert p.is_hidden('#panel') and '불일치' in p.inner_text('#status')
+            assert '2.5 m' in p.inner_text('#error') and '50 ms' in p.inner_text('#error')
+            p.unroute('**/rir-records.js')
+        p.reload()
+        assert p.is_visible('#panel') and not errors,errors
         p.route('**/rir-records.js',lambda r:r.abort())
         p.reload()
         assert p.is_hidden('#panel') and '실패' in p.inner_text('#status')

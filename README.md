@@ -230,8 +230,8 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
 
-Compare five archived measurements between a meeting room and a hallway in an offline viewer.
-회의실과 복도 사이의 다섯 위치에서 측정한 감쇠 곡선과 잔향 시간 추정치를 비교해 보세요.
+Compare decay and clarity at five positions between a meeting room and a hallway. The offline viewer checks C50 against each recorded decay curve.
+다섯 위치의 감쇠 곡선과 명료도 차이를 비교하고, C50과 감쇠 기록이 일치하는지 확인하세요.
 
 ## Three ways to start · 시작하기
 

@@ -10,6 +10,14 @@ Download this directory and open [replay.html](replay.html) with [rir-records.js
 
 두 파일을 같은 폴더에 두고 HTML을 브라우저로 여세요. 비교 기준을 0 m로 설정하고 3.75 m를 누르면 추정 잔향 시간이 약 0.616초 더 길게 나타납니다. 2.5 m에서는 적합도가 낮아 비교를 보류합니다. 재생 간격은 실제 이동 시간과 무관합니다.
 
+### Check clarity even when a decay fit is withheld
+
+The C50 difference compares the current position with the reference. A positive difference means a larger share of energy arrives in the first 50 ms. This is independent of the T20 regression and does not establish speech intelligibility.
+
+Before playback the viewer checks each 50 ms decay sample against the residual level implied by C50, using −10 log₁₀(1 + 10^(C50/10)). The 0.001 dB tolerance accounts for rounding both stored values. A mismatch stops playback and identifies the position. This checks internal consistency only, not calibration or file authenticity.
+
+T20 비교가 보류돼도 기준 위치와의 C50 차이는 확인할 수 있습니다. 저장된 C50과 50 ms 감쇠값이 맞지 않으면 해당 위치를 표시하고 재생을 중단합니다.
+
 ## How to read the plot
 
 - The first WAV channel is aligned to its largest absolute sample. Reverse integration of squared samples gives the normalized energy decay. The plot covers 500 ms at 2.5 ms intervals, with horizontal lines every 15 dB down to −60 dB.
