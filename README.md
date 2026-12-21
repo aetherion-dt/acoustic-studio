@@ -230,8 +230,8 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 ### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
 
-Compare decay and clarity at five positions between a meeting room and a hallway. Combine an upper limit for T20 with an optional minimum C50 to find positions that meet both goals.
-다섯 위치의 감쇠 곡선과 명료도를 비교하고, 잔향 시간과 명료도 목표를 함께 충족하는 위치를 찾으세요.
+Compare decay and clarity at five positions between a meeting room and a hallway. Set a T20 limit and an optional C50 minimum to see how far each position falls short.
+다섯 위치의 감쇠 곡선과 명료도를 비교하고, 목표에 미달하는 위치의 잔향 시간 초과량과 명료도 부족량을 확인하세요.
 
 ## Three ways to start · 시작하기
 

@@ -19,6 +19,12 @@ C50 하한은 선택 사항입니다. 예를 들어 T20 상한 1.4초와 C50 하
 
 입력한 목표는 사용자가 정한 비교 조건입니다. 회귀 구간에 따른 민감도를 비교하며, 법정 기준 충족이나 실제 공간의 적합성을 판정하지 않습니다.
 
+### How far is a position from the targets? · 목표와의 차이
+
+Each flagged position shows the amount by which the upper T20 estimate exceeds your limit and any C50 shortfall. At 5 m, limits of 0.8 s and 6 dB give a T20 range endpoint 0.5198 s over target and a C50 shortfall of 0.036 dB. A withheld fit has no T20 gap. Differences smaller than the displayed precision use a less-than sign.
+
+T20은 추정 범위 상단을 기준으로 초과량을 계산합니다. 적합도가 낮으면 초과량은 보류하고 C50 부족량만 확인합니다. 이 숫자는 목표와 저장된 추정값의 차이이며 시공 효과나 측정 정확도를 나타내지 않습니다.
+
 ## Energy by arrival time · 도달 시간별 에너지
 
 Expand the energy comparison to see what fraction of each recording arrives before 50 ms, from 50 to 100 ms, and after 100 ms. Differences are percentage points relative to the selected reference. The shares come from the stored decay curves and do not measure absolute loudness.

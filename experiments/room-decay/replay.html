@@ -71,6 +71,7 @@ footer{font-size:13px;margin-top:12px}
 #limits label{flex:1;min-width:118px;font-size:14px}
 #limits input{display:block;margin-top:4px;width:100%;box-sizing:border-box}
 #targetList .criterion{display:block;font-size:12px;margin-top:3px}
+#targetList .gap{grid-column:1/-1;font-weight:500;font-size:13px;text-align:left;padding:4px 6px;border-top:1px solid #809eaa66;overflow-wrap:anywhere}
 </style>
 <main>
 <header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
@@ -107,7 +108,7 @@ footer{font-size:13px;margin-top:12px}
 <label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
 <p id="targetSummary" role="status"></p>
 <div id="targetList"></div>
-<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 입력값은 사용자 목표이며 인증 기준이 아닙니다.</small>
+<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 초과량은 T20 추정 범위 상단과 상한의 차이입니다. 부족량은 C50 하한과 저장값의 차이입니다. 목표와의 차이이며 시공 효과나 인증 기준이 아닙니다.</small>
 </details>
 <details id="energy">
 <summary>명료도 변화 분석 · 시간대별 에너지 비중</summary>
@@ -223,6 +224,10 @@ if(mismatch){
     get("prev").disabled=i===0;
     get("next").disabled=i===4;
   }
+  function gapText(value,digits){
+    if(value<10**(-digits)*(1-1e-9))return "<"+(10**(-digits)).toFixed(digits);
+    return value.toFixed(digits);
+  }
   function screenTarget(){
     const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
     list.replaceChildren();
@@ -257,6 +262,16 @@ if(mismatch){
         reason.className="criterion";
         reason.textContent="C50 "+row.c50.toFixed(3)+" dB · "+(below?"미달":"충족");
         button.children[1].append(reason);
+      }
+      const gaps=[];
+      if(row.r2<fitCutoff)gaps.push("T20 재검토 · 초과량 보류");
+      else if(hi>limit)gaps.push("T20 상단 "+gapText(hi-limit,4)+"초 초과");
+      if(below)gaps.push("C50 "+gapText(minimum-row.c50,3)+" dB 부족");
+      if(gaps.length){
+        const note=document.createElement("span");
+        note.className="gap";
+        note.textContent=gaps.join(" / ");
+        button.append(note);
       }
       button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
       list.append(button);

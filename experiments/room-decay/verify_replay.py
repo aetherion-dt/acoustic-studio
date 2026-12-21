@@ -96,6 +96,21 @@ with sync_playwright() as pw:
         assert p.locator("#targetList b").all_text_contents()==["목표 이내","목표 이내","적합도 보류","C50 미달","C50 미달"]
         assert "5.964 dB · 미달" in p.inner_text("#targetList")
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        assert "C50 0.036 dB 부족" in p.inner_text("#targetList button:last-child")
+        p.fill("#target","0.8")
+        assert p.locator("#targetList button:first-child .gap").count()==0
+        assert p.inner_text("#targetList button:nth-child(2) .gap")=="T20 상단 0.0066초 초과"
+        assert p.inner_text("#targetList button:nth-child(3) .gap")=="T20 재검토 · 초과량 보류 / C50 0.519 dB 부족"
+        assert p.inner_text("#targetList button:last-child .gap")=="T20 상단 0.5198초 초과 / C50 0.036 dB 부족"
+        assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        p.fill("#target","1.31979")
+        p.fill("#minClarity","5.9641")
+        assert "<0.0001초" in p.inner_text("#targetList button:last-child .gap")
+        assert "<0.001 dB" in p.inner_text("#targetList button:last-child .gap")
+        p.fill("#target","1.3198")
+        p.fill("#minClarity","5.964")
+        assert p.locator("#targetList button:last-child .gap").count()==0
+        p.fill("#target","1.4")
         for threshold,n in [("5.964",3),("5.965",2),("0",4),("-1",4),("8",0)]:
             p.fill("#minClarity",threshold)
             assert f"두 조건 충족 {n} / 5" in p.inner_text("#targetSummary")
