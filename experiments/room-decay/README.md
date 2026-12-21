@@ -45,9 +45,15 @@ T20은 추정 범위 상단을 기준으로 초과량을 계산합니다. 적합
 
 ## Decay milestones · 감쇠 단계별 도달 시간
 
-Open **감쇠 단계별 도달 시간 비교** to compare the first stored sample at or below −10, −20 and −30 dB after each peak. Positive differences mean a later crossing at the current position. Equal sample times have 2.5 ms resolution. If either decay never reaches the threshold in the 500 ms window, the viewer withholds the difference. These sample times do not depend on the T20 fit or playback speed.
+Open **감쇠 단계별 비교 · 가장 큰 변화로 이동** to compare the first stored sample at or below −10, −20 and −30 dB after each peak. Positive differences mean a later crossing at the current position. Equal sample times have 2.5 ms resolution. If either decay never reaches the threshold in the 500 ms window, the viewer withholds the difference. These sample times do not depend on the T20 fit or playback speed.
 
 0 m를 기준으로 3.75 m를 선택하면 −10 dB에 55 ms, −20 dB에 162.5 ms 늦게 도달합니다. −30 dB는 현재 위치에서 500 ms 안에 도달하지 않아 차이를 표시하지 않습니다.
+
+### Jump to the largest change · 우선 확인할 구간
+
+Choose a shortcut to pause playback, set the preceding location as reference and highlight the matching threshold. The viewer ranks absolute crossing-time changes between adjacent saved positions across all three levels. It retains ties and lists transitions into or out of the 500 ms window separately.
+
+2.5 m에서 3.75 m로 이동하면 −20 dB 도달 시점이 232.5 ms에서 332.5 ms로 늦어집니다. 같은 구간의 −30 dB 미도달 전환은 시간 차이 순위에서 제외합니다. 저장 위치 사이의 비교이며 시간 경과에 따른 건물 상태 변화는 아닙니다.
 
 ## Energy by arrival time · 도달 시간별 에너지
 

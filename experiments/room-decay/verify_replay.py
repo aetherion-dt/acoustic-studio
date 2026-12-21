@@ -25,6 +25,22 @@ with sync_playwright() as pw:
         assert differences()==["동일"]*3
         assert p.evaluate("crossingMs([0,-10,-10],-10)")==2.5
         assert p.evaluate("crossingMs([...Array(200).fill(0),-30],-30)")==500
+        assert p.locator("#jumps button").count()==2
+        assert "최대 변화 +100 ms" in p.inner_text("#jumps")
+        assert p.evaluate("findChanges([{curve:[0,-30]},{curve:[0,0,-30]}]).length")==3
+        assert p.evaluate("findChanges([{curve:[0]},{curve:[0]}]).length")==0
+        assert p.evaluate("findChanges([{curve:[0,0,-10]},{curve:[0,-10]}])[0].text")=="최대 변화 -2.5 ms"
+        click("#play")
+        click("#jumps button:first-child")
+        assert p.input_value("#reference")=="2" and p.inner_text("#pos")=="3.75 m"
+        assert p.inner_text("#crossRows .selected th")=="-20 dB"
+        assert differences()==["+35","+100","—"] and "정지" in p.inner_text("#status")
+        click("#steps button:first-child")
+        click("#jumps button:last-child")
+        assert p.locator("#jumps [aria-pressed=true]").count()==1
+        assert p.inner_text("#crossRows .selected th")=="-30 dB"
+        assert differences()[-1]=="—"
+        p.select_option("#reference","0")
         click("#steps button:nth-child(4)")
         assert differences()==["+55","+162.5","—"]
         assert p.locator("#crossRows .miss").count()==1
