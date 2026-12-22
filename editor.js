@@ -80,8 +80,9 @@ function camera() {
       y: (a.clientY+b.clientY-r.top-r.bottom)/2,
     };
   }
+  el.oncontextmenu = (e) => { if (iso) e.preventDefault(); };
   el.onpointerdown = (e) => {
-    if (!sourceXY || touches.size >= 2) return;
+    if (!sourceXY || touches.size >= 2 || e.button>2 || (!iso && e.button!==0)) return;
     $("spin").classList.remove("on");
     el.setPointerCapture(e.pointerId);
     touches.set(e.pointerId, e);
@@ -107,8 +108,8 @@ function camera() {
       if(item){start=item;last=e;moved=false;report();mapView();return}
     }
     const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
-    const mode = panning || e.shiftKey ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
-    start = { mode, dx, dy, sign:touch && !reverse.checked ? -1 : 1, threshold: touch ? 8 : 3 };
+    const mode = panning || e.shiftKey || e.button!==0 ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
+    start = { mode, dx, dy, sign:touch && reverse.checked ? 1 : -1, threshold: touch ? 8 : 3 };
     last = e;
     moved = false;
   };
@@ -134,6 +135,7 @@ function camera() {
       fitItem(start.o,x+start.dx,y+start.dy);
       design.compare=null;design.matched=false;design.blocked=false;refreshStage();
     }else if(spatial()&&design.pov){
+      if(start.mode==="pan")return;
       stage.yaw=Math.round((stage.yaw+start.sign*dx*.45+540)%360-180);refreshStage();
     }else if (start.mode === "pan") {
       panX += dx;
@@ -173,12 +175,9 @@ function mapView(time = -1) {
     b = iso ? Math.sin(az) : 0,
     v = iso ? Math.sin(tilt) : 1,
     u = iso ? Math.cos(tilt) : 0;
-  const W = Math.abs(c) * X + Math.abs(b) * Y,
-    H = v * (Math.abs(b) * X + Math.abs(c) * Y) + Z * u;
-  // A constant bounding circle prevents the room from zooming as a finger rotates it.
-  const stable=iso && (navigator.maxTouchPoints>0 || w<=760);
-  const k = zoom * Math.min((w - 46) / (stable?Math.hypot(X,Y):W),
-    (h - (stable?34:64)) / (stable?Math.hypot(X,Y,Z):H));
+  // Use a fixed fit for every bearing, including a desktop mouse orbit.
+  const k = zoom * Math.min((w - 46) / (iso ? Math.hypot(X,Y) : X),
+    (h - (iso ? 34 : 64)) / (iso ? Math.hypot(X,Y,Z) : Y));
   const P = ([x, y, z = 0]) => [
     panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
     panY +

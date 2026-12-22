@@ -32,7 +32,12 @@ const Scene=(()=>{
    const w=Math.max(...shown.map(r=>r.x+r.width))-x,d=Math.max(...shown.map(r=>r.y+r.depth))-y;
    origin=[x+w/2,y+d/2,eye?1.2:.67];
    if(eye){origin[1]+=r.depth*.32;origin[0]-=r.width*.17}
-   scale=Math.min((W-24)/(Math.abs(a)*w+Math.abs(b)*d+.4),(H-85)/((Math.abs(a)*d+Math.abs(b)*w)*st+2.5*ct+.5))*c.zoom;
+   // Keep a fixed scale while orbiting. The plan uses its true bounds.
+   const top=c.mode==="top",bearing=c.mode==="orbit"?.28:0;
+   const ca=Math.cos(bearing),sa=Math.sin(bearing);
+   const width=top?w:Math.hypot(w,d);
+   const height=top?d:(ca*d+sa*w)*Math.sin(.79)+2.5*Math.cos(.79);
+   scale=Math.min((W-24)/(width+.4),(H-85)/(height+.5))*c.zoom;
    const coord=([x,y,z=0])=>{
      x-=origin[0];y-=origin[1];z-=origin[2];
      const v=x*b+y*a;
@@ -229,26 +234,31 @@ const Scene=(()=>{
    if(c.mode!=="eye"){c.x+=(x-W/2-c.x)*(1-k);c.y+=(y-H/2-c.y)*(1-k)}
    c.zoom=z;queue();
  }
+ canvas.oncontextmenu=e=>e.preventDefault();
  canvas.onpointerdown=e=>{
-   canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,pos(e));start=gesture();travel=points.size>1?100:0;
+   if(points.size>=2||e.button>2)return;
+   canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,pos(e));start=gesture();travel=points.size>1||e.button!==0||e.shiftKey?100:0;
  };
  canvas.onpointermove=e=>{
    if(!points.has(e.pointerId))return;
    points.set(e.pointerId,pos(e));const next=gesture(),dx=next[0]-start[0],dy=next[1]-start[1];
    travel+=Math.hypot(dx,dy);
-   if(points.size>1||e.shiftKey||camera.mode==="top"){
+   if(points.size>1||e.shiftKey||(e.buttons&6)||camera.mode==="top"){
      if(camera.mode!=="eye"){camera.x+=dx;camera.y+=dy}
      if(start[2]>2)zoom(next[2]/start[2],next[0],next[1]);
    }else{
-     camera.yaw+=dx*.009;
-     camera.tilt=clamp(camera.tilt-dy*.008,camera.mode==="eye"?-.8:.12,camera.mode==="eye"?.8:1.53);
+     // Objects in front of the pivot and objects seen from the seat
+     // have opposite depth signs. Both should follow the pointer.
+     const eye=camera.mode==="eye";
+     camera.yaw+=(eye?1:-1)*dx*.009;
+     camera.tilt=clamp(camera.tilt+(eye?-1:1)*dy*.008,eye?-.8:.12,eye?.8:1.53);
    }
    start=next;queue();
  };
- canvas.onpointerup=canvas.onpointercancel=e=>{
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
    if(!points.delete(e.pointerId))return;
    if(points.size){start=gesture();return}
-   if(travel>6||e.type==="pointercancel"||camera.mode==="eye")return;
+   if(travel>6||e.type!=="pointerup"||camera.mode==="eye")return;
    const [x,y]=pos(e);
    let chosen=labels.find(a=>Math.abs(x-a.x)<a.w/2&&Math.abs(y-a.y)<16);
    chosen??=hit.find(({ps})=>ps.every(([a,b],j)=>{const [c,d]=ps[(j+1)%4];return (c-a)*(y-b)-(d-b)*(x-a)>=0}));
@@ -256,7 +266,17 @@ const Scene=(()=>{
  };
  canvas.onkeydown=e=>{
    const d={ArrowLeft:[-.14,0],ArrowRight:[.14,0],ArrowUp:[0,.13],ArrowDown:[0,-.13]}[e.key];
-   if(d){e.preventDefault();camera.yaw+=d[0];if(camera.mode!=="top")camera.tilt=clamp(camera.tilt+d[1],camera.mode==="eye"?-.8:.12,camera.mode==="eye"?.8:1.53);queue()}
+   if(d){
+     e.preventDefault();
+     const eye=camera.mode==="eye";
+     if(camera.mode==="top"||e.shiftKey){
+       if(!eye){camera.x+=d[0]*130;camera.y-=d[1]*130}
+     }else{
+       camera.yaw+=(eye?1:-1)*d[0];
+       camera.tilt=clamp(camera.tilt+(eye?1:-1)*d[1],eye?-.8:.12,eye?.8:1.53);
+     }
+     queue()
+   }
    if(e.key==="+")zoom(1.2);
    if(e.key==="-")zoom(1/1.2);
    if(e.key==="Home")reset();

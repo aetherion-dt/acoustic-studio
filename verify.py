@@ -56,8 +56,12 @@ with sync_playwright() as p:
         page.mouse.down()
         page.mouse.move(box['x']+x+dx,box['y']+y+dy,steps=6)
         page.mouse.up()
+    start = page.evaluate('[az,tilt,zoom]')
     drag(100,100,80,15)
-    assert page.evaluate('az>1')
+    angle, pitch, scale = page.evaluate('[az,tilt,zoom]')
+    assert angle < start[0] and pitch > start[1] and scale == start[2]
+    drag(180,115,-80,-15)
+    np.testing.assert_allclose(page.evaluate('[az,tilt,zoom]'),start,atol=1e-5)
     page.click('#home')
     page.click('#play')
     page.wait_for_function('node!==null')

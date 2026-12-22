@@ -18,6 +18,18 @@ with sync_playwright() as p:
     page.goto(Path('Acoustic-Studio.html').resolve().as_uri())
     # Verify the signal after the Web Audio graph, not just the mode labels.
     page.wait_for_function("stage.view.length===3")
+    # Track a projected listener, not just an angle, across both drag directions.
+    page.locator('#map').scroll_into_view_if_needed()
+    r = page.locator('#map').bounding_box()
+    x, y = r['x']+r['width']*.53, r['y']+r['height']*.64
+    before = page.evaluate('stage.view[2][0]')
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x+42,y,steps=6)
+    assert page.evaluate('stage.view[2][0]')>before
+    page.mouse.move(x,y,steps=6)
+    page.mouse.up()
+    assert abs(page.evaluate('stage.view[2][0]')-before)<.1
     # V8–V10: compare actual rigs, validate independent analytic references.
     assert page.evaluate("""() => {
       const {rt,modes}=roomEstimates(), m=metrics(stage);
