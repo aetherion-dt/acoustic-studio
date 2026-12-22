@@ -38,9 +38,18 @@ body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
   peer.href=rooms?'/':'/rooms/?scale=campus&role=desk';
   const params=new URLSearchParams(location.search),role=params.get('role');
   const campus=params.get('scale')==='campus';
+  const names={en:'Aetherion Open Source',ko:'에테리온 오픈소스',ja:'エテリオンのオープンソース'};
+  const preferred=[params.get('lang'),...(navigator.languages||[]),navigator.language]
+    .map(value=>value?.split('-')[0]).find(code=>Object.hasOwn(names,code))||'en';
+  let switched=false;
+  document.addEventListener('click',event=>{
+    if(event.target.closest('#lang')){switched=true;queueMicrotask(updateGuide)}
+  });
   function updateGuide(){
-    const language=document.documentElement.lang;
-    bar.querySelector('a').textContent='← '+(language==='ja'?'エテリオンのオープンソース':language==='ko'?'에테리온 오픈소스':'Aetherion Open Source');
+    const language=switched?document.documentElement.lang:preferred;
+    const back=bar.querySelector('a');
+    back.lang=language;
+    back.textContent='← '+(names[language]||names.en);
     const en=document.documentElement.lang==='en';
     const t=(ko,eng)=>en?eng:ko;
     peer.textContent=rooms?'↑ Studio':t('층별 소음 비교 →','Rooms →');
