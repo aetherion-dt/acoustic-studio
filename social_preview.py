@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     """)
     p.evaluate("""()=>{
       const card=document.createElement('div');card.id='card';
-      card.innerHTML='<b>◢ AETHERION LABS</b><h1>Acoustic<br><span>Studio</span></h1><p>Phone check · 3D room layouts<br>휴대폰으로 측정하고 3D로 배치하기<br>スマホで測定、3Dで配置を比較</p><aside><i></i>acoustic.atrn.ai</aside><small>WEB　/　V26</small>';
+      card.innerHTML='<b>◢ AETHERION OPEN SOURCE</b><h1>Acoustic<br><span>Studio</span></h1><p>Phone check · 3D room layouts<br>휴대폰으로 측정하고 3D로 배치하기<br>スマホで測定、3Dで配置を比較</p><aside><i></i>acoustic.atrn.ai</aside><small>WEB　/　V26</small>';
       document.body.appendChild(card);card.appendChild($('map'));
       design.items=[{type:9,x:3,y:2,turn:false},{type:8,x:2,y:.18,turn:false}];
       $("rays").checked=true;az=.58;tilt=.59;zoom=1.07;mapView()

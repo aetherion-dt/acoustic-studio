@@ -15,17 +15,17 @@ body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
 }
 @media(max-width:980px){
 #studioGuide{flex-wrap:wrap;gap:0 12px}
-#studioGuide .links{gap:16px}
+#studioGuide .links{gap:0 14px;flex-wrap:wrap;max-width:100%}
 #studioGuide .hint{width:100%;padding:0 0 6px}
 }
 #phoneGuide{font:500 13px/1.4 system-ui,sans-serif;margin:0 0 8px;word-break:keep-all}
 #phoneGuide a{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:inherit;margin-right:12px}
 #phoneGuide span{display:block;margin-top:4px}
-@media(max-width:370px){#studioGuide .links{gap:6px}#studioGuide a{padding-inline:5px;font-size:13px}}
+@media(max-width:370px){#studioGuide .links{gap:0 6px}#studioGuide a{padding-inline:5px;font-size:13px}}
 </style>
 <div id="studioGuide" data-local data-page="__PAGE__">
   <div class="links" role="navigation" aria-label="Aetherion">
-    <a href="https://labs.atrn.ai/">← Labs</a>
+    <a href="https://labs.atrn.ai/">← Aetherion Open Source</a>
     <a href="https://atrn.ai/">Aetherion</a>
     <a id="studioPeer"></a>
   </div>
@@ -39,6 +39,8 @@ body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
   const params=new URLSearchParams(location.search),role=params.get('role');
   const campus=params.get('scale')==='campus';
   function updateGuide(){
+    const language=document.documentElement.lang;
+    bar.querySelector('a').textContent='← '+(language==='ja'?'エテリオンのオープンソース':language==='ko'?'에테리온 오픈소스':'Aetherion Open Source');
     const en=document.documentElement.lang==='en';
     const t=(ko,eng)=>en?eng:ko;
     peer.textContent=rooms?'↑ Studio':t('층별 소음 비교 →','Rooms →');
@@ -81,8 +83,9 @@ body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
       if(!panel||panel.querySelector('#phoneGuide'))return;
       const intro=document.createElement('div');
       intro.id='phoneGuide';
-      intro.innerHTML='<a href="https://labs.atrn.ai/">← Labs</a><a href="/">↑ Studio</a><span></span>';
+      intro.innerHTML='<a href="https://labs.atrn.ai/">← Aetherion Open Source</a><a href="/">↑ Studio</a><span></span>';
       const language=panel.querySelector('#phoneLang')?.textContent||'';
+      intro.querySelector('a').textContent='← '+(language.includes('English')?'Aetherion Open Source':language.includes('日本語')?'エテリオンのオープンソース':'에테리온 오픈소스');
       intro.querySelector('span').textContent=language.includes('English')?'Compare room decay. Start at low volume. More seconds mean a longer tail.':
         language.includes('日本語')?'小音量で測定を開始。秒数が大きいほど響きが長く続きます。':'낮은 음량으로 울림을 측정하세요. 초 단위 값이 클수록 소리가 오래 남습니다.';
       panel.prepend(intro);

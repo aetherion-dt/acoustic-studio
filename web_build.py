@@ -48,7 +48,7 @@ def build():
     meta = f'''<link rel="manifest" href="/app.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Acoustic Studio · Aetherion Labs">
+  <meta property="og:title" content="Acoustic Studio · Aetherion Open Source">
   <meta property="og:url" content="https://acoustic.atrn.ai/">
   <meta property="og:image" content="https://acoustic.atrn.ai/{card}">
   <meta property="og:image:width" content="1280">
