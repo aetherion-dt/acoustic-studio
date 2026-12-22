@@ -129,9 +129,12 @@ footer{font-size:13px;margin-top:12px}
 <polygon id="area" fill="#35cbb226"/>
 <polyline id="baseline" stroke="#bbd3ed" stroke-dasharray="5 5" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
 <polyline id="curve" fill="none" stroke="#62f2d1" stroke-width="3" vector-effect="non-scaling-stroke"/>
-<line id="fitLine" stroke="#ffca74" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
+<line id="probe" y1="5" y2="195" stroke="#ebac45" stroke-width="2"/>
+<circle r="5" id="probePoint" fill="#ec9e22" stroke="white" stroke-width="2"/>
+<line id="fitLine"  stroke="#ffca74" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
 </svg>
 <figcaption class="line" style="color:#bbd3ed;padding:0"><span>0 ms</span><span>250 ms</span><span>500 ms</span></figcaption>
+<div id="probeRow" translate="no" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums"><input type="range" min="0" max="200" value="40" id="probeIndex" style="flex:1 1 100px;min-width:78px;width:110px;accent-color:#c17e22;cursor:pointer"><output id="probeValue" for="probeIndex"></output></div>
 </figure>
 <div id="quality" role="status"><b id="fitLabel"></b><span id="sensitivity"></span></div>
 <div id="compareRow"><label>비교 기준<select id="reference"></select></label>
@@ -316,6 +319,29 @@ if(gap){
       "후기음 중 최대 변화 · "+late.map((v,j)=>Math.abs(v)===largest?
         labels[j+1]+" "+Math.abs(v).toFixed(1)+"%p "+(v>0?"증가":"감소"):"").filter(Boolean).join(" / ");
   }
+  const probeIndex=get('probeIndex'),trace=get('curve').ownerSVGElement
+  const probeLang=document.documentElement.lang
+  probeIndex.setAttribute('aria-label',probeLang==='ja'?'ピークからの時間':probeLang==='en'?'Time after peak':'피크 이후 시간')
+  function readProbe(){
+    const j=+probeIndex.value, v=rows[current].curve[j], base=rows[selector.selectedIndex].curve[j]
+    const offset=(v-base).toFixed(1)
+    const x=j*3
+    for(const attr of ['x1','x2'])get('probe').setAttribute(attr,x)
+    get('probePoint').setAttribute('cx',x)
+    get('probePoint').setAttribute('cy',Math.min(195,5-v*190/60))
+    const result=j*2.5+' ms · '+v.toFixed(1)+' dB · Δ '+(offset>0?'+':'')+offset+' dB'
+    get('probeValue').textContent=result
+    probeIndex.setAttribute('aria-valuetext',result)
+  }
+  probeIndex.oninput=readProbe
+  trace.style.cursor='crosshair';trace.style.touchAction='pan-y'
+  function sampleCurve(e){
+    const b=trace.getBoundingClientRect()
+    probeIndex.value=Math.round(200*(e.clientX-b.left)/b.width)
+    readProbe()
+  }
+  trace.onpointerdown=e=>{trace.setPointerCapture(e.pointerId);sampleCurve(e)}
+  trace.onpointermove=e=>{if(trace.hasPointerCapture(e.pointerId))sampleCurve(e)}
   function display(i){
     current=i;
     const r=rows[i],path=points(r);
@@ -333,6 +359,7 @@ if(gap){
     get("clarity").textContent=r.c50.toFixed(1)+" dB";
     const base=rows[selector.selectedIndex];
     get("baseline").setAttribute("points",points(base));
+    readProbe();
     get("baseName").textContent=base.cm/100+" m";
     compareEnergy(base,r);
     compareCrossings(base,r);
