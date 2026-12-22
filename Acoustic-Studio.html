@@ -920,6 +920,11 @@ SOFTWARE.
         .consoleView[data-listen=mono] nav h1{display:none}
       }
     }
+    body.light .monoOnly .row small span.responseB {color:#974400!important}
+    #chart:focus-visible {outline:3px solid currentColor;outline-offset:2px}
+    @media(pointer:coarse),(max-width:900px){
+      body #spin{min-width:44px!important;min-height:44px!important}
+    }
   </style>
   <header>
     <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　26</small
@@ -1097,10 +1102,10 @@ SOFTWARE.
       <div class="row">
         <h2>주파수 응답</h2>
         <small
-          ><em>━ A</em>　<span style="color: #ffc277">━ B</span>　┄ 현재</small
+          ><em>━ A</em>　<span class="responseB" style="color: #ffc277">━ B</span>　┄ 현재</small
         >
       </div>
-      <canvas id="chart"></canvas><output id="read"></output>
+      <canvas id="chart" tabindex="0" role="slider" aria-label="주파수 / Frequency / 周波数" aria-valuemin="0" aria-valuemax="180" aria-valuenow="94"></canvas><output id="read"></output>
       <footer>직접음 기준 dB · 1/6 옥타브 평활 · 그래프에서 주파수 선택</footer>
     </section>
     <section class="monoOnly" id="pathsPanel">
@@ -5387,6 +5392,7 @@ function geometry(i) {
   return { p, s, dist, paths: paths.sort((a, b) => a.delay - b.delay) };
 }
 function chart() {
+  $("chart").setAttribute("aria-valuenow", String(cursor));
   if(spatial()) return;
   const { w, h, g, path, text } = frame("chart"),
     { spectra, freqs } = data;
@@ -5451,7 +5457,16 @@ function chart() {
       )
       .join("　") +
     " dB";
+  $("chart").setAttribute("aria-valuetext", $("read").textContent);
 }
+$("chart").onkeydown = (event) => {
+  const values = { ArrowLeft: cursor - 1, ArrowDown: cursor - 1,
+    ArrowRight: cursor + 1, ArrowUp: cursor + 1, Home: 0, End: 180 };
+  if (!Object.hasOwn(values, event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  cursor = Math.max(0, Math.min(180, values[event.key]));
+  chart();
+};
 function show(i) {
   const changed = seat !== i;
   seat = i;

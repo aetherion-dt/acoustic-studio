@@ -143,6 +143,7 @@ function geometry(i) {
   return { p, s, dist, paths: paths.sort((a, b) => a.delay - b.delay) };
 }
 function chart() {
+  $("chart").setAttribute("aria-valuenow", String(cursor));
   if(spatial()) return;
   const { w, h, g, path, text } = frame("chart"),
     { spectra, freqs } = data;
@@ -207,7 +208,16 @@ function chart() {
       )
       .join("　") +
     " dB";
+  $("chart").setAttribute("aria-valuetext", $("read").textContent);
 }
+$("chart").onkeydown = (event) => {
+  const values = { ArrowLeft: cursor - 1, ArrowDown: cursor - 1,
+    ArrowRight: cursor + 1, ArrowUp: cursor + 1, Home: 0, End: 180 };
+  if (!Object.hasOwn(values, event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+  event.preventDefault();
+  cursor = Math.max(0, Math.min(180, values[event.key]));
+  chart();
+};
 function show(i) {
   const changed = seat !== i;
   seat = i;
