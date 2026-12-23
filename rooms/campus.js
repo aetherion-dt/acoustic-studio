@@ -97,6 +97,7 @@ const Campus=(()=>{
       $("more").hidden=limit>=rows.length;
       $("more").textContent=t("더 보기","Show more");
       if(!rows.length){
+        draftFor=null;draft=[];
         $("point").textContent=t("결과 없음 · 동과 층 또는 코드를 확인하세요.","No matches. Check building, floor or code.");
         const clear=document.createElement("button");
         clear.textContent=t("검색 초기화","Clear filters");
@@ -118,15 +119,18 @@ const Campus=(()=>{
       }
       detail();
     }
+    let draftFor=null, draft=[];
     function detail(){
       const r=chosen,box=$("point");
+      if(draftFor!==r){draftFor=r;draft=[]}
       box.innerHTML='<div class="estimate" aria-live="polite"><h2>'+r.id+' · '+fmt(r.level)+' dBA</h2><p>'+t("예측 범위 ","Range ")+fmt(r.low)+' – '+fmt(r.high)+' dBA</p></div>'+
         (kind==="floors"?'<p>'+t("업무좌석 120석 에너지 평균","Energy mean of 120 seats · meeting rooms excluded")+'</p>':"");
       if(reference&&reference.id===r.id){
         box.innerHTML+='<p role="status">'+t("기준으로 고정됨 · 다른 공간을 선택하세요.","Pinned · Select another space.")+'</p>';
       }else if(reference){
         const diff=r.level-reference.level;
-        box.innerHTML+='<p role="status">'+t("기준 ","Reference ")+reference.id+' · '+(diff>0?"+":"")+fmt(diff)+' dB · <br>'+
+        const delta=diff===0?"0.0":Math.abs(diff)<0.05?"&lt;0.1":(diff>0?"+":"")+fmt(diff);
+        box.innerHTML+='<p role="status">'+t("기준 ","Reference ")+reference.id+' · '+delta+' dB '+t("(반올림 전 기준)","(from unrounded levels)")+' · <br>' +
           (r.low<=reference.high&&reference.low<=r.high?t("범위 겹침 · 순위 불확실","Ranges overlap · ranking uncertain"):t("예측 범위 분리","Ranges do not overlap"))+'</p>';
       }
       if(owner)return;
@@ -144,12 +148,7 @@ const Campus=(()=>{
           done=!done;
           if(role==="staff")location.replace(location.href.split("#")[0]+(done?"#seat="+r.id:"#"));
         }
-        const previous=[...box.querySelectorAll("input")].map(x=>x.value);
         detail();
-        if(previous.some(Boolean)){
-          box.querySelectorAll("input").forEach((x,i)=>x.value=previous[i]);
-          box.querySelector("input").dispatchEvent(new Event("input",{bubbles:true}));
-        }
         $("pointAction").focus({preventScroll:true});
       };
       if(done)box.innerHTML+='<p role="status">'+(field?t("모의 점검 완료","Demo checked"):t("선택됨 · 예약 아님","Selected · No booking"))+'</p>';
@@ -162,16 +161,27 @@ const Campus=(()=>{
       if(field||desk){
         const panel=document.createElement("details");
         panel.open=expanded;
-        panel.ontoggle=()=>{if(panel.isConnected)expanded=panel.open};
+        panel.ontoggle=()=>{
+          if(!panel.isConnected)return;
+          const opening=panel.open&&(!expanded||draft.length>0);
+          expanded=panel.open;
+          if(opening&&panel.getBoundingClientRect().bottom>innerHeight-16)
+            box.scrollIntoView({block:"end"});
+        };
         const summary=document.createElement("summary");
         summary.textContent=t("비교값 및 오차 입력","Level and uncertainty");
         const form=document.createElement("div");
         form.innerHTML='<label>'+t("비교값 예시 (dBA)","Example level (dBA)")+'<input type="number" inputmode="decimal" min="0" max="140" step="any"></label><label>'+t("가정 오차 ± (dB)","Assumed error ± (dB)")+'<input type="number" inputmode="decimal" min="0" max="20" step="any"></label><p role="status"></p>';
         form.oninput=()=>{
+          draft=[...form.querySelectorAll("input")].map(input=>input.value);
           const [v,u]=[...form.querySelectorAll("input")].map(x=>x.valueAsNumber);
           form.lastChild.textContent=!(v>=0&&v<=140&&u>=0&&u<=20)?t("값 0–140과 오차 0–20을 모두 입력하세요.","Enter level 0–140 and error 0–20."):
             fmt(v-u)+" – "+fmt(v+u)+" dBA · "+(v-u<=r.high&&v+u>=r.low?t("예측과 겹침","Overlaps prediction"):t("범위 밖 · 조건 재확인","Outside · recheck conditions"));
         };
+        if(draft.length){
+          form.querySelectorAll("input").forEach((input,i)=>input.value=draft[i]);
+          form.oninput();
+        }
         panel.append(summary,form);box.append(panel);
       }
     }

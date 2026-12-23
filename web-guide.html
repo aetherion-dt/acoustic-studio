@@ -87,6 +87,19 @@ body.consoleView:has(#studioGuide){position:relative;padding-top:46px}
   if(!rooms)document.addEventListener('DOMContentLoaded',()=>{
     const host=document.getElementById('labBody');
     if(!host)return;
+    // Same-document navigation does not fire the initial load handler.
+    let pending;
+    window.addEventListener('hashchange',()=>{
+      clearInterval(pending);
+      if(location.hash!=='#measure')return;
+      let attempts=0;
+      pending=setInterval(()=>{
+        if(location.hash!=='#measure'||document.getElementById('lab').open||++attempts>150)
+          return clearInterval(pending);
+        const tab=document.querySelector('[data-tab="4"]');
+        if(tab&&typeof data!=='undefined'&&data){clearInterval(pending);tab.click()}
+      },100);
+    });
     function phoneGuide(){
       const panel=document.getElementById('phonePanel');
       if(!panel||panel.querySelector('#phoneGuide'))return;
