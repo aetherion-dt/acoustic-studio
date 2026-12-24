@@ -136,6 +136,8 @@ def check_look(page, width):
     tiny = page.evaluate('''() => [...document.querySelectorAll('body *')].filter(e => e.offsetWidth && [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim())
         && parseFloat(getComputedStyle(e).fontSize) < 13).map(e => e.className || e.tagName)''')
     assert not tiny, (width, tiny)
+    broken = page.evaluate('''() => [...document.querySelectorAll('#playText, #pick span, .where b')].filter(e => e.offsetHeight > 24 || e.getClientRects().length > 1).map(e => e.textContent)''')
+    assert not broken, (width, broken)
 
 
 def check(engine, width, height):

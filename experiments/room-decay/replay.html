@@ -83,8 +83,8 @@ a { color: var(--focus); text-underline-offset: 3px; }
 .listen { display: flex; flex-wrap: wrap; gap: 8px; }
 .listen #play { flex: 1 1 120px; background: var(--focus); border-color: var(--focus); color: var(--on); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .listen #play svg { width: 14px; height: 14px; fill: currentColor; }
-.pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1 1 120px; border: 1px solid var(--rim); border-radius: 8px; overflow: hidden; }
-.pick label { position: relative; display: grid; place-items: center; min-height: 42px; padding: 0 10px; font-weight: 600; cursor: pointer; }
+.pick { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); flex: 1 1 120px; border: 1px solid var(--rim); border-radius: 8px; overflow: hidden; }
+.pick label { position: relative; display: grid; place-items: center; min-height: 42px; padding: 0 8px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .pick label + label { border-left: 1px solid var(--rim); }
 .pick label:has(:checked) { background: var(--panel); color: var(--focus); box-shadow: inset 0 -3px var(--focus); }
@@ -252,13 +252,13 @@ const words = {
   home: ['← 에테리온 오픈소스', '← Aetherion Open Source', '← エテリオンのオープンソース'],
   ask: ['회의실에서 복도로 나가면 목소리가 얼마나 울릴까요?', 'How much does a voice echo as you walk out of a meeting room?', '会議室から廊下へ出ると、声はどれくらい響く？'],
   lead: ['실제 건물의 다섯 자리에서 잰 울림을 같은 목소리에 입혔습니다. 들어 보기를 누르고 자리를 바꿔 보세요.',
-    'The echo was measured at five spots in a real building and added to one voice. Press Listen, then change the spot.',
-    '実際の建物の5か所で測った響きを、同じ歌声に重ねました。「聴く」を押して、場所を変えてみてください。'],
+    'One voice with the echo measured at five spots in a real building. Press Listen, then change the spot.',
+    '実際の建物の5か所で測った響きを同じ歌声に重ねました。「聴く」を押して場所を変えてください。'],
   room: ['회의실', 'Meeting room', '会議室'], hall: ['복도', 'Hallway', '廊下'], speaker: ['스피커', 'Speaker', '音源'],
   choose: ['듣는 자리', 'Listening spot', '聴く場所'],
   chart: ['울림의 비율', 'Share of echo', '響きの割合'],
   chartNote: ['첫 소리가 닿고 0.05초가 지난 뒤에 온 소리. 방 모양과 스피커 자리는 개략도입니다.',
-    'Sound that arrives more than 0.05 s after the first. The room shapes and the speaker’s place are a sketch.',
+    'Sound that arrives over 0.05 s after the first. Rooms and speaker are a sketch.',
     '最初の音から0.05秒より後に届いた音。部屋の形と音源の位置は略図です。'],
   play: ['들어 보기', 'Listen', '聴く'], stop: ['멈추기', 'Stop', '止める'],
   sound: ['소리', 'Sound', '音'], voice: ['노래', 'Singing', '歌声'], clap: ['박수', 'Clap', '拍手'],
