@@ -2,7 +2,8 @@
 const stage = {
   heights:[null,null],earZ:null,pattern:.28,
   sub:{on:false,hz:80,x:.16,y:.5},
-  mode: "phones", solo: "both", yaw: 0, toe: 20,
+  // The first screen sends each speaker to its own ear. The tools open with the browser HRTF.
+  mode: document.body.classList.contains("ask") ? "room" : "phones", solo: "both", yaw: 0, toe: 20,
   pair: [[.18,.76],[.18,.24]], listener: [.68,.75],
   view: [], routes: [], buffers: new Map(),
 };
@@ -35,6 +36,12 @@ function arrivals({pair,p}=layout(),yaw=stage.yaw) {
     const ear=d[i]<=d[1-i]+1e-9?i:1-i;
     return {i,ear,d:d[ear],ms:d[ear]*1000/343};
   });
+}
+// Where a speaker stands as seen from the turned head: ahead, left, right or behind.
+function facing({pair,p}=layout(),i=0,yaw=stage.yaw) {
+  const x=p[0]-pair[i][0],y=pair[i][1]-p[1],t=yaw*Math.PI/180;
+  const angle=Math.atan2(x*Math.sin(t)+y*Math.cos(t),x*Math.cos(t)-y*Math.sin(t))*180/Math.PI;
+  return Math.abs(angle)<8?"ahead":Math.abs(angle)>172?"behind":angle>0?"left":"right";
 }
 // A: one step to the left of the middle. B: equal distance from both speakers.
 function seatPoints() {
@@ -100,6 +107,13 @@ function report() {
   const seats=seatPoints(), list=arrivals(), gap=Math.abs(list[0].ms-list[1].ms);
   const first=list[0].ms<list[1].ms?0:1, together=gap<.1, waiting=asking() && !slow.chosen;
   const side=words(["왼쪽","오른쪽"],["left","right"],["左","右"])[first];
+  // The HRTF puts the sound where the speaker stands. In stereo it leans to the ear of that speaker.
+  const from=stage.mode==="phones"&&seats?facing({pair,p},first):["left","right"][first];
+  const pull=from==="ahead"
+    ? words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. "+side+" 스피커가 이 자리의 정면에 있어서 앞에서 들립니다.","A sound seems to come from whichever side reaches you first. Here the "+side+" speaker is straight ahead, so you hear it in front.","音は先に届いた側で鳴っているように聞こえます。この席では"+side+"のスピーカーが正面にあるため、前から聞こえます。")
+    : from==="behind"
+    ? words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. "+side+" 스피커가 뒤에 있어서 뒤에서 들립니다.","A sound seems to come from whichever side reaches you first. The "+side+" speaker is behind you, so you hear it from behind.","音は先に届いた側で鳴っているように聞こえます。"+side+"のスピーカーが後ろにあるため、後ろから聞こえます。")
+    : words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+(from==="left"?"왼쪽":"오른쪽")+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+from+".","音は先に届いた側で鳴っているように聞こえます。そのため"+(from==="left"?"左":"右")+"に寄ります。");
   $("roomSize").textContent=data.cfg.size.join(" × ")+" m";
   const [finding,action]=!seats
     ? [words("스피커가 겹쳤어요","Speakers overlap"),words("평면에서 L과 R을 떨어뜨려 놓으세요.","Separate L and R in Plan.")]
@@ -113,7 +127,7 @@ function report() {
               :words("두 스피커 소리가 거의 함께 닿습니다","Both speakers arrive almost together","2つのスピーカーの音がほぼ同時に届きます"),
        words("어느 쪽도 앞서지 않아 두 스피커의 가운데에서 들립니다.","Neither side is ahead, so you hear the sound midway between the speakers.","どちらも先にならないため、2つのスピーカーの真ん中から聞こえます。")]
     : [words(side+" 스피커가 "+gap.toFixed(2)+" ms 먼저 닿습니다",(first?"Right":"Left")+" speaker first, by "+gap.toFixed(2)+" ms",side+"のスピーカーが"+gap.toFixed(2)+" ms早く届きます"),
-       words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+side+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+side+".","音は先に届いた側で鳴っているように聞こえます。そのため"+side+"に寄ります。")];
+       pull];
   for(const [id,value] of [["finding",finding],["action",action]])
     if($(id).textContent!==value) $(id).textContent=value;
   const blocked=!seats||!!l.blocked||!!r.blocked;
@@ -297,6 +311,11 @@ function connectStage(src,bus) {
 function tuneStage(initial=false) {
   if(!stage.routes.length || !spatial()) return;
   const paths=stagePaths(), yaw=stage.yaw*Math.PI/180;
+  // In stereo each speaker feeds one ear, so its direct sound takes the time shown on the page.
+  if(stage.mode==="room") for(const {i,d} of arrivals()){
+    const direct=paths.find(t=>t.i===i && t.wall<0);
+    if(direct) direct.d=d;
+  }
   if(paths.length!==stage.routes.length)return;
   const norm=Math.max(1,Math.sqrt(paths.reduce((n,r)=>n+r.amp*r.amp,0)));
   const set=(param,value)=>{

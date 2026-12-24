@@ -170,6 +170,8 @@ function openTools() {
   reachDrawing();
   $("map").style.cursor = "";
   clearArrival();
+  if (data) modeChange("phones");
+  else stage.mode = "phones";
   if (location.hash.length < 2) history.replaceState(null, "", "#tools");
   if (seat != null) refreshStage();
 }
@@ -177,7 +179,7 @@ function closeTools() {
   if ($("lab").open) $("lab").close();
   $("closePanel").click();
   if (document.body.classList.contains("wide")) $("focus").click();
-  if (stage.mode !== "phones") modeChange("phones");
+  if (stage.mode !== "room") modeChange("room");
   $("iso").click();
   Object.assign(stage, { yaw: 0, solo: "both" });
   $("spin").classList.remove("on");

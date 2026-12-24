@@ -106,6 +106,12 @@ with sync_playwright() as pw:
                 gap = expected[seat][1][0] - expected[seat][0][0]
                 text = page.locator("#finding").inner_text()
                 assert f"{gap:.2f} ms" in text if gap > .1 else "동시에" in text, text
+                # The sound says the same: each speaker in its own ear, as late as the page shows.
+                page.wait_for_timeout(250)
+                heard = page.evaluate("stagePaths().flatMap((p, k) => p.wall < 0 ? [[stage.routes[k].pan.pan?.value, stage.routes[k].delay.delayTime.value * 1000]] : [])")
+                assert [side for side, _ in heard] == [-1, 1], heard
+                assert all(abs(ms - want) < .02 for (_, ms), (want, _) in zip(heard, expected[seat])), (heard, expected[seat])
+                assert ("왼쪽으로 쏠립니다" if gap > .1 else "가운데에서") in page.locator("#action").inner_text()
                 inside(page, "#map", "#offset", "#align", "#times", "#finding", "#action", "#play")
                 assert page.evaluate("scrollY === 0 && document.documentElement.scrollWidth <= innerWidth")
             inside(page, "#openTools", "#modelNote")
@@ -126,6 +132,8 @@ with sync_playwright() as pw:
             assert page.locator("#map").bounding_box() == before and page.evaluate("[az, tilt, zoom, panX, panY]") == view
             assert page.evaluate("scrollY") == 0 and page.url.endswith("#tools")
             assert len(page.evaluate(VISIBLE)) > 30
+            # The browser HRTF puts the sound where the speaker stands: straight ahead of seat A.
+            assert page.evaluate("stage.mode") == "phones" and "정면" in page.locator("#action").text_content()
             # On a computer the reflection analysis opens in the same place, under its own question.
             if not phone:
                 press("#mono")
