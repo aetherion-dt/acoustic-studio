@@ -390,10 +390,10 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #traceError{font-size:14px;color:var(--bad)}
 #lab #traceError:empty{display:none}
 #lab #templates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#lab #templates button{display:grid;grid-template-columns:36% 64%;gap:2px 0;align-items:center;padding:9px 3px}
+#lab #templates button{display:grid;grid-template-columns:30% 70%;gap:2px 0;align-items:center;padding:9px 3px}
 #lab #templates svg{width:100%;height:50px;grid-row:span 2;color:var(--mint)}
 #lab #templates strong{font-size:14px}
-#lab #templates small{font-size:14px;font-weight:400}
+#lab #templates small{font-size:14px;font-weight:400;letter-spacing:-.03em;white-space:nowrap}
 #lab #traceControls .line{margin:8px 0}
 #lab #planSize{margin:4px 0}
 #planSize input{display:block;width:100%;min-height:44px;background:var(--panel);color:inherit;border:1px solid var(--edge);border-radius:8px;padding:8px;font-size:16px}

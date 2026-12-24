@@ -341,12 +341,19 @@ SOFTWARE.
       #designNav { grid-area: 1 / 2; }
       #modes { grid-area: 2 / 1; }
       .benchEnd { grid-area: 2 / 2; flex-wrap: nowrap; }
+      .benchEnd :is(button, .button) { white-space: nowrap; padding-inline: 10px; }
+      [data-listen="mono"] .benchEnd > :not(#room) { flex: none; }
+      .stats { grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+      .stats div { display: flex; justify-content: space-between; align-items: baseline; }
+      .stats strong { font-size: 17px; }
       #room { flex-basis: auto; font-size: 13px; line-height: 1.2; }
       #panelToggle, .signal, .stageHint, .gesture, .meterRow, .mouseHelp { display: none !important; }
       #view { display: flex; flex-direction: column; padding: 10px; pointer-events: none; z-index: 1; }
       #view :is(button, label, small, .choices) { pointer-events: auto; }
       #view > .row { justify-content: center; }
       #view .tools { justify-content: center; }
+      #view :is(label, #zoom) { padding: 0 8px; background: color-mix(in srgb, var(--stage) 88%, transparent); border-radius: 8px; }
+      #zoom { display: grid; place-items: center; min-height: 40px; min-width: 52px; }
       #camera { margin-top: auto; }
       #deskSide { grid-area: 3 / 2; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
       #deskLinks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
@@ -1356,7 +1363,9 @@ function mapView(time = -1) {
 
       }
       if(design.pov){
-        text(words("좌우로 끌어 고개 돌리기","Drag to turn your head")+"  ·  "+stage.yaw+"°",w/2,h-18,"#fff");
+        // On a PC the slider with the same angle lies over this place.
+        if(!matchMedia("(min-width: 981px) and (min-height: 560px)").matches)
+          text(words("좌우로 끌어 고개 돌리기","Drag to turn your head")+"  ·  "+stage.yaw+"°",w/2,h-18,"#fff");
         return;
       }
     }
@@ -4912,10 +4921,10 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab #traceError{font-size:14px;color:var(--bad)}
 #lab #traceError:empty{display:none}
 #lab #templates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#lab #templates button{display:grid;grid-template-columns:36% 64%;gap:2px 0;align-items:center;padding:9px 3px}
+#lab #templates button{display:grid;grid-template-columns:30% 70%;gap:2px 0;align-items:center;padding:9px 3px}
 #lab #templates svg{width:100%;height:50px;grid-row:span 2;color:var(--mint)}
 #lab #templates strong{font-size:14px}
-#lab #templates small{font-size:14px;font-weight:400}
+#lab #templates small{font-size:14px;font-weight:400;letter-spacing:-.03em;white-space:nowrap}
 #lab #traceControls .line{margin:8px 0}
 #lab #planSize{margin:4px 0}
 #planSize input{display:block;width:100%;min-height:44px;background:var(--panel);color:inherit;border:1px solid var(--edge);border-radius:8px;padding:8px;font-size:16px}

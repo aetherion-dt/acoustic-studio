@@ -478,7 +478,9 @@ function mapView(time = -1) {
 
       }
       if(design.pov){
-        text(words("좌우로 끌어 고개 돌리기","Drag to turn your head")+"  ·  "+stage.yaw+"°",w/2,h-18,"#fff");
+        // On a PC the slider with the same angle lies over this place.
+        if(!matchMedia("(min-width: 981px) and (min-height: 560px)").matches)
+          text(words("좌우로 끌어 고개 돌리기","Drag to turn your head")+"  ·  "+stage.yaw+"°",w/2,h-18,"#fff");
         return;
       }
     }

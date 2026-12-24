@@ -38,7 +38,7 @@ The page opens on one question: why does sound pull to one side when you sit off
 | 04 | 다시 측정 · 차이 확인 | Retest and check the spread | 再測定して差を確認 |
 
 <p align="center">
-<img src="phone-ready-v32.png" width="37%" alt="V32 mobile check with three setup steps">
+<img src="phone-ready-v32.png" width="37%" alt="Phone check with three setup steps">
 <img src="phone-report-v32.png" width="37%" alt="Synthetic comparison with a relative change of minus 2.5 dB">
 <br><sub>Illustrative synthetic comparison · 합성 데이터 비교 예시 · 合成データの比較例</sub>
 </p>
@@ -59,12 +59,6 @@ Motion permission is optional. A missing sensor signal cannot prove the phone is
 
 **すべてのツールを開く** を押すと、**部屋を作る** で10種類の間取りから選ぶか平面図の輪郭を読み取れます。**配置を提案** でスピーカーと座席の配置を比較できます。スマホの測定値は同じ端末で響きの変化を見るための相対値です。以下の数値は合成データによる表示例です。
 
-<p align="center">
-<img src="phone-tour.gif" width="31%" alt="Start three sweeps with a phone">
-<img src="phone-compare.png" width="31%" alt="Synthetic example comparing late energy before and after">
-<img src="layout-search.png" width="31%" alt="Simulated speaker and absorber placement options">
-</p>
-
 **Demo values are synthetic.** Disconnect headphones and Bluetooth. Start at a low volume, keep the phone at ear height and open **Measure → Phone only → Start phone check**. Allow microphone access. Pin a stable result and change just one thing before repeating. The phone may suppress its own sound. If there is no reliable decay, check the output route and room noise. Never turn up to maximum to force a reading.
 
 **위 수치는 합성 검증 예시입니다.** 이어폰과 Bluetooth를 분리하고 낮은 음량으로 시작하세요. 귀 높이에 고정한 뒤 **측정 → 휴대폰만 → 간편 측정 시작**을 누르고 마이크를 허용하세요. 결과가 안정적이면 기준을 저장하고 한 가지만 바꿔 다시 측정하세요. 기기가 자체 재생음을 제거할 수 있습니다. 결과가 나오지 않으면 출력 경로와 주변 소음을 확인하고 최대 음량으로 올리지 마세요.
@@ -79,20 +73,18 @@ Motion permission is optional. A missing sensor signal cannot prove the phone is
 
 <p align="center">
   <img src="mobile-templates.png" width="31%" alt="Ten editable room templates">
-  <img src="mobile-plan.png" width="31%" alt="Light theme L-shaped floor plan editor">
-  <img src="mobile-result.png" width="31%" alt="Synthetic test example of relative bass response and sweep 3 prediction error">
+  <img src="mobile-plan.png" width="31%" alt="Floor plan editor with an L-shaped room">
+  <img src="layout-search.png" width="31%" alt="Current and suggested speaker positions with a panel to try">
 </p>
 
-**Synthetic test example · 합성 검증 예시**
+The suggested positions and their figures come from the model, not from a measurement.
 
-The numbers above illustrate the interface using generated curves. They are not microphone measurements.
-
-위 수치는 생성한 곡선으로 검증한 화면 예시입니다. 실제 마이크 측정값이 아닙니다.
+추천 위치와 수치는 모델로 계산한 값이며 실측이 아닙니다.
 
 > **Model and measurement.** Measure collects readings. Design can use an optional phone-based decay fit. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
 
 <p align="center">
-<img src="room-v15.png" width="30%" alt="Mobile room controls in dark mode">
+<img src="room-v15.png" width="30%" alt="The full tool on a phone">
 <img src="seats-v15.png" width="30%" alt="Speaker and ear height adjustments">
 <img src="analysis-v15.png" width="30%" alt="Predicted left and right frequency response">
 </p>
@@ -101,7 +93,7 @@ The numbers above illustrate the interface using generated curves. They are not 
 
 <p align="center">
 <img src="measure-v16.png" width="37%" alt="Start six alternating sweeps on mobile">
-<img src="repeat-v16.png" width="37%" alt="Illustrative synthetic result with a 100 Hz peak">
+<img src="repeat-v16.png" width="37%" alt="Synthetic result with a peak at 100 Hz and the error of the third sweep">
 </p>
 
 *Illustrative synthetic input · 결과 예시는 합성 데이터입니다.*
