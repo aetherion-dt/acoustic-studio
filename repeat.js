@@ -238,7 +238,7 @@ function roomForm(){
   const dims=["widthM","depthM","heightM"];
   const room=data.cfg.size;
   const {pair,p}=layout();
-  const names=W(["가로","깊이","높이"],["Width","Depth","Height"]);
+  const names=W(["앞뒤 길이","좌우 폭","높이"],["Front–back","Left–right","Height"]);
   const input=(id,val,min,max,step,title)=>`<label>${title}<input required type="number" id="${id}" inputmode="decimal" value="${fixed(val)}" min="${min}" max="${max}" step="${step}"></label>`;
   el.innerHTML=`<summary>${W("내 방 설정","My room")} · ${room.join(" × ")} m</summary>
     <form id="roomFit">

@@ -170,7 +170,7 @@ function openDraft(){
   let plan=structuredClone(design.plan),size=data.cfg.size.slice(),mode=0,drag=null,selection=null;
   const remember=()=>{history.push(structuredClone({plan,size}));if(history.length>40)history.shift()};
   const tools=Array.from($("toolsPlan").children);
-  const labels=W(["가로","깊이","높이"],["Width","Depth","Height"]);
+  const labels=W(["앞뒤 길이","좌우 폭","높이"],["Front–back","Left–right","Height"]);
   const fields=["widthM","depthM","heightM"].map((id,i)=>{
     const label=document.createElement("label");
     label.innerHTML=`${labels[i]} · m<input id="dimension${i}" type="number" inputmode="decimal" step="${$(id).step}" min="${$(id).min}" max="${$(id).max}" value="${size[i]}">`;
@@ -288,6 +288,9 @@ function openDraft(){
         c.fillStyle="#e3eef8";c.fillText(fixed(e.len,1)+" m",(a[0]+b[0])/2-e.normal[0]*31,(a[1]+b[1])/2-e.normal[1]*31+8);
       }
     }
+    // The drawing lies on its side: the speaker wall is on the left.
+    c.save();c.translate(x+44,y+size[1]*s/2);c.rotate(-Math.PI/2);
+    c.font="600 34px system-ui";c.fillStyle="#b3c6c6";c.fillText(W("앞쪽 · 스피커","Front · speakers","前 · スピーカー"),0,0);c.restore();
     g.points.forEach((q,i)=>{
       c.fillStyle=selection?.list==="points"&&selection.i===i?"#ffb96b":"#80f4d6";
       c.beginPath();c.arc(...point(q),15,0,7);c.fill();

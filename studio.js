@@ -147,7 +147,7 @@ function geometry(i) {
         j,
         bounce,
         m,
-        name: ["왼쪽 벽", "오른쪽 벽", "뒤쪽 벽", "앞쪽 벽", "바닥", "천장"][
+        name: ["앞쪽 벽", "뒤쪽 벽", "오른쪽 벽", "왼쪽 벽", "바닥", "천장"][
           2 * j + Number(!!wall)
         ],
         delay: ((m - dist) * 1000) / 343,
@@ -557,8 +557,8 @@ const labels = {
     "The map compares six first reflections with the direct sound. Solid line = direct. Dashed lines = reflections. Plan view shows four walls.",
   "합성 결과이며 실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.":
     "Synthetic model. No measurements, low-frequency modes or individual hearing responses.",
-  폭: "Width",
-  깊이: "Depth",
+  "앞뒤 길이": "Front–back",
+  "좌우 폭": "Left–right",
   높이: "Height",
   "귀 높이": "Ear",
   콘크리트: "Concrete",

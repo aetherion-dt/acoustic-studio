@@ -46,7 +46,7 @@ const JA = {
     "分布は、6つの面の1次反射エネルギーの合計と直接音の比です。実線は直接音、点線は反射音です。平面図では4つの壁だけを表示します。",
   "Synthetic model. No measurements, low-frequency modes or individual hearing responses.":
     "合成した結果で、実測値ではありません。低音の部屋モードや個人の聞こえ方は反映していません。",
-  "Width": "幅", "Depth": "奥行き", "Height": "高さ", "Ear": "耳の高さ",
+  "Front–back": "前後の長さ", "Left–right": "左右の幅", "Height": "高さ", "Ear": "耳の高さ",
   "Concrete": "コンクリート", "Glass": "ガラス", "Wood": "木材", "Plaster": "石こう", "Carpet": "カーペット", "Curtain": "カーテン", "Panel": "吸音パネル",
   "Left": "左", "Right": "右", "Back": "後ろ", "Front": "前", "Floor": "床", "Ceiling": "天井", "wall": "の壁",
   "Replace": "記憶し直す", "Value": "入力値", "Rendering": "音響を計算中", "Ready": "計算完了", "Failed": "計算失敗", "Computing": "計算中",

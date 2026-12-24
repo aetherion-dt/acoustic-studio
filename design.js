@@ -7,7 +7,8 @@ const catalog = [
   ["디퓨저","Diffuser",1,.16,1.2],["베이스 트랩","Bass trap",.45,.45,2],
   ["책장","Bookshelf",1.2,.35,1.9],["러그","Rug",1.9,1.3,.025]
 ];
-const wallNames=()=>words(["왼쪽","오른쪽","뒤쪽","앞쪽","바닥","천장"],["Left","Right","Back","Front","Floor","Ceiling"]);
+// Named for a listener who faces the speakers: x = 0 is the wall behind them, +y is on the left.
+const wallNames=()=>words(["앞쪽","뒤쪽","오른쪽","왼쪽","바닥","천장"],["Front","Back","Right","Left","Floor","Ceiling"]);
 const fixed=(v,n=2)=>v.toFixed(n);
 function bounds(o) {
   const [,,w,h]=catalog[o.type];
@@ -118,7 +119,8 @@ function optimizerReport(A,B){
   const alpha=treatedAlpha(true,[...design.items,item]);
   const after=adjustedDecay(roomEstimates(alpha).rt);
   preview.innerHTML=`<strong>${W("B에서 시도할 흡음 패널","Panel to try in B")} · 120 × 130 cm</strong>
-    <p>${wallNames()[wall]} · ${wall<2?"Y":"X"} ${fixed(along)} m　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
+    <p>${wallNames()[wall]+W(" 벽"," wall","の壁")} · ${wall<2?W("오른쪽 벽에서 "+fixed(along)+" m",fixed(along)+" m from the right wall","右の壁から "+fixed(along)+" m")
+      :W("스피커 뒤 벽에서 "+fixed(along)+" m",fixed(along)+" m from the wall behind the speakers","スピーカーの後ろの壁から "+fixed(along)+" m")}　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
     <small>${W("벽 전체 평균 흡음 기준입니다. 패널을 실제로 설치하기 전에 창문과 통로를 확인하세요.","Wall-average absorption. Check windows and access before installation.")}</small>
     <button id="tryPanel">${W("B 배치와 패널 적용","Apply B with panel")}</button>`;
   $("tryPanel").onclick=()=>{
@@ -126,6 +128,7 @@ function optimizerReport(A,B){
     Object.assign(stage,structuredClone(B));design.compare=null;
     design.items.push(item);design.treated=true;design.selected=design.items.length-1;
     refreshStage();$("iso").click();
+    if(!desktopView.matches)$("scene").scrollIntoView({block:"start"});
   };
 }
 
@@ -196,7 +199,12 @@ function designReport(){
   const [A,B]=design.compare, a=metrics(A), b=metrics(B);
   optimizerReport(A,B);
   const from=world(A),to=world(B);
-  const delta=(v)=>Math.abs(v)<.005?"0":(v>0?"+":"")+Math.round(v*100);
+  // Directions of someone who sits facing the speakers.
+  const moves=(x,y)=>[[-x,w("앞으로","forward","前へ"),w("뒤로","back","後ろへ")],[-y,w("오른쪽으로","right","右へ"),w("왼쪽으로","left","左へ")]]
+    .filter(([v])=>Math.abs(v)>=.005).map(([v,plus,minus])=>{
+      const cm=Math.round(Math.abs(v)*100)+" cm",way=v>0?plus:minus;
+      return w(way+" "+cm,cm+" "+way,way+" "+cm);
+    }).join(" · ")||w("그대로","no move","そのまま");
   const row=(label,x,y,unit)=>'<tr><th>'+label+'</th><td>'+fixed(x)+'</td><td>'+fixed(y)+' '+unit+'</td></tr>';
   $("compareData").innerHTML='<tr><th></th><th>A</th><th>B</th></tr>'+
     row(w("도착 차이","Arrival gap"),a.ms,b.ms,"ms")+
@@ -205,7 +213,7 @@ function designReport(){
     row(w("반사 좌우차","Reflection gap"),Math.abs(a.reflection),Math.abs(b.reflection),"dB");
   $("moveList").innerHTML=[...to.pair,to.p].map((q,i)=>{
     const old=[...from.pair,from.p][i];
-    return "<div>"+["L","R",w("좌석","Seat")][i]+"　X "+delta(q[0]-old[0])+"　Y "+delta(q[1]-old[1])+" cm</div>";
+    return "<div>"+["L","R",w("좌석","Seat")][i]+"　"+moves(q[0]-old[0],q[1]-old[1])+"</div>";
   }).join("")+"<div>"+w("안쪽 각도","Toe-in")+"　"+A.toe+"° → 30°</div>";
   $("rigA").classList.toggle("on",!design.side);
   $("rigB").classList.toggle("on",!!design.side);
@@ -240,7 +248,7 @@ function initDesign(){
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();
-    if(desktopView.matches)deskJump("proposal");else $("proposal").scrollIntoView({block:"nearest"});
+    if(desktopView.matches)deskJump("proposal");else $("scene").scrollIntoView({block:"start"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();

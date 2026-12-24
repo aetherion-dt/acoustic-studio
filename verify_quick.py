@@ -144,6 +144,13 @@ with sync_playwright() as pw:
     p.tap('#labClose')
     p.tap('#task02')
     assert p.evaluate("design.candidates>0&&!!design.compare")
+    # The drawing and the A/B switch share the screen, and the moves are told from the seat.
+    p.tap('#rigB')
+    assert p.evaluate("""()=>[$("map"),$("rigB")].every(el=>{
+      const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})""")
+    assert '앞으로 111 cm · 오른쪽으로 100 cm' in p.inner_text('#moveList')
+    assert '오른쪽 벽 · 스피커 뒤 벽에서 2.30 m' in p.inner_text('#panelPreview')
+    p.tap('#rigA')
     p.tap('[data-goal="1"]')
     short=p.evaluate("design.distance")
     p.tap('[data-goal="2"]')

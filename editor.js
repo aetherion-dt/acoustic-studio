@@ -609,8 +609,8 @@ function controls() {
   };
   ids.forEach((id, i) => {
     const [name, min, max, step] = [
-      ["폭", 3, 10, 0.2],
-      ["깊이", 3, 9, 0.2],
+      ["앞뒤 길이", 3, 10, 0.2],
+      ["좌우 폭", 3, 9, 0.2],
       ["높이", 2.2, 5, 0.1],
       ["X", 0.2, 10, 0.1],
       ["Y", 0.2, 9, 0.1],
@@ -635,7 +635,7 @@ function controls() {
     );
     $(id).oninput = edit;
   });
-  ["왼쪽", "오른쪽", "뒤쪽", "앞쪽", "바닥", "천장"].forEach((name, j) => {
+  ["앞쪽", "뒤쪽", "오른쪽", "왼쪽", "바닥", "천장"].forEach((name, j) => {
     $("surfaces").insertAdjacentHTML(
       "beforeend",
       "<label>" +
