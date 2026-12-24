@@ -342,7 +342,8 @@ button:disabled{opacity:.5;cursor:default}
 }
 @media(max-height:700px) and (max-width:700px){
 #campus{padding:6px}
-#campus>h1,#campus>p:first-of-type:not(:last-child){margin:0;font-size:14px}
+#campus>h1{margin:0;font-size:18px}
+#campus>p:first-of-type:not(:last-child){margin:0;font-size:14px}
 #campus>p:first-of-type:not(.ownerTotal){display:none}
 #campus #filters label{font-size:14px}
 #campus :is(input,select,button){min-height:44px;padding:4px}

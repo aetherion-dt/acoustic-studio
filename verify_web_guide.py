@@ -31,7 +31,7 @@ def english_words(page):
     """Text on the page that is still English while another language is chosen."""
     return page.evaluate("""() => {
       const found = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-      const known = /Aetherion|atrn|Acoustic Studio|English|iPhone|CSV|Cove|Forum|Atlas|dBA?|kHz|Hz|RT|TX|UTF|KiB|PNG|JPE?G|SVG|DXF|IFC|PDF|LINE|IfcSpace|Safari|timestamp|unit|room|metric|value|source|user|synthetic|tail_db|background_dba|rt_s|ms?/g;
+      const known = /Aetherion|atrn|Acoustic Studio|English|iPhone|CSV|Cove|Forum|Atlas|dBA?|kHz|Hz|RT|UTF|KiB|PNG|JPE?G|SVG|DXF|IFC|PDF|LINE|IfcSpace|Safari|timestamp|unit|room|metric|value|source|user|synthetic|tail_db|background_dba|rt_s|ms?/g;
       while (walk.nextNode()) {
         const node = walk.currentNode;
         if (!node.parentElement.checkVisibility() || node.parentElement.closest('script,style')) continue;
@@ -82,6 +82,13 @@ with sync_playwright() as pw:
                 assert bool(hangul.search(text)) == (code == "ko"), (view, code, hangul.search(text))
                 assert bool(kana.search(text)) == (code == "ja"), (view, code)
                 assert bool(english_words(page)) == (code == "en"), (view, code, english_words(page))
+                # The answer to the button comes after it, so the button stays under the finger.
+                if page.locator("#pointAction").count():
+                    place = "document.getElementById('pointAction').getBoundingClientRect().top + scrollY"
+                    before = page.evaluate(place)
+                    press("#pointAction")
+                    assert abs(page.evaluate(place) - before) < 1, (view, code)
+                    press("#pointAction")
                 press("#guide")
                 assert len(page.inner_text("#guidePanel")) > 60
                 box = page.locator("#guidePanel").bounding_box()
@@ -114,6 +121,10 @@ with sync_playwright() as pw:
             for selector in ("#plan", "#rooms button:nth-child(3)"):
                 box = page.locator(selector).bounding_box()
                 assert box["y"] > 0 and box["y"] + box["height"] <= 844, (width, selector, box)
+        press("[data-layer=privacy]")
+        rows = page.locator(".risk").all_inner_texts()
+        assert rows and all("말소리" in row and "배경" in row and "−" not in row for row in rows), rows
+        press("[data-layer=noise]")
         press("#rooms button:nth-child(2)")
         assert page.get_attribute("#rooms button:nth-child(2)", "aria-pressed") == "true"
         assert page.locator("h1:visible").inner_text() == "어느 방에서 말소리가 잘 들릴까요?"

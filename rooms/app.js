@@ -77,7 +77,7 @@ function render(){
   document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.preset===mode));
   Scene.update(rooms,selected,input);
   $("mapTitle").textContent=({plain:L("회의실 배치","Room layout"),noise:L("배경 소음","Background noise"),paths:L("소음 전달","Transmission"),privacy:L("외부 음성 노출","Speech exposure")})[layer];
-  $("key").textContent=layer==="privacy"?L("TX 발화실","TX source"):layer==="paths"?L("주황 라운지 · 파랑 인접실","Amber lounge · Blue adjacent"):L("카드 수치 · 말소리 여유","Cards · speech margin");
+  $("key").textContent=layer==="privacy"?L("숫자 · 말소리에서 배경 소음을 뺀 값","Numbers · speech minus background noise"):layer==="paths"?L("주황 라운지 · 파랑 인접실","Amber lounge · Blue adjacent"):L("카드 수치 · 말소리 여유","Cards · speech margin");
   if(route==="desk")overview(rooms);
   roleView(rooms);
   compareSeats(rooms,r);

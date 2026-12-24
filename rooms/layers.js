@@ -17,7 +17,7 @@ Scene.layer=({r,rect,poly,g})=>{
  g.globalAlpha=1;
 };
 Scene.label=r=>layer==="plain"?r.name:layer==="privacy"?
- r.id+" · "+(r.index===selected?"TX":exposed(r.index)?dB(exposed(r.index).margin):"—"):r.id+"  "+f(levelOf(r));
+ r.id+" · "+(r.index===selected?L("말하는 방","Talking"):exposed(r.index)?dB(exposed(r.index).margin):"—"):r.id+"  "+f(levelOf(r));
 function arrow(g,a,b,value,col){
  if(!Number.isFinite(value))return;
  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
@@ -113,9 +113,9 @@ function privacyPanel(r){
  if(worst.index!==-1)candidates.push([M.modify(input,worst.index,"bypass",0),L("우회 차단","Seal flanking path")]);
  const trial=candidates.map(([s,label])=>({s,label,value:M.privacy(s,selected,band)[0].margin})).sort((a,b)=>a.value-b.value)[0];
  const old=base&&M.privacy(base,selected,band)[0];
- $("legend").innerHTML="<b>"+r.name+" · TX</b>"+L("외부 말소리 − 수음지 배경 (dB)","Outbound speech minus local noise (dB)");
+ $("legend").innerHTML="<span>"+L("","How much speech from ","")+"<b>"+r.name+"</b>"+L("에서 말할 때 밖에서 들리는 정도"," is heard outside","で話す声が外でどれだけ聞こえるか")+"</span>";
  panel.innerHTML='<div class="head"><b>'+L("음성 노출 추정","Speech exposure")+'</b><span>'+L("직접 연결만","Direct paths only")+'</span></div>'+
-   exposures.map(v=>'<div class="risk"><i style="background:'+riskColor[v.risk]+'"></i><div><b>'+(v.index<0?L("라운지","Lounge"):v.name)+'</b> · '+keys[v.weak]+'<br><span>'+f(v.speech)+" − "+f(v.noise)+' dBA</span></div><strong>'+dB(v.margin)+' dB<br><span>'+risks[v.risk]+'</span></strong></div>').join("")+
+   exposures.map(v=>'<div class="risk"><i style="background:'+riskColor[v.risk]+'"></i><div><b>'+(v.index<0?L("라운지","Lounge"):v.name)+'</b> · '+keys[v.weak]+'<br><span>'+L("말소리 ","Speech ","話し声 ")+f(v.speech)+" · "+L("배경 ","background ","背景騒音 ")+f(v.noise)+' dBA</span></div><strong>'+dB(v.margin)+' dB<br><span>'+risks[v.risk]+'</span></strong></div>').join("")+
    (old?'<p>'+L("기준 대비 최대 노출 변화 ","Worst exposure change ")+dB(worst.margin-old.margin)+" dB</p>":"")+
    (trial.value<worst.margin-.05?'<button id="secure">'+trial.label+" · "+dB(trial.value-worst.margin)+' dB ↗</button>':'')+
    '<p>'+L("0 dB 이상은 높은 편, −10 dB 미만은 낮은 편입니다. — 는 미계산입니다. 기밀성이나 대화 이해 여부를 보장하지 않습니다.","Higher ≥0 dB, lower below −10 dB. A dash means unmodeled. This cannot establish confidentiality or intelligibility.")+'</p>';

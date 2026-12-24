@@ -55,7 +55,7 @@ const Campus=(()=>{
     }
     const t=Words.pick,fmt=x=>x.toFixed(1);
     function draw(){
-      const labels={floors:t("층별 업무좌석 평균","Floor seat means"),zones:t("구역","Zones"),rooms:t("회의실","Meeting rooms"),seats:t("업무좌석","Desks")};
+      const labels={floors:t("층별 평균","Floor seat means"),zones:t("구역","Zones"),rooms:t("회의실","Meeting rooms"),seats:t("업무좌석","Desks")};
       host.innerHTML='<small>'+t("합성 예측 · 실제 센서·예약·권한 연동 없음","Synthetic · No sensors, booking or access control")+'</small><h1>'+
         (desk?t("두 공간의 소음 비교","Compare two spaces"):owner?t("소음이 높은 층","Loudest floors"):field?t("구역 한 곳 점검","Check one zone"):t("조용한 자리 찾기","Find a quiet seat"))+'</h1>'+
         '<p>'+t("3개 동 · 100층 · 12,000석","3 buildings · 100 floors · 12,000 seats")+'</p>'+
@@ -123,12 +123,14 @@ const Campus=(()=>{
       if(draftFor!==r){draftFor=r;draft=[]}
       box.innerHTML='<div class="estimate" aria-live="polite"><h2>'+r.id+' · '+fmt(r.level)+' dBA</h2><p>'+t("예측 범위 ","Range ")+fmt(r.low)+' – '+fmt(r.high)+' dBA</p></div>'+
         (kind==="floors"?'<p>'+t("업무좌석 120석 에너지 평균","Energy mean of 120 seats · meeting rooms excluded")+'</p>':"");
+      // What the button answers comes after it, so the button keeps its place.
+      let note="";
       if(reference&&reference.id===r.id){
-        box.innerHTML+='<p role="status">'+t("기준으로 고정됨 · 다른 공간을 선택하세요.","Pinned · Select another space.")+'</p>';
+        note='<p role="status">'+t("기준으로 고정됨 · 다른 공간을 선택하세요.","Pinned · Select another space.")+'</p>';
       }else if(reference){
         const diff=r.level-reference.level;
         const delta=diff===0?"0.0":Math.abs(diff)<0.05?"&lt;0.1":(diff>0?"+":"")+fmt(diff);
-        box.innerHTML+='<p role="status">'+t("기준 ","Reference ")+reference.id+' · '+delta+' dB '+t("(반올림 전 기준)","(from unrounded levels)")+' · <br>' +
+        note='<p role="status">'+t("기준 ","Reference ")+reference.id+' · '+delta+' dB '+t("(반올림 전 기준)","(from unrounded levels)")+' · <br>' +
           (r.low<=reference.high&&reference.low<=r.high?t("범위 겹침 · 순위 불확실","Ranges overlap · ranking uncertain"):t("예측 범위 분리","Ranges do not overlap"))+'</p>';
       }
       if(owner)return;
@@ -149,8 +151,9 @@ const Campus=(()=>{
         detail();
         $("pointAction").focus({preventScroll:true});
       };
-      if(done)box.innerHTML+='<p role="status">'+(field?t("모의 점검 완료","Demo checked"):t("선택됨 · 예약 아님","Selected · No booking"))+'</p>';
+      if(done)note='<p role="status">'+(field?t("모의 점검 완료","Demo checked"):t("선택됨 · 예약 아님","Selected · No booking"))+'</p>';
       box.append(action);
+      box.insertAdjacentHTML("beforeend",note);
       if(role==="staff"){
         const note=document.createElement("p");
         note.textContent=t("북마크 시 주소에 좌석 코드 포함","Bookmarks include the seat code");

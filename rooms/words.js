@@ -17,7 +17,7 @@ const Words=(()=>{
     "Adjust with 3D":"3Dを見ながら調整","Team sync":"チーム会議","Rush hour":"混雑時","Workshop":"研修","Loud neighbors":"隣が会議中",
     "Compare representative seats · speech margin":"代表席の比較 · 帯域ごとの話し声の余裕","Two rooms required.":"会議室が2つ以上必要です。","No shared bands":"比べられる帯域がありません",
     "Largest gap ":"最大の差 ","No difference at displayed precision":"表示の桁では差がありません"," · Missing bands excluded":" · 値のない帯域は除外"," · Positive favors the selected room":" · プラスなら選んだ部屋が有利",
-    "Comparison room":"比べる部屋","Room layout":"会議室の配置","Background noise":"背景騒音","Transmission":"音の伝わり方","Speech exposure":"室外への声の漏れ","TX source":"TX 話す部屋",
+    "Comparison room":"比べる部屋","Room layout":"会議室の配置","Background noise":"背景騒音","Transmission":"音の伝わり方","Speech exposure":"室外への声の漏れ","Numbers · speech minus background noise":"数値 · 話し声から背景騒音を引いた値",
     "Amber lounge · Blue adjacent":"橙 ラウンジ · 青 隣室","Cards · speech margin":"カードの数値 · 話し声の余裕"," seats":"人用","Try ":"おすすめ ","Speech margin ":"話し声の余裕 ","No match":"おすすめなし",
     "No room meets every target.":"すべての条件を満たす部屋はありません。","Targets · enough seats, margin ≥10 dB and RT ≤0.8 s":"基準 · 定員以内、話し声の余裕10 dB以上、残響0.8秒以下",
     "Noise analysis":"騒音の分析","Talker distance ":"話す人まで ","Speech margin":"話し声の余裕","Background":"背景騒音","Speech at seat":"席での話し声","Estimated RT":"残響時間の推定",
@@ -38,7 +38,7 @@ const Words=(()=>{
     "Synthetic · Review against 40 dBA. Local demo only, no action or authorization.":"合成の予測 · 40 dBAを超えるか確認してください。模擬点検の記録はこの画面だけに残り、実際の作業や権限とは関係ありません。",
     "Choose one room.":"1か所選んでください。"," · Above threshold":" · 基準を超過"," · Within threshold":" · 基準以内"," · Demo checked":" · 模擬点検済み","Cancel":"取り消す","Undo check":"点検を取り消す","Confirm check":"点検を確定",
     // Buildings
-    "Floor seat means":"階ごとの執務席平均","Zones":"区画","Meeting rooms":"会議室","Desks":"執務席","Synthetic · No sensors, booking or access control":"合成の予測 · 実際のセンサー・予約・権限とは未接続",
+    "Floor seat means":"階ごとの平均","Zones":"区画","Meeting rooms":"会議室","Desks":"執務席","Synthetic · No sensors, booking or access control":"合成の予測 · 実際のセンサー・予約・権限とは未接続",
     "Compare two spaces":"2つの場所の騒音を比べる","Loudest floors":"騒音の大きい階","Check one zone":"1区画を点検","3 buildings · 100 floors · 12,000 seats":"3棟 · 100フロア · 12,000席",
     "Compare":"比べる対象","Building":"棟","All":"すべて","Floor":"階","Search code":"コード検索",
     "Ranges vary activity by ±3 dB. They are not measurement errors or confidence intervals.":"範囲は活動音を±3 dB変えたときの予測です。測定誤差や信頼区間ではありません。",
@@ -58,7 +58,7 @@ const Words=(()=>{
     "Rooms":"部屋","Paths":"経路","Privacy":"漏れ","Room mean · ":"部屋の平均 · ","Door leaf":"ドア本体","Opening":"開口・すき間","Flanking":"回り込み","HVAC":"換気","Received by path":"経路ごとに届く騒音","Listen":"騒音を聞く","Before":"基準",
     "Uniform room estimates. Arrow width tracks received level. Start at low volume. Two seconds of synthetic noise, no playback calibration.":"部屋の中は一様とみなした推定です。矢印の太さは届く大きさを表します。小さい音量から始めてください。2秒間の合成音で、絶対音量は校正していません。",
     "Stop":"停止","Unavailable":"再生できません","Lower":"低め","Check":"注意","Higher":"高め","Wall":"壁","Shared wall":"隣室との壁","Close door":"ドアを閉める","Seal gap":"すき間をふさぐ","Double partition":"二重壁",
-    "Upgrade shared walls":"隣室との壁を強化","Seal flanking path":"回り込みを止める","Outbound speech minus local noise (dB)":"外に届く声 − 届く先の背景騒音 (dB)","Direct paths only":"直接の経路のみ","Lounge":"ラウンジ","Worst exposure change ":"最大の漏れの変化 ",
+    "Upgrade shared walls":"隣室との壁を強化","Seal flanking path":"回り込みを止める","Talking":"話す部屋","Direct paths only":"直接の経路のみ","Lounge":"ラウンジ","Worst exposure change ":"最大の漏れの変化 ",
     "Higher ≥0 dB, lower below −10 dB. A dash means unmodeled. This cannot establish confidentiality or intelligibility.":"0 dB以上は高め、−10 dB未満は低めです。— は計算していません。秘密が守られることや、会話が聞き取れるかどうかは分かりません。",
     // Plan import
     "Build from plan":"図面から部屋を作る","PNG · JPEG · SVG · DXF lines · IFC rectangular spaces · PDF page 1 on supported browsers. Plans stay in this window.":"PNG · JPG · SVG · DXF（線） · IFC（長方形の空間） · PDF（対応ブラウザーで1ページ目）。図面はこの画面のメモリー内だけで処理します。",
