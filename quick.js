@@ -89,7 +89,7 @@ function phoneSetup(){
     <button id="externalMode">${Q("외부 스피커","Stereo pair","外部スピーカー")}</button></div>
     <section id="phoneCard" class="card">
     <button class="phoneLang" id="phoneLang" aria-label="Language">KO / EN / JA</button>
-    <small>V32 · 15–35 s</small>
+    <small>${Q("15–35초 걸립니다","Takes 15–35 s","15〜35秒かかります")}</small>
     <div class="intro"><h2>${Q("내 방, 얼마나 울릴까?","How long does sound linger?","部屋の響きを調べる")}</h2>
     <svg viewBox="0 0 320 70" width="100%" aria-hidden="true">${Array.from({length:65},(_,i)=>{
       const h=3+60*Math.abs(Math.sin(i*.55))*Math.exp(-Math.abs(i-14)/20);
@@ -106,11 +106,16 @@ function phoneSetup(){
     <div id="savedNotice" role="status"></div>
     <div id="phoneResult" role="status"></div>
     <details id="archive"></details></section></div>`);
+  const idle=$("micStatus").textContent;
   function choose(on){
     root.classList.toggle("phoneOnly",on);
     $("quickMode").classList.toggle("active",on);
     $("externalMode").classList.toggle("active",!on);
     $("phoneCard").hidden=!on;
+    // The strip lies over the start button, so on the phone it waits until it has news.
+    const strip=$("micStatus");
+    if(on&&strip.textContent===idle)strip.textContent="";
+    if(!on)strip.textContent||=idle;
     if(!on&&lab.reading)showReading();
   }
   $("quickMode").onclick=()=>choose(true);

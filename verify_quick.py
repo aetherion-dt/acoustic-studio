@@ -41,6 +41,12 @@ with sync_playwright() as pw:
     for _ in range(3):
         p.tap('#phoneLang')
     assert p.evaluate("document.querySelector('#phoneCard').scrollWidth<=document.querySelector('#phoneCard').clientWidth+1")
+    # Until there is news the strip at the bottom stays away from the start button.
+    assert not p.is_visible('#autoPanel')
+    p.tap('#externalMode')
+    assert p.inner_text('#micStatus')
+    p.tap('#quickMode')
+    assert not p.is_visible('#autoPanel')
     p.screenshot(path="output/phone-ready.png",scale="css")
     # Without a microphone the reason stays on screen with the start button, and names no browser.
     for name,part in (("NotAllowedError","사이트 설정"),("NotFoundError","찾지 못했습니다")):
