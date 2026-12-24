@@ -1,666 +1,570 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Acoustic Studio · 실측 기록 재생</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From the meeting room to the hallway · Acoustic Studio</title>
 <link rel="icon" href="../../favicon.ico" sizes="32x32">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<script>
+/* Language: address, then the saved choice, then the browser, otherwise English. Light unless dark was chosen. */
+(() => {
+  const root = document.documentElement, hosted = location.pathname.startsWith('/demo/')
+  const saved = name => { try { return localStorage.getItem(name) } catch { return null } }
+  const wanted = [new URLSearchParams(location.search).get('lang'), window.labLocale?.lang, saved(hosted ? 'labs-language' : 'language'), ...(navigator.languages || [navigator.language])]
+  root.lang = wanted.map(v => String(v || '').slice(0, 2).toLowerCase()).find(v => ['ko', 'en', 'ja'].includes(v)) || 'en'
+  const theme = saved(hosted ? 'labs-theme' : 'mode')
+  root.dataset.theme = ['light', 'dark'].includes(theme) ? theme : hosted && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  // The hosted copy has the bar of the site above the page.
+  root.classList.toggle('hosted', hosted)
+})()
+</script>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#edf4f5;color:#142e43;font:15px/1.45 system-ui,sans-serif;word-break:keep-all;font-variant-numeric:tabular-nums}
-main{max-width:930px;margin:auto;padding:clamp(12px,3vw,30px)}
-header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-header{font-weight:700;font-size:14px}
-h1{font-size:clamp(23px,4vw,35px);letter-spacing:-.03em;margin:16px 0 4px}
-p{margin:6px 0 12px}
-small,footer,p{color:#476174;font-size:14px}
-#status{color:#006352;background:#d4f3e8;border-radius:15px;padding:5px 10px}
-#status.bad{color:#8b2604;background:#ffe7d9}
-section{background:white;border:1px solid #d6e3e8;border-radius:22px;padding:clamp(12px,2.4vw,22px);box-shadow:0 10px 40px #2445630a}
-.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:12px}
-.metrics div{border-left:3px solid #1d9488;padding-left:9px}
-strong{display:block;font-size:clamp(18px,3vw,27px);letter-spacing:-.04em}
-figure{margin:0;background:#10283e;border-radius:16px;color:#eaf7ff;padding:12px}
-svg{width:100%;height:clamp(148px,21vh,230px);display:block;overflow:visible}
-figcaption,.line{font-size:13px}
-.line{padding:8px 0;color:#49667b}
-button{cursor:pointer;border:1px solid #cadce1;border-radius:11px;background:#f1f6f8;color:inherit;min-height:46px;font:600 15px system-ui;flex:1;padding:5px}
-button:focus-visible,summary:focus-visible{outline:3px solid #c77612;outline-offset:2px}
-button[aria-pressed=true],#play{background:#00685f;color:white}
-#play{flex:2}
-nav+nav{margin-top:10px}
-summary{padding:12px 0;cursor:pointer}
-a{color:#00685f}
-footer{font-size:13px;margin-top:12px}
-@media(max-width:480px){.metrics small{font-size:12px}.metrics div{padding-left:5px}nav button{font-size:13px}header{font-size:12px}}
-#quality{margin:6px 0;padding:7px 10px;background:#e6f5f2;color:#09594e;border-radius:9px;font-size:13px}
-#quality.low{background:#fff0dc;color:#813609}
-#quality b{display:block}
-#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#steps button{padding:6px 1px;font-size:13px;line-height:1.45}
-#steps span{display:block;font-weight:500;font-size:12px}
-#steps i{display:block;margin:4px 10%;height:4px;background:linear-gradient(to right,currentColor var(--width),#99adbd40 var(--width));border-radius:4px}
-#steps .hold{background:#fff0dc;color:#813609;border-color:#db995e}
-#steps .hold[aria-pressed=true]{background:#893809;color:white}
-#steps [aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor;outline:1px solid #14374b}
-#steps :focus-visible{outline:3px solid #c77612}
-#guide{font-size:13px;margin:0 0 5px;color:#34556a}
-@media(min-width:700px){#compareRow label{display:flex;align-items:center;gap:8px}main{padding-block:12px}h1{margin-top:6px}}
-@media(max-width:480px){svg{height:clamp(132px,22vh,182px)}#steps button{font-size:12px}}
-#compareRow{display:flex;gap:8px;align-items:center;margin-bottom:5px}
-#compareRow label{font-size:13px;font-weight:700;white-space:nowrap}
-#reference{display:block;font:16px system-ui;min-height:44px;color:#142e43;background:#f1f6f8;border:1px solid #adc4cd;border-radius:10px;padding:4px}
-#reference:focus-visible{outline:3px solid #c77612}
-#readout{line-height:1.4;padding:0}
-#clarityChange{font-size:13px;color:#075e59;font-weight:650}
-@media(max-width:480px){#compareRow{align-items:flex-start}#readout,#clarityChange{font-size:12px}}
-#energy{margin-top:8px;border-top:1px solid #d6e3e8}
-#energy summary{font-weight:650}
-#energy table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
-#energy :is(th,td){padding:7px 2px;border-bottom:1px solid #d6e3e8}
-#energy th:first-child{text-align:left}
-#energy .largest{background:#e0f5ef;color:#065a50}
-#energyNote{margin:8px 0;color:#075e59;font-weight:650}
-#targetBox{border-top:1px solid #d6e3e8;margin-top:6px}
-#targetBox summary{font-weight:650}
-#targetBox input{font:16px system-ui;width:110px;min-height:44px;border:1px solid #adc4cd;border-radius:9px;padding:4px 8px}
-#targetBox input:focus-visible{outline:3px solid #c77612}
-#targetSummary{margin:8px 0;color:#075e59}
-#targetList button{width:100%;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:4px;margin:4px 0;font-size:13px}
-#targetList button[aria-pressed=false] b{color:#80410d}
-#targetList button[data-result="목표 이내"][aria-pressed=false] b{color:#075e59}
-#limits{display:flex;gap:10px;flex-wrap:wrap}
-#limits label{flex:1;min-width:118px;font-size:14px}
-#limits input{display:block;margin-top:4px;width:100%;box-sizing:border-box}
-#targetList .criterion{display:block;font-size:12px;margin-top:3px}
-#targetList .gap{grid-column:1/-1;font-weight:500;font-size:13px;text-align:left;padding:4px 6px;border-top:1px solid #809eaa66;overflow-wrap:anywhere}
-#impact:not(:empty){background:#edf4f5;border-radius:10px;padding:9px 12px;margin-bottom:8px;font-size:14px}
-#impact small{display:block;margin-top:4px}
-#need{font:16px system-ui;border:1px solid #adc4cd;border-radius:9px;background:white;color:#142e43;min-height:44px;padding:5px 12px}
-#needRow{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
-#options:not(:empty){padding:9px 12px;border-left:3px solid #007567;background:#effaf6;font-size:14px;white-space:pre-line}
-#uncertainty:not(:empty){padding:10px;background:#edf4f5;margin:8px 0;border-radius:10px;font-size:14px}
-#uncertainty.review:not(:empty){background:#fff0dc;color:#773308}
-#uncertainty div{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;margin:6px 0}
-#uncertainty span{background:white;padding:6px 2px;border-radius:7px;font-size:13px}
-#uncertainty strong{font-size:18px}
-#uncertainty small{display:block}
-#crossings table{width:100%;border-collapse:collapse;font-size:13px;text-align:right}
-#crossings th,#crossings td{padding:8px 2px;border-bottom:1px solid #d6e3e8}
-#crossings th:first-child{text-align:left}
-#crossings caption{color:#075e59;text-align:left;font-weight:650}
-#crossings .miss{color:#813609}
-#jumps button{display:block;width:100%;margin:6px 0;text-align:left;padding:8px 12px;font-size:14px}
-#jumps button[aria-pressed=true],#crossRows .selected{background:#d4f3e8;color:#075e59}
-#jumps button[aria-pressed=true]{box-shadow:inset 0 0 0 2px #d5831c}
-#recheck:not(:empty){margin:8px 0;padding:10px;border:1px solid #d6e3e8;border-radius:12px;font-size:14px}
-#recheck small{display:block;margin:5px 0}
-#recheck button{width:100%;margin-top:4px}
-#outage{border:1px solid #adc4cd;border-radius:12px;padding:0 10px;margin:8px 0}
-#outage summary{font-weight:650}
-#offline{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
-#offline button{font-size:13px;min-width:78px}
-#offline button[aria-pressed=true]{background:#883811}
-#offline span{display:block}
-#recovery{white-space:pre-line;padding:10px;background:#edf4f5;border-radius:10px;font-size:14px}
-#restore{width:100%;margin:8px 0}
-#pinOutage{width:100%;margin:4px 0 8px}
-#risk table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px}
-#risk td,#risk th{padding:6px 2px;text-align:center;border-bottom:1px solid #d6e3e8;overflow-wrap:anywhere}
-#risk caption{font-weight:700;color:#075e59;padding:6px 0}
-#risk:not(:empty){margin-bottom:10px}
-#priority button{display:block;width:100%;font-size:14px;padding:8px;margin:6px 0;text-align:left}
-#priority button span{display:block;font-weight:400}
-#priorityDiff:not(:empty){font-size:14px;background:#edf4f5;padding:10px;white-space:pre-line}
-#priority .shift{border-top:1px solid #adc4cd;margin-top:5px;padding-top:4px;color:#075e59;font-weight:650}
+:root {
+  --desk: #fcfcfa; --pane: #fff; --panel: #eaf3f1; --edge: #cedddc; --rim: #9aaec0; --text: #192f46; --sub: #485c70;
+  --focus: #00675f; --on: #fff; --echo: #98410c; --faint: #e9cdb9; --room: #eaf3f1; --hall: #eef1f5; --wall: #33475b;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --desk: #0f1a1f; --pane: #15242a; --panel: #1c2f34; --edge: #344b4b; --rim: #58706f; --text: #edf5f3; --sub: #b3c6c6;
+  --focus: #87e0c0; --on: #102523; --echo: #ffbe85; --faint: #6b4d38; --room: #1c332f; --hall: #1b2a36; --wall: #9fb4bd;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--text); font: 15px/1.55 system-ui, sans-serif; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word; }
+html[lang="ja"] body { word-break: normal; line-break: strict; }
+h1, h2, h3, p, dl, dd, ul, fieldset { margin: 0; padding: 0; border: 0; }
+a { color: var(--focus); text-underline-offset: 3px; }
+.bar, .page { max-width: 1240px; margin: 0 auto; padding: 0 clamp(12px, 3vw, 36px); }
+.bar { display: flex; align-items: center; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--edge); }
+.bar a { margin-right: auto; font-weight: 600; font-size: 14px; text-decoration: none; min-height: 40px; display: flex; align-items: center; }
+.hosted .bar { display: none; }
+.page { padding-top: 16px; padding-bottom: 36px; }
+.ask { font-size: 20px; line-height: 1.3; letter-spacing: -.03em; text-wrap: balance; }
+.phrase { display: inline-block; }
+.lead { margin-top: 6px; color: var(--sub); max-width: 92ch; text-wrap: pretty; }
+.key, .field { min-height: 44px; border: 1px solid var(--rim); border-radius: 8px; background: var(--pane); color: var(--text); font: 600 15px/1.3 system-ui, sans-serif; padding: 6px 14px; cursor: pointer; touch-action: manipulation; }
+.key:hover { background: var(--panel); }
+.bar .key { min-width: 44px; padding: 6px 10px; }
+.field { appearance: none; -webkit-appearance: none; padding-right: 32px; background: var(--pane) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23688' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.number { width: 92px; cursor: text; font-size: 16px; padding-right: 10px; background-image: none; }
+:is(a, button, select, input, summary):focus-visible, .keys .spot:focus-within .dot { outline: 3px solid #d88a1d; outline-offset: 2px; }
+
+/* The question on one screen: the way out of the room with its five spots, and the answer beside it. */
+.first { display: grid; gap: 14px; margin-top: 14px; }
+.card { background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; }
+.map { position: relative; padding: 0 0 12px; overflow: hidden; }
+.plan { position: absolute; inset: 0 0 auto; width: 100%; height: 118px; display: block; }
+.spots { position: relative; display: grid; grid-template-columns: minmax(0, .95fr) repeat(5, minmax(0, 1fr)) minmax(0, .1fr); }
+.spots legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.speaker { display: grid; grid-template-rows: 118px auto; justify-items: center; font-size: 14px; line-height: 1.3; color: var(--sub); white-space: nowrap; }
+.speaker svg { align-self: center; margin-top: 18px; width: 26px; height: 36px; color: var(--wall); }
+.speaker span { padding-top: 6px; }
+.spot { display: grid; grid-template-rows: 118px auto 104px; text-align: center; cursor: pointer; touch-action: manipulation; position: relative; }
+.spot input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.dot { place-self: center; margin-top: 18px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--focus); background: var(--pane); color: var(--focus); display: grid; place-items: center; }
+.dot svg { width: 24px; height: 24px; }
+.spot:hover .dot { background: var(--panel); }
+.spot input:checked ~ .dot { background: var(--focus); color: var(--on); }
+.where { font-size: 14px; line-height: 1.3; padding: 6px 1px 0; min-height: 44px; color: var(--sub); }
+.where b { display: block; font-weight: 600; white-space: nowrap; }
+.spot input:checked ~ .where { color: var(--text); }
+.column { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--rim); }
+.share { font-weight: 600; color: var(--sub); }
+.spot input:checked ~ .column .share { color: var(--echo); font-weight: 700; }
+.column i { width: min(58%, 74px); background: var(--faint); border-radius: 4px 4px 0 0; }
+.spot input:checked ~ .column i { background: var(--echo); }
+.place { position: absolute; top: 9px; font-size: 14px; font-weight: 600; color: var(--sub); }
+.caption { padding: 10px 14px 0; font-size: 14px; color: var(--sub); }
+.caption b { color: var(--text); font-weight: 600; }
+
+.answer { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.listen { display: flex; flex-wrap: wrap; gap: 8px; }
+.listen #play { flex: 1 1 120px; background: var(--focus); border-color: var(--focus); color: var(--on); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.listen #play svg { width: 14px; height: 14px; fill: currentColor; }
+.pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: 1 1 120px; border: 1px solid var(--rim); border-radius: 8px; overflow: hidden; }
+.pick label { position: relative; display: grid; place-items: center; min-height: 42px; padding: 0 10px; font-weight: 600; cursor: pointer; }
+.pick input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.pick label + label { border-left: 1px solid var(--rim); }
+.pick label:has(:checked) { background: var(--panel); color: var(--focus); box-shadow: inset 0 -3px var(--focus); }
+.keys .pick label:focus-within { outline: 3px solid #d88a1d; outline-offset: -3px; }
+.said h2 { font-size: 15px; font-weight: 600; color: var(--sub); }
+.said .verdict { font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; }
+.facts { display: grid; gap: 0; }
+.facts div { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--edge); }
+.facts dt { font-weight: 600; }
+.facts dd { font-size: 20px; font-weight: 700; text-align: right; white-space: nowrap; }
+.facts small { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
+.facts .late { color: var(--echo); }
+.trouble { padding: 14px; border: 1px solid var(--echo); border-radius: 8px; margin-top: 14px; }
+
+.about { margin-top: 26px; }
+.about h2 { font-size: 19px; line-height: 1.35; letter-spacing: -.01em; }
+.about p { margin-top: 3px; }
+.about dl { display: grid; gap: 10px 26px; margin-top: 12px; }
+.about dt { font-weight: 700; }
+.about dd { color: var(--sub); text-wrap: pretty; }
+
+.more { margin-top: 22px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
+.more > summary { min-height: 52px; display: flex; align-items: center; gap: 8px; font-weight: 700; cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: ""; width: 7px; height: 7px; border: solid var(--focus); border-width: 0 2px 2px 0; transform: rotate(-45deg); margin: 0 5px 0 2px; }
+.more[open] > summary::before { transform: rotate(45deg) translate(-2px, -2px); }
+.inside { display: grid; gap: 22px; padding: 4px 0 22px; }
+.inside h3 { font-size: 16px; }
+.inside p { color: var(--sub); }
+.against { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0; font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--sub); min-height: 24px; }
+.legend i { display: inline-block; width: 22px; height: 0; border-top: 3px solid var(--focus); vertical-align: middle; margin-right: 6px; }
+.legend .second { border-top: 2px dashed var(--sub); }
+.legend .third { border-top: 2px solid var(--echo); }
+.fall { display: block; width: 100%; height: 250px; touch-action: pan-y; }
+.fall text { fill: var(--sub); font: 13px system-ui, sans-serif; }
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; margin-top: 8px; }
+.table :is(th, td) { padding: 7px 2px; border-top: 1px solid var(--edge); text-align: right; font-weight: 400; vertical-align: top; }
+.table thead :is(th, td) { border-top: 0; vertical-align: bottom; font-weight: 600; color: var(--sub); white-space: pre-line; line-height: 1.3; }
+.table :is(th, td):first-child { text-align: left; width: 25%; font-weight: 600; color: var(--text); }
+.table .on { background: var(--panel); }
+.table .no { color: var(--echo); font-weight: 600; }
+.table .yes { color: var(--focus); font-weight: 600; }
+.goals { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 8px; }
+.goals label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.how { padding-left: 18px; color: var(--sub); }
+.how li + li { margin-top: 5px; }
+.credit { margin-top: 20px; font-size: 14px; color: var(--sub); }
+.credit p + p { margin-top: 6px; }
+
+/* The hosting site colours common elements in its dark theme. These keep the order of this page. */
+.hosted[data-theme][lang] :is(#first, #more, #more #moreTitle, .page, .about, .table, .table thead, .table :is(th, td)) { background-color: transparent !important; }
+.hosted[data-theme][lang] #more #table .on { background-color: var(--panel) !important; }
+.hosted[data-theme][lang] :is(#verdict, #finding) { color: var(--text) !important; }
+.hosted[data-theme][lang] #table .yes { color: var(--focus) !important; }
+.hosted[data-theme][lang] #table .no { color: var(--echo) !important; }
+.hosted[data-theme][lang] :is(#spotName, #more .legend) { color: var(--sub) !important; }
+
+@media (min-width: 700px) {
+  .about dl { grid-template-columns: repeat(3, 1fr); }
+}
+@media (min-width: 760px) { .ask { font-size: 24px; } }
+@media (min-width: 700px) and (max-width: 959px) and (min-height: 561px), (min-width: 1160px) {
+  .where { min-height: 32px; }
+  .where b { display: inline; }
+}
+@media (min-width: 960px), (min-width: 740px) and (max-height: 560px) {
+  .first { grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); }
+}
+@media (min-width: 960px) {
+  .inside { grid-template-columns: 1fr 1fr; gap: 26px 40px; }
+}
+@media (min-width: 960px) and (min-height: 600px) {
+  .plan { height: 190px; }
+  .speaker { grid-template-rows: 190px auto; }
+  .spot { grid-template-rows: 190px auto 160px; }
+  .answer { padding: 18px; gap: 16px; }
+  .said .verdict { font-size: 22px; }
+  .facts dd { font-size: 24px; }
+}
+@media (max-width: 380px) { .table { font-size: 13px; } .said .verdict { font-size: 18px; } }
+@media (max-width: 340px) { .where, .speaker { font-size: 13px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .column i { transition: background-color .15s; }
+  .playing .spot input:checked ~ .dot { animation: beat 1.3s ease-out infinite; }
+  @keyframes beat { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--focus) 55%, transparent); } to { box-shadow: 0 0 0 13px transparent; } }
+}
 </style>
-<main>
-<header>Aetherion / Acoustic Studio <span id="status" role="status">저장본 확인 중</span></header>
-<h1>회의실에서 복도까지</h1>
-<p>공개 실측 저장본 · 실시간 관측 아님 · 합성 모델과 별개</p>
-<section id="panel" hidden>
-<div class="metrics">
-<div><small>경로 위치</small><strong id="pos"></strong></div>
-<div><small>잔향 추정 T20</small><strong id="rt"></strong></div>
-<div><small>명료도 C50</small><strong id="clarity"></strong></div>
-</div>
-<figure>
-<figcaption>피크 이후 에너지 감쇠 · dB　<span style="color:#62f2d1">━ 현재</span>　┄ <span id="baseName">0 m</span> 기준　<span style="color:#ffca74">┄ 선형 적합</span></figcaption>
-<svg viewBox="0 0 600 200" preserveAspectRatio="none" role="img" aria-label="500밀리초 동안의 에너지 감쇠 곡선">
-<path stroke="#3a556b" d="M0 5H600 M0 52.5H600 M0 100H600 M0 147.5H600 M0 195H600"/>
-<polygon id="area" fill="#35cbb226"/>
-<polyline id="baseline" stroke="#bbd3ed" stroke-dasharray="5 5" stroke-width="2" fill="none" vector-effect="non-scaling-stroke"/>
-<polyline id="curve" fill="none" stroke="#62f2d1" stroke-width="3" vector-effect="non-scaling-stroke"/>
-<line id="probe" y1="5" y2="195" stroke="#ebac45" stroke-width="2"/>
-<circle r="5" id="probePoint" fill="#ec9e22" stroke="white" stroke-width="2"/>
-<line id="fitLine"  stroke="#ffca74" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>
-</svg>
-<figcaption class="line" style="color:#bbd3ed;padding:0"><span>0 ms</span><span>250 ms</span><span>500 ms</span></figcaption>
-<div id="probeRow" translate="no" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums"><input type="range" min="0" max="200" value="40" id="probeIndex" style="flex:1 1 100px;min-width:78px;width:110px;accent-color:#c17e22;cursor:pointer"><output id="probeValue" for="probeIndex"></output></div>
-</figure>
-<div id="quality" role="status"><b id="fitLabel"></b><span id="sensitivity"></span></div>
-<div id="compareRow"><label>비교 기준<select id="reference"></select></label>
-<div role="status" aria-atomic="true"><div id="readout" class="line"></div><div id="clarityChange"></div></div></div>
-<div class="line"><b>회의실</b><span>출입구</span><b>복도</b></div>
-<div id="guide">T20 신뢰도 비교 · R² ≥ 0.98 통과 · 변동폭은 작을수록 안정적</div>
-<nav id="steps" aria-label="측정 위치 선택"></nav>
-<nav aria-label="기록 재생"><button id="prev">이전</button><button id="play">기록 재생</button><button id="next">다음</button></nav>
-<small id="mode"></small>
-<details id="crossings">
-<summary>감쇠 단계별 비교 · 가장 큰 변화로 이동</summary>
-<div id="jumps" role="group" aria-label="인접 위치 변화 비교"></div>
-<small>인접 위치에서 두 지점 모두 도달한 단계의 시간 차이를 절댓값으로 비교합니다. 미도달 전환은 순위에서 제외합니다. 선택하면 재생을 멈추고 두 위치를 비교합니다.</small>
-<table><caption id="crossCaption" tabindex="-1"></caption>
-<thead><tr><th>감쇠</th><th>기준</th><th>현재</th><th>차이</th></tr></thead>
-<tbody id="crossRows"></tbody></table>
-<small>피크 후 각 기준 이하로 처음 내려간 저장 시점(ms)입니다. 양수는 현재 위치가 더 늦다는 뜻입니다. 2.5 ms 간격으로 비교하며 500 ms 이내 미도달 시 차이를 계산하지 않습니다. T20 회귀와 별개입니다.</small>
-</details>
-<details id="targetBox">
-<summary>잔향 시간과 명료도 목표로 위치 찾기</summary>
-<div id="limits"><label>T20 상한(초) <input type="number" id="target" inputmode="decimal" step="any" placeholder="예: 0.8" aria-describedby="targetSummary"></label>
-<label>C50 하한(dB) · 선택<input type="number" id="minClarity" step="any" inputmode="decimal" placeholder="제한 없음" aria-describedby="targetSummary"></label></div>
-<label id="needRow">필요한 측정 위치 수<select id="need"><option value="0">지정 안 함</option></select></label>
-<p id="targetSummary" role="status"></p>
-<details id="outage" hidden>
-<summary>장애 모의 · 복구가 필요한 위치 확인</summary>
-<small>사용 불가 위치를 누르고 다시 눌러 복구하세요. 저장된 음향 조건을 유지한 가정이며 실제 장비 상태와 무관합니다. 다른 집계는 장애 전 기준입니다.</small>
-<div id="offline" role="group" aria-label="사용 불가 위치 선택"></div>
-<div id="recovery" role="status"></div>
-<button id="restore">현재 모의 장애 해제</button>
-<button id="pinOutage" aria-pressed="false">현재 조합을 비교 기준으로 고정</button>
-<div id="risk" role="status"></div>
-</details>
-<div id="uncertainty" role="status"></div>
-<div id="recheck"></div>
-<div id="options" role="status"></div>
-<div id="impact" role="status"></div>
-<details id="priority" hidden>
-<summary>인접 구간 점검 순서 · 목표 이탈과 감쇠 변화</summary>
-<small>회의실에서 복도 방향으로 목표 이탈, 연속 미달, 적합도 보류·경계, 그 외 순입니다. 같은 등급은 −20 dB 도달 시간 차이의 절댓값 순입니다. 모의 장애는 제외합니다.</small>
-<button id="pinPriority" aria-pressed="false">현재 목표와 점검 순서 고정</button>
-<div id="priorityDiff" role="status"></div>
-<div id="pairs"></div>
-</details>
-<div id="targetList"></div>
-<small>구간별 추정 범위 전체가 상한 이하이면 목표 이내, 일부만 넘으면 경계입니다. R²가 0.98 미만이면 보류합니다. C50 하한을 입력하면 저장값이 하한 이상인 위치만 후보로 셉니다. 비우면 잔향 시간만 비교합니다. 위치를 눌러 곡선을 확인하세요. 초과량은 T20 추정 범위 상단과 상한의 차이입니다. 부족량은 C50 하한과 저장값의 차이입니다. 목표와의 차이이며 시공 효과나 인증 기준이 아닙니다.</small>
-</details>
-<details id="energy">
-<summary>명료도 변화 분석 · 시간대별 에너지 비중</summary>
-<table aria-label="피크 이후 시간 구간별 에너지 비중 비교">
-<thead><tr><th>피크 이후</th><th id="basePos"></th><th id="nowPos"></th><th>차이</th></tr></thead>
-<tbody id="parts"></tbody></table>
-<p id="energyNote" role="status"></p>
-<small>각 위치의 피크 이후 총에너지를 100%로 놓고 비교합니다. 차이는 현재 − 기준(%p)입니다. 절대 음량이나 반사면 등 물리적인 원인은 알 수 없습니다.</small>
-</details>
-</section>
-<p id="error" role="alert"></p>
-<details><summary>측정 방법과 해석 한계</summary>
-회의실 음원과 마이크 사이에 시야가 확보된 경로에서 101개 지점 중 5개를 추출했습니다. 재생 간격은 2초로 실제 이동 시간이 아닙니다. 48 kHz WAV 첫 채널의 최대 절댓값부터 제곱 신호를 역적분했습니다. 그래프는 2.5 ms 간격, 세로 눈금은 위부터 0, −15, −30, −45, −60 dB입니다. T20은 −5~−25 dB 회귀로 60 dB 감쇠 시간을 추정합니다. R²는 같은 구간의 선형 적합도입니다. 이 데모는 R²가 0.98 미만이면 T20과 기준 차이 표시를 보류합니다. 이 기준은 시연용입니다. 구간 민감도는 기본 구간과 −5~−20, −10~−25 dB에서 각각 외삽한 잔향 시간의 최솟값과 최댓값입니다. 위치별 변동폭은 세 추정값의 최댓값과 최솟값 차이를 기본 T20으로 나눈 백분율입니다. 막대는 다섯 위치 중 가장 큰 변동폭을 기준으로 비교합니다. 통과 여부는 R²만으로 정하며 변동폭은 구간 선택에 얼마나 민감한지 보여줍니다. 반복 측정 신뢰구간이나 절대 오차가 아닙니다. C50은 피크 후 첫 50 ms와 이후 에너지의 비입니다. 재생 전 C50에서 역산한 50 ms 잔류 에너지와 감쇠 곡선을 대조합니다. 두 값의 저장 반올림 오차를 합해 0.001 dB까지 허용합니다. C50 차이는 반올림 전 현재 값에서 기준 값을 뺀 것입니다. 양수는 기준보다 초기 에너지 비중이 높다는 뜻입니다. T20 회귀와 독립적으로 계산하며 실제 말소리 이해도를 직접 측정하지 않습니다. 잡음 보정과 대역 필터를 적용하지 않은 자체 분석이며 공인 측정값이 아닙니다.
-</details>
-<footer>Thomas McKenzie, Sebastian Schlecht, Ville Pulkki (2021) · <a href="https://zenodo.org/records/4506379" rel="noreferrer">A dataset of measured room impulse responses for the transition between coupled rooms</a> · <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a> · 5개 위치 발췌 및 감쇠 지표·그래프 재계산</footer>
+<body>
+<header class="bar">
+  <a id="home" href="https://labs.atrn.ai/" data-t="home"></a>
+  <select id="language" class="field" aria-label="Language / 언어 / 言語"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select>
+  <button id="mode" class="key" type="button"></button>
+</header>
+<main class="page">
+  <h1 class="ask" data-t="ask"></h1>
+  <p class="lead" data-t="lead"></p>
+  <p class="trouble" id="trouble" role="alert" hidden></p>
+  <div class="first" id="first">
+    <div class="card map">
+      <svg class="plan" id="plan" aria-hidden="true"></svg>
+      <span class="place" id="roomName" data-t="room"></span><span class="place" id="hallName" data-t="hall"></span>
+      <fieldset class="spots" id="spots"><legend data-t="choose"></legend></fieldset>
+      <p class="caption"><b data-t="chart"></b> <span data-t="chartNote"></span></p>
+    </div>
+    <div class="card answer">
+      <div class="listen">
+        <button id="play" class="key" type="button"><svg viewBox="0 0 14 14" aria-hidden="true"><path id="playIcon"/></svg><span id="playText"></span></button>
+        <div class="pick" id="pick" role="radiogroup">
+          <label><input type="radio" name="sound" value="voice" checked><span data-t="voice"></span></label>
+          <label><input type="radio" name="sound" value="clap"><span data-t="clap"></span></label>
+        </div>
+      </div>
+      <div class="said" id="said" aria-live="polite"><h2 id="spotName"></h2><p class="verdict" id="verdict"></p></div>
+      <dl class="facts">
+        <div><dt data-t="echo"></dt><dd id="echo" class="late"></dd><small id="echoNote"></small></div>
+        <div><dt data-t="fade"></dt><dd id="fade"></dd><small id="fadeNote"></small></div>
+        <div><dt data-t="clear"></dt><dd id="clear"></dd><small id="clearNote"></small></div>
+      </dl>
+    </div>
+  </div>
+  <section class="about">
+    <h2 data-t="finding"></h2>
+    <p id="finding"></p>
+    <dl>
+      <div><dt data-t="measured"></dt><dd data-t="measuredText"></dd></div>
+      <div><dt data-t="added"></dt><dd data-t="addedText"></dd></div>
+      <div><dt data-t="unknown"></dt><dd data-t="unknownText"></dd></div>
+    </dl>
+  </section>
+  <details class="more" id="more">
+    <summary id="moreTitle" data-t="more"></summary>
+    <div class="inside">
+      <div>
+        <h3 data-t="fallTitle"></h3>
+        <label class="against"><span data-t="against"></span><select id="against" class="field"></select></label>
+        <svg class="fall" id="fall" role="img"></svg>
+        <p class="legend"><span><i></i><span id="thisLine"></span></span><span id="otherKey"><i class="second"></i><span id="otherLine"></span></span><span id="fitKey"><i class="third"></i><span data-t="fit"></span></span></p>
+      </div>
+      <div>
+        <h3 data-t="tableTitle"></h3>
+        <table class="table" id="table"></table>
+        <div class="goals">
+          <label><span data-t="goalFade"></span><input id="goalFade" class="field number" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0.8"></label>
+          <label><span data-t="goalClear"></span><input id="goalClear" class="field number" type="number" inputmode="decimal" step="0.5" placeholder="5"></label>
+        </div>
+      </div>
+      <div>
+        <h3 data-t="howTitle"></h3>
+        <ul class="how" id="how"></ul>
+      </div>
+    </div>
+  </details>
+  <footer class="credit"><p id="credit"></p><p id="voiceCredit"></p></footer>
 </main>
 <script src="rir-records.js"></script>
+<script src="voice-clip.js"></script>
 <script>
-const get=id=>document.getElementById(id);
-const rows=window.rirRecords;
-const validFit=r=>Number.isFinite(r.r2)&&r.r2>=0&&r.r2<=1&&
-  Array.isArray(r.span)&&r.span.length===2&&r.span.every(Number.isFinite)&&
-  r.span[0]>0&&r.span[0]<=r.t20&&r.t20<=r.span[1]&&
-  Array.isArray(r.segment)&&r.segment.length===4&&r.segment.every(Number.isFinite)&&
-  r.segment[0]>=0&&r.segment[0]<r.segment[2]&&r.segment[2]<=500&&r.segment[1]>r.segment[3];
-function missingRecord(records){
-  if(!Array.isArray(records))return "";
-  for(let i=0;i<5;i++){
-    const row=records[i],position=i*1.25+" m";
-    if(row?.cm!==i*125)return position+" 위치 기록이 없거나 순서가 다릅니다.";
-    if(!Array.isArray(row.curve))return position+" 감쇠 곡선이 없습니다.";
-    // Indexed reads also catch sparse arrays, whose holes are skipped by every().
-    for(let k=0;k<=200;k++){
-      if(!Number.isFinite(row.curve[k]))return position+" 위치의 "+k*2.5+" ms 감쇠 샘플이 없거나 유효하지 않습니다.";
-    }
-  }
-  return "";
+'use strict'
+const $ = id => document.getElementById(id)
+const root = document.documentElement, lang = root.lang, pick = { ko: 0, en: 1, ja: 2 }[lang]
+const rows = window.rirRecords || []
+const words = {
+  title: ['회의실에서 복도까지, 목소리의 울림 · Acoustic Studio', 'From meeting room to hallway: how a voice echoes · Acoustic Studio', '会議室から廊下まで、声の響き · Acoustic Studio'],
+  home: ['← 에테리온 오픈소스', '← Aetherion Open Source', '← エテリオンのオープンソース'],
+  ask: ['회의실에서 복도로 나가면 목소리가 얼마나 울릴까요?', 'How much does a voice echo as you walk out of a meeting room?', '会議室から廊下へ出ると、声はどれくらい響く？'],
+  lead: ['실제 건물의 다섯 자리에서 잰 울림을 같은 목소리에 입혔습니다. 들어 보기를 누르고 자리를 바꿔 보세요.',
+    'The echo was measured at five spots in a real building and added to one voice. Press Listen, then change the spot.',
+    '実際の建物の5か所で測った響きを、同じ歌声に重ねました。「聴く」を押して、場所を変えてみてください。'],
+  room: ['회의실', 'Meeting room', '会議室'], hall: ['복도', 'Hallway', '廊下'], speaker: ['스피커', 'Speaker', '音源'],
+  choose: ['듣는 자리', 'Listening spot', '聴く場所'],
+  chart: ['울림의 비율', 'Share of echo', '響きの割合'],
+  chartNote: ['첫 소리가 닿고 0.05초가 지난 뒤에 온 소리. 방 모양과 스피커 자리는 개략도입니다.',
+    'Sound that arrives more than 0.05 s after the first. The room shapes and the speaker’s place are a sketch.',
+    '最初の音から0.05秒より後に届いた音。部屋の形と音源の位置は略図です。'],
+  play: ['들어 보기', 'Listen', '聴く'], stop: ['멈추기', 'Stop', '止める'],
+  sound: ['소리', 'Sound', '音'], voice: ['노래', 'Singing', '歌声'], clap: ['박수', 'Clap', '拍手'],
+  echo: ['울림의 비율', 'Share of echo', '響きの割合'], fade: ['잦아드는 시간', 'Time to fade', '消えるまでの時間'], clear: ['또렷함 C50', 'Clarity C50', '明瞭度 C50'],
+  finding: ['가장 많이 울린 곳은 문 바로 밖이었습니다', 'The most echo was just outside the door', '最も響いたのはドアのすぐ外でした'],
+  measured: ['측정한 것', 'What was measured', '測ったもの'],
+  measuredText: ['문을 연 회의실에서 복도까지 자리를 옮기며 스피커 소리가 어떻게 사라지는지 잰 공개 기록입니다. 101곳 가운데 다섯 곳을 골랐습니다. 건물 한 곳, 스피커 한 자리의 결과라 다른 방에서는 달라집니다.',
+    'A public record of how sound from a loudspeaker dies away, taken step by step from a meeting room through the open door into the hallway. Five of its 101 spots are used here. It covers one building and one speaker position, so other rooms will differ.',
+    '会議室から開いたドアを通って廊下まで、スピーカーの音がどう消えるかを場所ごとに測った公開記録です。101か所のうち5か所を使っています。建物1か所、スピーカー1か所の結果なので、別の部屋では変わります。'],
+  added: ['계산으로 더한 것', 'What was added', '計算で加えたもの'],
+  addedText: ['목소리는 그 자리에서 녹음한 것이 아닙니다. 울림 없는 노래와 박수에, 기록된 속도로 사라지는 울림을 계산해 더했습니다.',
+    'The voice was not recorded there. A dry song and a synthetic clap get an echo that fades at the recorded speed.',
+    '声はその場で録音したものではありません。響きのない歌と合成した拍手に、記録どおりの速さで消える響きを計算で加えました。'],
+  unknown: ['알 수 없는 것', 'What it cannot tell', 'わからないこと'],
+  unknownText: ['자리마다 소리 크기가 얼마나 다른지는 이 기록에 없어, 다섯 곳을 같은 크기로 들려줍니다. 말이 어디까지 들리는지나 기준을 만족하는지는 판단할 수 없습니다.',
+    'The saved record has no loudness, so all five spots play equally loud. It does not say how far speech carries or whether a room meets a standard.',
+    '音の大きさの違いはこの記録にないため、5か所とも同じ大きさで再生します。声がどこまで届くか、基準を満たすかは判断できません。'],
+  more: ['자세한 분석 보기', 'See the detailed analysis', '詳しい分析を見る'],
+  fallTitle: ['소리가 줄어드는 과정', 'How the sound falls', '音が小さくなる様子'],
+  against: ['비교할 자리', 'Compare with', '比べる場所'],
+  fit: ['시간 추정에 쓴 직선', 'Line used for the time estimate', '時間の推定に使った直線'],
+  tableTitle: ['다섯 자리의 값', 'Values at the five spots', '5か所の値'],
+  goalFade: ['잦아드는 시간 최대(초)', 'Time to fade, at most (s)', '消えるまでの時間 上限(秒)'],
+  goalClear: ['C50 최소(dB)', 'C50, at least (dB)', 'C50 下限(dB)'],
+  howTitle: ['계산 방법', 'How it is calculated', '計算方法'],
+  dark: ['어두운 화면으로', 'Switch to dark', '暗い画面にする'], light: ['밝은 화면으로', 'Switch to light', '明るい画面にする']
 }
-const gap=missingRecord(rows);
-const validRecords=!gap&&Array.isArray(rows)&&rows.length===5&&rows.every(r=>validFit(r)&&Number.isFinite(r.t20)&&r.t20>0&&Number.isFinite(r.c50)&&r.curve.length===201&&r.curve[0]===0&&r.curve.every((x,k)=>!k||x<=r.curve[k-1]));
-// At 50 ms, remaining energy / total = 1 / (1 + early / late).
-// Both quantities are stored to 0.001 dB, so allow two half-step errors.
-const mismatch=validRecords&&rows.find(r=>{
-  const residual=-10*Math.log10(1+10**(r.c50/10));
-  return Math.abs(residual-r.curve[20])>0.001000001;
-});
-if(gap){
-  get("status").textContent="기록 불완전";
-  get("status").className="bad";
-  get("error").textContent=gap+" 비교를 중단했습니다. 전체 저장본을 다시 열어 주세요.";
-}else if(mismatch){
-  get("status").textContent="저장본 불일치";
-  get("status").className="bad";
-  get("error").textContent=mismatch.cm/100+" m 위치의 C50과 50 ms 감쇠값이 일치하지 않아 비교를 중단했습니다. 같은 버전의 HTML과 rir-records.js를 다시 열어 주세요.";
-}else if(!validRecords){
-  get("status").textContent="저장본 연결 실패";
-  get("status").className="bad";
-  get("error").textContent="기록이 누락되었거나 손상되었습니다. 같은 폴더의 rir-records.js를 확인하세요. 대체 데이터는 표시하지 않습니다.";
-}else{
-  const reduce=matchMedia("(prefers-reduced-motion: reduce)");
-  let current=0,timer=null;
-  const points=r=>r.curve.map((v,i)=>i*3+","+Math.min(195,5-v*190/60)).join(" ");
-  const selector=get("reference");
-  rows.forEach((row,j)=>selector.add(new Option(row.cm/100+" m",j)));
-  selector.onchange=()=>display(current);
-  const spread=r=>100*(r.span[1]-r.span[0])/r.t20;
-  const fitCutoff=.98;
-  function energyShares(record){
-    // The stored decay is the remaining energy fraction every 2.5 ms.
-    const remaining=ms=>100*10**(record.curve[ms/2.5]/10);
-    const a=remaining(50),b=remaining(100);
-    return [100-a,a-b,b];
+const say = (ko, en, ja) => [ko.replace(/%(?=[가-힣])/g, '%\u2060'), en, ja][pick].replace(/(\d) (m|s|dB)\b/g, '$1\u00a0$2')
+const t = key => say(...words[key])
+
+// The path crosses the doorway at 2.5 m. Every place is named by its distance from the door.
+const spots = rows.map(r => {
+  const off = Math.abs(r.cm - 250) / 100, inside = r.cm < 250
+  if (!off) return { short: [say('문', 'Door', 'ドア'), ''], name: say('문이 있는 자리', 'In the doorway', 'ドアの位置') }
+  const m = off + ' m'
+  return {
+    short: lang === 'en' ? [m, inside ? 'inside' : 'outside'] : [inside ? say('안쪽', '', '室内') : say('바깥', '', '廊下'), m],
+    name: inside ? say(`회의실 안, 문에서 ${m}`, `In the room, ${m} from the door`, `会議室の中、ドアから${m}`)
+      : say(`복도, 문에서 ${m}`, `In the hallway, ${m} from the door`, `廊下、ドアから${m}`)
   }
-  function crossingMs(curve,threshold){
-    const index=curve.findIndex(value=>value<=threshold);
-    return index<0?null:index*2.5;
+})
+const share = r => 1 / (1 + 10 ** (r.c50 / 10))          // energy later than 50 ms, from the published C50
+const percent = r => Math.round(share(r) * 100) + '%'
+const steady = r => r.r2 >= .98                           // below this the fall is no straight line
+const order = [...rows.keys()].sort((a, b) => share(rows[a]) - share(rows[b]))
+const verdicts = [
+  ['다섯 자리 중 가장 적게 울립니다', 'Least echo of the five spots', '5か所で最も響きが少ない場所'],
+  ['다섯 자리 중 두 번째로 적게 울립니다', 'Second least echo of the five', '5か所で2番目に響きが少ない場所'],
+  ['다섯 자리 중 중간만큼 울립니다', 'In the middle of the five spots', '5か所で響きが中ほどの場所'],
+  ['다섯 자리 중 두 번째로 많이 울립니다', 'Second most echo of the five', '5か所で2番目によく響く場所'],
+  ['다섯 자리 중 가장 많이 울립니다', 'Most echo of the five spots', '5か所で最もよく響く場所']
+]
+let spot = 0, kind = 'voice', other = 0
+
+/* ---- Sound: a dry clip with an echo that has the recorded energy in every 2.5 ms ---- */
+const RATE = 44100, STEP = .0025, LENGTH = { voice: 5.2, clap: 2.4 }
+function dice(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let v = Math.imul(seed ^ seed >>> 15, 1 | seed); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 2147483648 - 1 }
+}
+function response(r) {
+  const last = r.curve.length - 1, slope = 60 / r.t20
+  const left = k => 10 ** ((k <= last ? r.curve[k] : r.curve[last] - slope * (k - last) * STEP) / 10)
+  const steps = last + Math.ceil((60 + r.curve[last]) / slope / STEP)
+  const out = new Float32Array(Math.ceil(steps * STEP * RATE)), next = dice(1)
+  out[0] = Math.sqrt(1 - left(1))                         // the first sound
+  for (let k = 1; k < steps; k++) {
+    const from = Math.round(k * STEP * RATE), to = Math.min(out.length, Math.round((k + 1) * STEP * RATE))
+    let sum = 0
+    for (let i = from; i < to; i++) { out[i] = next(); sum += out[i] ** 2 }
+    const scale = Math.sqrt((left(k) - left(k + 1)) / sum)
+    for (let i = from; i < to; i++) out[i] *= scale
   }
-  const levels=[-10,-20,-30];
-  function findChanges(records){
-    const ranked=[],transitions=[];
-    let peak=0;
-    for(let i=1;i<records.length;i++)for(const level of levels){
-      const a=crossingMs(records[i-1].curve,level),b=crossingMs(records[i].curve,level);
-      if(a===null||b===null){
-        if(a!==b)transitions.push({i,level,text:b===null?"도달 → 미도달":"미도달 → 도달"});
-        continue;
-      }
-      const delta=b-a;
-      if(!delta||Math.abs(delta)<peak)continue;
-      if(Math.abs(delta)>peak){peak=Math.abs(delta);ranked.length=0}
-      ranked.push({i,level,text:"최대 변화 "+(delta>0?"+":"")+delta+" ms"});
-    }
-    return ranked.concat(transitions);
+  return out
+}
+async function dry(name) {
+  const x = new Float32Array(Math.round(LENGTH[name] * RATE))
+  if (name === 'clap') {
+    const next = dice(7), at = Math.round(.04 * RATE)
+    for (let i = 0; i < .04 * RATE; i++) x[at + i] = next() * Math.exp(-i / (.004 * RATE)) * (1 - Math.exp(-i / 6))
+  } else {
+    const bytes = Uint8Array.from(atob(window.voiceClip), c => c.charCodeAt(0))
+    const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
+    const sound = await new Offline(1, 1, RATE).decodeAudioData(bytes.buffer)
+    x.set(sound.getChannelData(0).subarray(0, x.length))
   }
-  let activeJump=null;
-  function jumpToPair(button,level,i){
-    activeJump={button,level,i};
-    selector.selectedIndex=i-1;
-    choose(i);
-    get("crossings").open=true;
-    get("crossCaption").focus({preventScroll:true});
-    get("crossings").scrollIntoView({block:"nearest"});
+  return x
+}
+// One channel per spot, all in step, so changing the spot never restarts the sound.
+async function render(x) {
+  const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext
+  const n = x.length, off = new Offline(rows.length, 2 * n, RATE)
+  const buffer = off.createBuffer(1, n, RATE), source = off.createBufferSource(), merge = off.createChannelMerger(rows.length)
+  buffer.getChannelData(0).set(x)
+  source.buffer = buffer; source.loop = true
+  rows.forEach((r, i) => {
+    const h = response(r), echo = off.createConvolver(), shape = off.createBuffer(1, h.length, RATE)
+    shape.getChannelData(0).set(h)
+    echo.normalize = false; echo.buffer = shape
+    source.connect(echo); echo.connect(merge, 0, i)
+  })
+  merge.connect(off.destination)
+  source.start()
+  const whole = await off.startRendering()
+  // The second round already carries the echo of the first.
+  return rows.map((r, i) => whole.getChannelData(i).slice(n))
+}
+const ready = {}
+const prepare = name => ready[name] ||= dry(name).then(render).then(parts => {
+  let peak = 0
+  for (const part of parts) for (const v of part) peak = Math.max(peak, Math.abs(v))
+  for (const part of parts) for (let i = 0; i < part.length; i++) part[i] *= .85 / peak   // one scale for all five
+  return parts
+})
+let audio = null, now = null, turn = 0
+async function start() {
+  const mine = ++turn, name = kind
+  show(true)
+  audio ||= new (window.AudioContext || window.webkitAudioContext)()
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
+  audio.resume()
+  audio.onstatechange = () => { if (now && audio.state === 'interrupted') stop() }
+  let parts
+  try { parts = await prepare(name) } catch { if (mine === turn) { stop(); trouble(say('소리를 만들지 못했습니다. 그림과 숫자는 그대로 볼 수 있습니다.', 'The sound could not be prepared. The drawing and the numbers still work.', '音を用意できませんでした。図と数値はそのまま見られます。')) } return }
+  if (mine !== turn) return
+  hush()
+  const buffer = audio.createBuffer(parts.length, parts[0].length, RATE)
+  parts.forEach((part, i) => buffer.getChannelData(i).set(part))
+  const source = audio.createBufferSource(), split = audio.createChannelSplitter(parts.length), out = audio.createGain()
+  source.buffer = buffer; source.loop = true; source.connect(split)
+  const gains = parts.map((part, i) => { const g = audio.createGain(); g.gain.value = +(i === spot); split.connect(g, i); g.connect(out); return g })
+  out.connect(audio.destination)
+  source.start()
+  now = { source, gains, out, name }
+}
+function hush() {
+  if (!now) return
+  now.out.gain.setTargetAtTime(0, audio.currentTime, .02)
+  now.source.stop(audio.currentTime + .15)
+  now = null
+}
+function stop() { turn++; hush(); show(false) }
+function show(on) {
+  document.body.classList.toggle('playing', on)
+  $('playText').textContent = t(on ? 'stop' : 'play')
+  $('playIcon').setAttribute('d', on ? 'M2 2h10v10H2z' : 'M3 1l10 6-10 6z')
+}
+
+/* ---- The first screen ---- */
+function fill(i) {
+  const r = rows[i], first = rows[0], near = spots[0].short.join(' ')
+  $('spotName').textContent = spots[i].name
+  $('verdict').textContent = verdicts[order.indexOf(i)][pick]
+  $('echo').textContent = percent(r)
+  $('echoNote').textContent = i ? say(`${near}의 ${(share(r) / share(first)).toFixed(1)}배`, `${(share(r) / share(first)).toFixed(1)} times the share at ${near}`, `${near}の${(share(r) / share(first)).toFixed(1)}倍`)
+    : say('나머지 자리를 여기와 비교합니다', 'The other spots are compared with this one', 'ほかの場所をここと比べます')
+  $('fade').textContent = steady(r) ? r.t20.toFixed(2) + say('초', ' s', '秒') : '–'
+  $('fadeNote').textContent = !steady(r) ? say('고르게 줄지 않아 한 값으로 적지 않습니다', 'Uneven fall here, so no single value', '一定の速さで減らないため、値を示しません')
+    : say('60 dB 줄 때까지(추정)', '60 dB lower (estimate)', '60 dB減るまで(推定)') + (i ? say(` · ${near}는 ${first.t20.toFixed(2)}초`, ` · ${near}: ${first.t20.toFixed(2)} s`, ` · ${near}は${first.t20.toFixed(2)}秒`) : '')
+  $('clear').textContent = r.c50.toFixed(1) + ' dB'
+  $('clearNote').textContent = say('높을수록 또렷함', 'Higher is clearer', '高いほど明瞭') + (i ? say(` · ${near}보다 ${(first.c50 - r.c50).toFixed(1)} dB 낮음`, ` · ${(first.c50 - r.c50).toFixed(1)} dB below ${near}`, ` · ${near}より${(first.c50 - r.c50).toFixed(1)} dB低い`) : '')
+}
+// Give every line the height of its longest text, so nothing moves when the spot changes.
+function settle() {
+  const parts = ['spotName', 'verdict', 'echoNote', 'fadeNote', 'clearNote'].map($)
+  parts.forEach(e => e.style.minHeight = '')
+  const tall = parts.map(() => 0)
+  rows.forEach((r, i) => { fill(i); parts.forEach((e, k) => tall[k] = Math.max(tall[k], e.getBoundingClientRect().height)) })
+  parts.forEach((e, k) => e.style.minHeight = Math.ceil(tall[k]) + 'px')
+  fill(spot)
+}
+function choose(i) {
+  spot = i
+  fill(i)
+  if (now) now.gains.forEach((g, k) => g.gain.setTargetAtTime(+(k === i), audio.currentTime, .015))
+  details()
+}
+const svg = (name, set) => { const e = document.createElementNS('http://www.w3.org/2000/svg', name); for (const k in set) e.setAttribute(k, set[k]); return e }
+function drawPlan() {
+  const box = $('plan').getBoundingClientRect(), dots = [...document.querySelectorAll('.dot')].map(d => { const b = d.getBoundingClientRect(); return [b.x + b.width / 2 - box.x, b.y + b.height / 2 - box.y] })
+  const w = box.width, h = box.height, door = dots[2][0], y = dots[2][1], gap = 32, top = 5, low = h - 5, left = 6, right = w - 6
+  const wall = { stroke: 'var(--wall)', 'stroke-width': 4, 'stroke-linecap': 'square', fill: 'none' }
+  const from = document.querySelector('.speaker').getBoundingClientRect()
+  $('plan').replaceChildren(
+    svg('rect', { x: left, y: top, width: door - left, height: low - top, fill: 'var(--room)' }),
+    svg('rect', { x: door, y: top, width: right - door, height: low - top, fill: 'var(--hall)' }),
+    svg('path', { ...wall, d: `M${door} ${y - gap}V${top}H${left}V${low}H${door}V${y + gap}M${door} ${top}H${right}M${door} ${low}H${right}` }),
+    svg('path', { d: `M${door} ${y - gap}h${-gap * 1.2}`, stroke: 'var(--wall)', 'stroke-width': 3, fill: 'none' }),
+    svg('path', { d: `M${from.x + from.width / 2 - box.x + 17} ${y}H${dots[4][0]}`, stroke: 'var(--rim)', 'stroke-width': 2, 'stroke-dasharray': '2 6', 'stroke-linecap': 'round', fill: 'none' }))
+  $('roomName').style.left = left + 10 + 'px'
+  $('hallName').style.left = door + 12 + 'px'
+}
+
+/* ---- The detailed analysis ---- */
+const until = (r, level) => { const k = r.curve.findIndex(v => v <= level); return k < 0 ? '>500' : String(Math.round(k * STEP * 1000)) }
+function drawFall() {
+  const chart = $('fall'), w = chart.clientWidth, h = 250, r = rows[spot], o = rows[other]
+  if (!w) return
+  const x = ms => 44 + ms / 500 * (w - 58), y = db => 12 - db / 40 * (h - 46)
+  const line = (points, set) => svg('polyline', { points: points.map(([a, b]) => x(a).toFixed(1) + ',' + y(b).toFixed(1)).join(' '), fill: 'none', ...set })
+  const parts = []
+  for (let db = 0; db >= -40; db -= 10) {
+    parts.push(svg('line', { x1: x(0), x2: x(500), y1: y(db), y2: y(db), stroke: 'var(--edge)' }))
+    const label = svg('text', { x: 38, y: y(db) + 4, 'text-anchor': 'end' }); label.textContent = (db ? '−' + -db : '0') + (db === 0 ? ' dB' : ''); parts.push(label)
   }
-  for(const {i,level,text} of findChanges(rows)){
-    const button=document.createElement("button");
-    button.textContent=level+" dB · "+text+" · "+rows[i-1].cm/100+" → "+rows[i].cm/100+" m";
-    button.onclick=()=>jumpToPair(button,level,i);
-    get("jumps").append(button);
+  for (let ms = 0; ms <= 500; ms += 100) { const label = svg('text', { x: x(ms), y: h - 12, 'text-anchor': ms === 500 ? 'end' : ms ? 'middle' : 'start' }); label.textContent = ms ? ms / 1000 + say('초', ' s', '秒') : '0'; parts.push(label) }
+  parts.push(svg('line', { x1: x(50), x2: x(50), y1: y(0), y2: y(-40), stroke: 'var(--echo)', 'stroke-dasharray': '3 4' }))
+  const mark = svg('text', { x: x(50) + 6, y: y(-37), style: 'fill:var(--echo)' }); mark.textContent = say('0.05초 뒤부터 울림', 'echo from 0.05 s on', '0.05秒から響き'); parts.push(mark)
+  const curve = q => q.curve.map((v, k) => [k * STEP * 1000, v]).filter(p => p[1] >= -40)
+  if (other !== spot) parts.push(line(curve(o), { stroke: 'var(--sub)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }))
+  parts.push(line(curve(r), { stroke: 'var(--focus)', 'stroke-width': 3 }))
+  if (steady(r)) parts.push(line([r.segment.slice(0, 2), r.segment.slice(2)], { stroke: 'var(--echo)', 'stroke-width': 2 }))
+  chart.replaceChildren(...parts)
+  chart.setAttribute('viewBox', `0 0 ${w} ${h}`)
+  chart.setAttribute('aria-label', `${t('fallTitle')}. ${spots[spot].name}: −10 dB ${until(r, -10)} ms, −20 dB ${until(r, -20)} ms, −30 dB ${until(r, -30)} ms`)
+  $('thisLine').textContent = spots[spot].short.join(' ')
+  $('otherLine').textContent = spots[other].short.join(' ')
+  $('otherKey').style.visibility = other === spot ? 'hidden' : ''
+  $('fitKey').style.visibility = steady(r) ? '' : 'hidden'
+}
+function goal(r) {
+  const fade = $('goalFade').value.trim(), clear = $('goalClear').value.trim()
+  if (!fade && !clear) return ['–', '']
+  if (clear && r.c50 < +clear) return [say('벗어남', 'No', '外'), 'no']
+  if (fade && !steady(r)) return [say('보류', 'Held', '保留'), '']
+  if (fade && r.t20 > +fade) return [say('벗어남', 'No', '外'), 'no']
+  return [say('맞음', 'Yes', '内'), 'yes']
+}
+function drawTable() {
+  const lines = [
+    [say('울림의 비율', 'Echo share', '響きの割合'), percent],
+    ['C50 (dB)', r => r.c50.toFixed(1)],
+    [say('T20 (초)', 'T20 (s)', 'T20 (秒)'), r => steady(r) ? r.t20.toFixed(2) : say('보류', 'held', '保留')],
+    [say('T20 범위', 'T20 range', 'T20の幅'), r => r.span.map(v => v.toFixed(2)).join('–\u200b')],
+    [say('맞춤 R²', 'Fit R²', '適合 R²'), r => r.r2.toFixed(3)],
+    ...[-10, -20, -30].map(db => [`−${-db}\u00a0dB (ms)`, r => until(r, db)]),
+    [say('목표', 'Limits met', '目標'), goal]
+  ]
+  const table = document.createElement('table'), head = table.createTHead().insertRow(), body = table.createTBody()
+  const cell = (row, tag, text, name) => { const c = document.createElement(tag); c.textContent = text; c.className = name || ''; row.append(c); return c }
+  cell(head, 'td', '')
+  spots.forEach((s, i) => { const c = cell(head, 'th', s.short.join('\n').trim().replace('inside', 'in').replace('outside', 'out'), i === spot ? 'on' : ''); c.scope = 'col' })
+  for (const [label, value] of lines) {
+    const row = body.insertRow(); cell(row, 'th', label).scope = 'row'
+    rows.forEach((r, i) => { const v = value(r); cell(row, 'td', Array.isArray(v) ? v[0] : v, (i === spot ? 'on ' : '') + (Array.isArray(v) ? v[1] : '')) })
   }
-  function compareCrossings(base,r){
-    if(activeJump&&(base!==rows[activeJump.i-1]||r!==rows[activeJump.i]))activeJump=null;
-    for(const button of get("jumps").children){
-      button.setAttribute("aria-pressed",button===activeJump?.button);
-    }
-    get("crossCaption").textContent="기준 "+base.cm/100+" m → 현재 "+r.cm/100+" m · 단위 ms";
-    get("crossRows").innerHTML=levels.map(level=>{
-      const a=crossingMs(base.curve,level),b=crossingMs(r.curve,level);
-      const cell=value=>value===null?'<td class="miss">미도달</td>':"<td>"+value+"</td>";
-      const change=a===null||b===null?"—":a===b?"동일":(b>a?"+":"")+(b-a);
-      return '<tr class="'+(activeJump?.level===level?"selected":"")+'"><th scope="row">'+level+' dB</th>'+cell(a)+cell(b)+'<td>'+change+'</td></tr>';
-    }).join("");
-  }
-  function compareEnergy(base,r){
-    const ref=energyShares(base),now=energyShares(r);
-    const diff=now.map((v,j)=>Number((v-ref[j]).toFixed(1)));
-    const late=diff.slice(1);
-    const largest=Math.max(...late.map(Math.abs));
-    const labels=["0–50 ms","50–100 ms","100 ms 이후"];
-    get("basePos").textContent="기준 "+base.cm/100+" m";
-    get("nowPos").textContent="현재 "+r.cm/100+" m";
-    get("parts").innerHTML=labels.map((label,j)=>
-      '<tr class="'+(j>0&&largest&&Math.abs(diff[j])===largest?'largest':'')+'"><th scope="row">'+label+'</th><td>'+
-      ref[j].toFixed(1)+'%</td><td>'+now[j].toFixed(1)+'%</td><td>'+
-      (diff[j]>0?'+':'')+diff[j].toFixed(1)+'%p</td></tr>').join("");
-    get("energyNote").textContent=!largest?"후기음 · 표시 정밀도에서 차이 없음":
-      "후기음 중 최대 변화 · "+late.map((v,j)=>Math.abs(v)===largest?
-        labels[j+1]+" "+Math.abs(v).toFixed(1)+"%p "+(v>0?"증가":"감소"):"").filter(Boolean).join(" / ");
-  }
-  const probeIndex=get('probeIndex'),trace=get('curve').ownerSVGElement
-  const probeLang=document.documentElement.lang
-  probeIndex.setAttribute('aria-label',probeLang==='ja'?'ピークからの時間':probeLang==='en'?'Time after peak':'피크 이후 시간')
-  function readProbe(){
-    const j=+probeIndex.value, v=rows[current].curve[j], base=rows[selector.selectedIndex].curve[j]
-    const offset=(v-base).toFixed(1)
-    const x=j*3
-    for(const attr of ['x1','x2'])get('probe').setAttribute(attr,x)
-    get('probePoint').setAttribute('cx',x)
-    get('probePoint').setAttribute('cy',Math.min(195,5-v*190/60))
-    const result=j*2.5+' ms · '+v.toFixed(1)+' dB · Δ '+(offset>0?'+':'')+offset+' dB'
-    get('probeValue').textContent=result
-    probeIndex.setAttribute('aria-valuetext',result)
-  }
-  probeIndex.oninput=readProbe
-  trace.style.cursor='crosshair';trace.style.touchAction='pan-y'
-  function sampleCurve(e){
-    const b=trace.getBoundingClientRect()
-    probeIndex.value=Math.round(200*(e.clientX-b.left)/b.width)
-    readProbe()
-  }
-  trace.onpointerdown=e=>{trace.setPointerCapture(e.pointerId);sampleCurve(e)}
-  trace.onpointermove=e=>{if(trace.hasPointerCapture(e.pointerId))sampleCurve(e)}
-  function display(i){
-    current=i;
-    const r=rows[i],path=points(r);
-    get("curve").setAttribute("points",path);
-    get("area").setAttribute("points","0,195 "+path+" 600,195");
-    get("pos").textContent=r.cm/100+" m";
-    const low=r.r2<fitCutoff;
-    const [start,a,end,b]=r.segment;
-    for(const [key,value] of Object.entries({x1:start*1.2,y1:5-a*190/60,x2:end*1.2,y2:5-b*190/60}))
-      get("fitLine").setAttribute(key,value);
-    get("quality").classList.toggle("low",low);
-    get("fitLabel").textContent="R² "+r.r2.toFixed(4)+(low?" · 낮은 적합도 · T20 비교 보류":" · 선형 적합 −5 ~ −25 dB");
-    get("sensitivity").textContent="구간 민감도 "+r.span.map(v=>v.toFixed(3)).join(" – ")+" s · 신뢰구간 아님";
-    get("rt").textContent=low?"보류":r.t20.toFixed(3)+" s";
-    get("clarity").textContent=r.c50.toFixed(1)+" dB";
-    const base=rows[selector.selectedIndex];
-    get("baseline").setAttribute("points",points(base));
-    readProbe();
-    get("baseName").textContent=base.cm/100+" m";
-    compareEnergy(base,r);
-    compareCrossings(base,r);
-    const delta=r.t20-base.t20;
-    const comparison=base.r2<fitCutoff?"기준 위치 적합도 낮음 · T20 보류":
-      low?"현재 위치 적합도 낮음 · T20 보류":
-      base===r?"현재 위치가 비교 기준":"기준 대비 T20 "+(delta>0?"+":"")+delta.toFixed(3)+" s";
-    get("readout").textContent="100 ms 감쇠 "+r.curve[40].toFixed(1)+" dB · "+comparison;
-    const change=Number((r.c50-base.c50).toFixed(1));
-    const meaning=change>0?"초기음 비중 증가":change<0?"초기음 비중 감소":"표시상 차이 없음";
-    get("clarityChange").textContent=base===r?"C50 기준 위치":
-      "C50 차이 "+(change>0?"+":"")+change.toFixed(1)+" dB · "+meaning;
-    const maxSpread=Math.max(...rows.map(spread))||1;
-    [...get("steps").children].forEach((b,j)=>{
-      const item=rows[j],hold=item.r2<fitCutoff;
-      const width=spread(item).toFixed(1)+"%",score=item.r2.toFixed(4);
-      const state=hold?"보류":"통과";
-      b.setAttribute("aria-pressed",j===i);
-      b.classList.toggle("hold",hold);
-      b.style.setProperty("--width",100*spread(item)/maxSpread+"%");
-      b.setAttribute("aria-label",item.cm/100+" m, R² "+score+", 변동폭 "+width+", "+state);
-      b.innerHTML=item.cm/100+" m<span>"+score+"</span><i aria-hidden='true'></i><span>"+width+"</span>"+state;
-    });
-    get("status").textContent=(timer?"저장본 재생":"저장본 정지")+" · "+(i+1)+" / 5";
-    [...get("targetList").children].forEach((button,j)=>button.setAttribute("aria-pressed",j===i));
-    get("prev").disabled=i===0;
-    get("next").disabled=i===4;
-  }
-  function gapText(value,digits){
-    if(value<10**(-digits)*(1-1e-9))return "<"+(10**(-digits)).toFixed(digits);
-    return value.toFixed(digits);
-  }
-  rows.forEach((_,i)=>get("need").add(new Option((i+1)+"곳",i+1)));
-  function recheckPlan(minimum,count){
-    const need=Number(get("need").value);
-    if(need<=count)return;
-    const held=rows.filter(r=>r.r2<fitCutoff);
-    if(!held.length)return;
-    const candidates=held.filter(r=>!Number.isFinite(minimum)||r.c50>=minimum);
-    const box=get("recheck"),title=document.createElement("b"),note=document.createElement("small");
-    const possible=count+candidates.length;
-    title.textContent=possible>=need?"보류 위치의 T20 재측정으로 판단이 달라질 수 있습니다":
-      "보류 위치의 T20만 재측정해도 "+(need-possible)+"곳 이상 부족";
-    note.textContent="다른 위치와 C50은 그대로 두고, 재측정 후보가 모두 T20을 통과한다고 가정한 상한 "+possible+"곳입니다. 현재 충족 수에는 포함하지 않습니다.";
-    if(candidates.length<held.length)note.textContent+=" C50 미달로 제외: "+held.filter(r=>r.c50<minimum).map(r=>r.cm/100+" m").join(", ")+".";
-    box.append(title,note);
-    for(const r of candidates){
-      const button=document.createElement("button"),i=rows.indexOf(r);
-      button.textContent=r.cm/100+" m 보류 기록 보기 · R² "+r.r2.toFixed(4);
-      button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
-      box.append(button);
-    }
-  }
-  function capacity(limit,minimum,count){
-    const n=Number(get("need").value);
-    if(!n)return "";
-    if(count>=n)return "현재 조건으로 "+n+"곳 이상 확보 가능 · 변경 불필요";
-    const eligible=rows.filter(r=>r.r2>=fitCutoff);
-    if(n>eligible.length)return "적합도 통과 "+eligible.length+"곳 · 현재 기록만으로는 "+n+"곳 확보 불가";
-    const combined=Number.isFinite(minimum);
-    const time=eligible.filter(r=>!combined||r.c50>=minimum).map(r=>r.span[1]).sort((a,b)=>a-b)[n-1];
-    const lines=[(n-count)+"곳 부족 · 한 조건만 변경하는 경우 (미적용)"];
-    lines.push(time===undefined?"T20만 변경해도 부족":"T20 상한을 "+time.toFixed(4)+"초로 높이면 가능");
-    if(combined){
-      const clarity=eligible.filter(r=>r.span[1]<=limit).map(r=>r.c50).sort((a,b)=>b-a)[n-1];
-      lines.push(clarity===undefined?"C50만 변경해도 부족":"C50 하한을 "+clarity.toFixed(3)+" dB로 낮추면 가능");
-    }
-    return lines.join("\n");
-  }
-  function showSensitivity(count,nominal,borderline){
-    const box=get("uncertainty"),need=Number(get("need").value);
-    const possible=count+borderline.length;
-    const review=need>count&&need<=possible;
-    const verdict=!need?"T20 추정 범위에 따른 후보 수":
-      need<=count?"범위 상단에서도 필요 수 충족":
-      review?"경계 위치 확인 필요 · "+(need-count)+"곳 추가 확인":
-      "범위 하단에서도 "+(need-possible)+"곳 부족";
-    box.classList.toggle("review",review);
-    box.innerHTML="<b>"+verdict+"</b><div>"+
-      ["상단 기준","기본 T20","하단 기준"].map((label,i)=>
-        "<span>"+label+"<strong>"+[count,nominal,possible][i]+"곳</strong></span>").join("")+"</div>";
-    const note=document.createElement("small");
-    note.textContent=(borderline.length?"경계 위치 "+borderline.map(r=>r.cm/100+" m").join(", "):"경계 위치 없음")+
-      " · 적합도 보류 및 C50 미달 제외. 위치별 양 끝값 비교이며 확률이 아닙니다.";
-    box.append(note);
-  }
-  const offline=new Set();
-  const labelAt=i=>rows[i].cm/100+" m";
-  let qualified=[];
-  let pinned=null;
-  function compareOutages(available,need){
-    const box=get("risk");
-    box.replaceChildren();
-    if(!pinned)return;
-    const before=qualified.filter(i=>!pinned.has(i)).length;
-    const delta=available-before;
-    const list=set=>[...set].sort((a,b)=>a-b).map(labelAt).join(", ")||"없음";
-    const margin=n=>n<need?(need-n)+"곳 부족":n===need?"목표 일치":(n-need)+"곳 여유";
-    const line=(label,a,b)=>'<tr><th scope="row">'+label+'</th><td>'+a+'</td><td>'+b+'</td></tr>';
-    const result=delta?"현재 후보 "+Math.abs(delta)+"곳 "+(delta<0?"감소":"증가"):"충족 위치 수 동일";
-    box.innerHTML='<table><caption>'+result+'</caption><thead><tr><th>비교 항목</th><th>고정 조합</th><th>현재 조합</th></tr></thead><tbody>'+
-      line("사용 불가",list(pinned),list(offline))+line("남은 후보",before+"곳",available+"곳")+
-      (need?line("필요 "+need+"곳",margin(before),margin(available)):"")+
-      '</tbody></table><small>장애 조합만 고정됩니다. 두 조합에 현재 음향 목표를 적용하며 새로고침하면 초기화됩니다.</small>';
-  }
-  get("pinOutage").onclick=()=>{
-    pinned=pinned?null:new Set(offline);
-    get("pinOutage").textContent=pinned?"비교 기준 해제":"현재 조합을 비교 기준으로 고정";
-    get("pinOutage").setAttribute("aria-pressed",!!pinned);
-    updateRecovery();
-  };
-  function updateRecovery(){
-    const lost=qualified.filter(i=>offline.has(i));
-    const available=qualified.length-lost.length,need=Number(get("need").value);
-    const lines=["충족 위치 · 장애 전 "+qualified.length+" → 현재 "+available+" → 전체 복구 시 "+qualified.length+"곳"];
-    if(!need)lines.push("필요한 측정 위치 수를 지정하면 복구 필요량이 표시됩니다.");
-    else if(available>=need)lines.push("목표 유지 · 여유 "+(available-need)+"곳");
-    else if(qualified.length<need)lines.push("전체 복구 후에도 "+(need-qualified.length)+"곳 부족 · 목표 조건 재검토");
-    else lines.push("목표 회복에 최소 "+(need-available)+"곳 복구 필요");
-    if(lost.length)lines.push("복구 시 후보로 돌아오는 위치: "+lost.map(labelAt).join(", "));
-    else if(offline.size)lines.push("선택한 위치는 원래 목표 미충족 또는 보류 상태입니다.");
-    get("recovery").textContent=lines.join("\n");
-    compareOutages(available,need);
-    get("restore").disabled=!offline.size;
-    [...get("offline").children].forEach((button,i)=>{
-      button.setAttribute("aria-pressed",offline.has(i));
-      button.lastChild.textContent=offline.has(i)?"사용 불가":"사용 가능";
-    });
-  }
-  rows.forEach((_,i)=>{
-    const button=document.createElement("button");
-    button.append(labelAt(i),document.createElement("span"));
-    button.onclick=()=>{if(offline.has(i))offline.delete(i);else offline.add(i);updateRecovery()};
-    get("offline").append(button);
-  });
-  get("restore").onclick=()=>{offline.clear();updateRecovery();get("offline").firstChild.focus()};
-  const categories=["목표 이탈","연속 미달","측정 확인","목표 회복·유지"];
-  let pinnedPriority=null;
-  function prioritize(states,limit,minimum){
-    const targets="T20 ≤ "+limit+"초 · "+(Number.isFinite(minimum)?"C50 ≥ "+minimum+" dB":"C50 제한 없음");
-    const pairs=rows.slice(1).map((row,j)=>{
-      const i=j+1,from=states[j],to=states[i];
-      const uncertain=[from,to].some(s=>s==="경계"||s==="적합도 보류");
-      const rank=uncertain?2:to==="목표 이내"?3:from==="목표 이내"?0:1;
-      const a=crossingMs(rows[j].curve,-20),b=crossingMs(row.curve,-20);
-      return {i,rank,from,to,delta:a===null||b===null?null:b-a};
-    });
-    const magnitude=p=>p.delta===null?-1:Math.abs(p.delta);
-    pairs.sort((a,b)=>a.rank-b.rank||magnitude(b)-magnitude(a)||a.i-b.i);
-    const pin=get("pinPriority");
-    pin.onclick=()=>{
-      pinnedPriority=pinnedPriority?null:{targets,pairs};
-      pin.setAttribute("aria-pressed",!!pinnedPriority);
-      pin.textContent=pinnedPriority?"점검 기준 해제":"현재 목표와 점검 순서 고정";
-      screenTarget();
-    };
-    let changed=0,moved=0;
-    for(const [index,{i,rank,from,to,delta}] of pairs.entries()){
-      const button=document.createElement("button");
-      const change=delta===null?"미도달 포함":(delta>0?"+":"")+delta+" ms";
-      button.textContent=categories[rank]+" · "+labelAt(i-1)+" → "+labelAt(i);
-      const note=document.createElement("span");
-      note.textContent=from+" → "+to+" · −20 dB "+change;
-      button.append(note);
-      if(pinnedPriority){
-        const previous=pinnedPriority.pairs.findIndex(pair=>pair.i===i);
-        const old=pinnedPriority.pairs[previous];
-        if(old.rank!==rank)changed++;
-        if(previous!==index)moved++;
-        const shift=document.createElement("span");
-        shift.className="shift";
-        shift.textContent=(previous===index?(index+1)+"순위 유지":(previous+1)+"순위 → "+(index+1)+"순위")+
-          " · "+(old.rank===rank?"분류 유지":categories[old.rank]+" → "+categories[rank]);
-        button.append(shift);
-      }
-      button.onclick=()=>jumpToPair(button,-20,i);
-      get("pairs").append(button);
-    }
-    if(pinnedPriority)get("priorityDiff").textContent="고정 "+pinnedPriority.targets+"\n현재 "+targets+
-      "\n분류 변경 "+changed+"구간 · 순위 변경 "+moved+"구간";
-    get("priority").hidden=false;
-  }
-  function screenTarget(){
-    get("priority").hidden=true;
-    get("priorityDiff").textContent="";
-    get("pairs").replaceChildren();
-    get("outage").hidden=true;
-    get("recovery").textContent="";
-    get("risk").replaceChildren();
-    qualified=[];
-    const input=get("target"),limit=input.valueAsNumber,list=get("targetList");
-    list.replaceChildren();
-    const impact=get("impact");
-    impact.replaceChildren();
-    get("recheck").replaceChildren();
-    get("uncertainty").replaceChildren();
-    get("options").textContent="";
-    const clarity=get("minClarity"),minimum=clarity.valueAsNumber;
-    const invalid=clarity.validity.badInput||(clarity.value!==""&&!Number.isFinite(minimum));
-    clarity.setAttribute("aria-invalid",invalid);
-    const valid=Number.isFinite(limit)&&limit>0;
-    input.setAttribute("aria-invalid",!valid&&(input.value!==""||input.validity.badInput));
-    if(!valid){
-      get("targetSummary").textContent="0보다 큰 목표 시간을 초 단위로 입력하세요.";
-      return;
-    }
-    if(invalid){
-      get("targetSummary").textContent="C50 하한을 숫자로 입력하거나 비워 두세요.";
-      return;
-    }
-    const combined=Number.isFinite(minimum);
-    const borderline=[];
-    let count=0,timePass=0,clarityPass=0,held=0,nominal=0;
-    rows.forEach((row,i)=>{
-      const [lo,hi]=row.span;
-      const timeState=row.r2<fitCutoff?"적합도 보류":hi<=limit?"목표 이내":lo>limit?"초과":"경계";
-      const below=combined&&row.c50<minimum;
-      if(!below&&row.r2>=fitCutoff){
-        if(row.t20<=limit)nominal++;
-        if(lo<=limit&&hi>limit)borderline.push(row);
-      }
-      if(row.r2<fitCutoff)held++;
-      else{
-        if(hi<=limit)timePass++;
-        if(!below)clarityPass++;
-      }
-      const state=below&&timeState==="목표 이내"?"C50 미달":timeState;
-      if(state==="목표 이내"){count++;qualified.push(i)}
-      const button=document.createElement("button");
-      button.dataset.result=state;
-      button.setAttribute("aria-pressed",current===i);
-      const range=row.r2<fitCutoff?"R² "+row.r2.toFixed(4):lo+"–"+hi+" s";
-      button.innerHTML="<span>"+row.cm/100+" m</span><span>"+range+"</span><b>"+state+"</b>";
-      if(combined){
-        const reason=document.createElement("span");
-        reason.className="criterion";
-        reason.textContent="C50 "+row.c50.toFixed(3)+" dB · "+(below?"미달":"충족");
-        button.children[1].append(reason);
-      }
-      const gaps=[];
-      if(row.r2<fitCutoff)gaps.push("T20 재검토 · 초과량 보류");
-      else if(hi>limit)gaps.push("T20 상단 "+gapText(hi-limit,4)+"초 초과");
-      if(below)gaps.push("C50 "+gapText(minimum-row.c50,3)+" dB 부족");
-      if(gaps.length){
-        const note=document.createElement("span");
-        note.className="gap";
-        note.textContent=gaps.join(" / ");
-        button.append(note);
-      }
-      button.onclick=()=>{choose(i);get("steps").children[i].focus({preventScroll:true});get("status").scrollIntoView({block:"start"})};
-      list.append(button);
-    });
-    if(combined){
-      const eligible=rows.length-held;
-      const summary=document.createElement("b"),note=document.createElement("small");
-      summary.textContent="T20만 적용 "+timePass+"곳 · C50만 적용 "+clarityPass+"곳";
-      const blockers=[];
-      if(timePass>count)blockers.push("C50 하한만 미달 "+(timePass-count)+"곳");
-      if(clarityPass>count)blockers.push("T20만 경계·초과 "+(clarityPass-count)+"곳");
-      const both=eligible-timePass-clarityPass+count;
-      if(both)blockers.push("두 조건 모두 미충족 "+both+"곳");
-      note.textContent="동일한 "+eligible+"곳 기준 (적합도 보류 "+held+"곳 제외) · "+
-        (blockers.join(" · ")||(eligible?"전부 두 조건 충족":"비교 가능한 위치 없음"));
-      impact.append(summary,note);
-    }
-    get("outage").hidden=false;
-    updateRecovery();
-    prioritize([...list.children].map(button=>button.dataset.result),limit,minimum);
-    showSensitivity(count,nominal,borderline);
-    recheckPlan(minimum,count);
-    get("options").textContent=capacity(limit,minimum,count);
-    get("targetSummary").textContent=(combined?"두 조건 충족 ":"목표 이내 ")+count+" / "+rows.length+"곳"+(count?"":" · 범위와 보류 사유를 확인하세요.");
-  }
-  get("need").onchange=screenTarget;
-  get("target").oninput=get("minClarity").oninput=screenTarget;
-  screenTarget();
-  function stop(){clearInterval(timer);timer=null;get("play").textContent="기록 재생"}
-  function choose(i){stop();display(i)}
-  rows.forEach((r,i)=>{
-    const b=document.createElement("button");
-    b.textContent=r.cm/100+" m";b.onclick=()=>choose(i);get("steps").append(b);
-  });
-  function motion(){
-    choose(current);
-    get("play").hidden=reduce.matches;
-    get("mode").textContent=reduce.matches?"동작 줄이기 · 위치를 눌러 직접 이동":"2초마다 다음 측정 위치로 이동 · 마지막 위치에서 정지";
-  }
-  get("prev").onclick=()=>choose(current-1);
-  get("next").onclick=()=>choose(current+1);
-  get("play").onclick=()=>{
-    if(timer)return choose(current);
-    if(reduce.matches)return;
-    timer=setInterval(()=>{if(current===3)stop();display(current+1)},2000);
-    get("play").textContent="일시 정지";display(current===4?0:current);
-  };
-  reduce.addEventListener("change",motion);
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)choose(current)});
-  get("panel").hidden=false;motion();
+  $('table').replaceChildren(...table.children)
+}
+function details() { if ($('more').open) { drawFall(); drawTable() } }
+
+/* ---- Opening ---- */
+function trouble(text) { $('trouble').textContent = text; $('trouble').hidden = false }
+// The saved C50 and the curve must agree at 50 ms, otherwise the file is not the one this page was made for.
+const sound = rows.length === 5 && rows.every((r, i) => r.cm === i * 125 && r.curve?.length === 201 && r.curve.every(Number.isFinite) && Math.abs(r.curve[20] - 10 * Math.log10(share(r))) < .001)
+document.title = t('title')
+document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t))
+// Japanese may break anywhere, so the question keeps its two phrases whole.
+if (lang === 'ja') document.querySelector('.ask').innerHTML = t('ask').split(/(?<=、)/).map(s => `<span class="phrase">${s}</span>`).join('')
+$('home').href = 'https://labs.atrn.ai/' + (lang === 'en' ? '' : lang + '/') + '?lang=' + lang
+$('language').value = lang
+$('language').onchange = e => {
+  try { localStorage.setItem('language', e.target.value) } catch {}
+  const url = new URL(location.href); url.searchParams.set('lang', e.target.value); location.replace(url)
+}
+function paint() {
+  const dark = root.dataset.theme === 'dark'
+  $('mode').textContent = dark ? '☀' : '☾'
+  $('mode').setAttribute('aria-label', t(dark ? 'light' : 'dark')); $('mode').title = t(dark ? 'light' : 'dark')
+}
+$('mode').onclick = () => { root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'; try { localStorage.setItem('mode', root.dataset.theme) } catch {} paint() }
+paint(); show(false)
+// Safari does not mark a radio button reached with the arrow keys, so the page notes itself whether keys are in use.
+addEventListener('keydown', () => root.classList.add('keys'), true)
+addEventListener('pointerdown', () => root.classList.remove('keys'), true)
+$('pick').setAttribute('aria-label', t('sound'))
+$('credit').innerHTML = say('측정 기록', 'Measured record', '測定記録') + ': Thomas McKenzie, Sebastian Schlecht, Ville Pulkki (2021), <a href="https://doi.org/10.5281/zenodo.4506379" rel="noreferrer" lang="en">A dataset of measured room impulse responses for the transition between coupled rooms</a>, <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. ' + say('다섯 자리의 첫 채널에서 감쇠 곡선과 추정값을 계산해 썼습니다.', 'Decay curves and estimates were calculated from the first channel at five spots.', '5か所の第1チャンネルから減衰曲線と推定値を計算して使っています。')
+$('voiceCredit').innerHTML = say('노래', 'Song', '歌') + ': Courtney Odom, <a href="https://archive.org/details/femaleacapellavocals" rel="noreferrer" lang="en">Better Days</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="noreferrer">CC0</a>. ' + say('박수는 만든 소리입니다.', 'The clap is synthetic.', '拍手は合成音です。') + ` <a href="https://acoustic.atrn.ai/?lang=${lang}">${say('Acoustic Studio에서 내 방 만들기', 'Build your own room in Acoustic Studio', 'Acoustic Studioで自分の部屋を作る')}</a>`
+$('how').replaceChildren(...[
+  ['울림의 비율은 전체 소리 에너지 가운데 첫 소리 뒤 0.05초가 지나 온 몫입니다. 기록의 C50(dB)을 비율로 바꾼 값입니다.', 'The share of echo is the part of the sound energy that comes more than 0.05 s after the first sound. It is the recorded C50 (dB) written as a share.', '響きの割合は、音のエネルギーのうち最初の音から0.05秒より後に届いた分です。記録のC50(dB)を割合に直した値です。'],
+  ['잦아드는 시간은 소리가 5 dB에서 25 dB까지 줄어든 속도로 60 dB 감소를 추정한 T20입니다. 직선에 덜 맞는 자리(R² 0.98 미만)는 보류합니다.', 'The time to fade is T20: the speed between 5 and 25 dB of fall, extended to 60 dB. A spot where a line fits poorly (R² below 0.98) is held back.', '消えるまでの時間はT20で、5 dBから25 dBまで減る速さから60 dBの減少を推定した値です。直線に合いにくい場所(R² 0.98未満)は保留します。'],
+  ['표의 −10, −20, −30 dB는 소리가 그만큼 줄 때까지 걸린 시간입니다. 기록은 0.5초까지 있습니다.', 'The rows −10, −20 and −30 dB give the time until the sound has fallen that far. The record ends at 0.5 s.', '表の−10、−20、−30 dBは、音がそこまで小さくなるのにかかった時間です。記録は0.5秒までです。'],
+  ['T20 범위는 계산 구간을 5~20 dB나 10~25 dB로 바꿨을 때의 차이입니다. 통계적 신뢰구간이 아닙니다.', 'The T20 range shows how the estimate moves when 5–20 dB or 10–25 dB is fitted instead. It is not a statistical confidence interval.', 'T20の幅は計算区間を5〜20 dBや10〜25 dBに変えたときの差です。統計的な信頼区間ではありません。'],
+  ['들려주는 울림은 0.0025초마다 기록된 에너지에 맞춘 잡음입니다. 실제 반사음의 방향과 음색은 들어 있지 않습니다.', 'The echo you hear is noise shaped to the recorded energy in every 0.0025 s. It has no direction or tone colour of the real reflections.', '聴こえる響きは、0.0025秒ごとに記録のエネルギーに合わせた雑音です。実際の反射音の方向や音色は含みません。'],
+  ['주파수별 차이는 나누지 않았고 배경 잡음도 보정하지 않았습니다.', 'Frequencies are not separated and background noise is not corrected.', '周波数ごとの違いは分けず、背景雑音も補正していません。']
+].map(line => { const li = document.createElement('li'); li.textContent = line[pick]; return li }))
+if (!sound) {
+  trouble(say('저장된 측정 기록을 열 수 없습니다. rir-records.js가 같은 폴더에 있는지 확인한 뒤 다시 여세요.', 'The saved measurement cannot be opened. Check that rir-records.js is in the same folder, then open the page again.', '保存された測定記録を開けません。rir-records.jsが同じフォルダにあるか確認して、もう一度開いてください。'))
+  $('first').hidden = $('more').hidden = true
+} else {
+  const person = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-5 3.4-8 8-8s8 3 8 8z"/></svg>'
+  $('spots').insertAdjacentHTML('beforeend', `<div class="speaker" style="grid-column:1"><svg viewBox="0 0 26 36" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="2" width="22" height="32" rx="3"/><circle cx="13" cy="22" r="6.5"/><circle cx="13" cy="9" r="2.5"/></svg><span>${t('speaker')}</span></div>` +
+    rows.map((r, i) => `<label class="spot"><input type="radio" name="spot" value="${i}" ${i ? '' : 'checked'} aria-label="${spots[i].name}, ${t('echo')} ${percent(r)}"><span class="dot">${person}</span><span class="where"><b>${spots[i].short[0]}</b> <b>${spots[i].short[1]}</b></span><span class="column"><span class="share">${percent(r)}</span><i style="height:${(share(r) / .3 * 100).toFixed(1)}%"></i></span></label>`).join(''))
+  $('spots').onchange = e => choose(+e.target.value)
+  $('pick').onchange = e => { kind = e.target.value; if (now || document.body.classList.contains('playing')) start() }
+  $('play').onclick = () => document.body.classList.contains('playing') ? stop() : start()
+  const top = order[4], far = rows[4]
+  $('finding').textContent = say(`복도로 1.25 m 나가면 울림이 ${percent(rows[top])}, 2.5 m 나가면 ${percent(far)}입니다. 문이 있는 자리는 ${percent(rows[2])}입니다.`, `The share of echo is ${percent(rows[top])} at 1.25 m outside and ${percent(far)} at 2.5 m. In the doorway it is ${percent(rows[2])}.`, `響きの割合は廊下へ1.25 m出ると${percent(rows[top])}、2.5 m出ると${percent(far)}です。ドアの位置では${percent(rows[2])}です。`)
+  $('against').replaceChildren(...spots.map((s, i) => new Option(s.name, i)))
+  $('against').onchange = e => { other = +e.target.value; details() }
+  $('goalFade').oninput = $('goalClear').oninput = drawTable
+  $('more').ontoggle = details
+  settle(); drawPlan()
+  let wide = innerWidth
+  addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; settle() } drawPlan(); details() })
+  document.fonts?.ready.then(() => { settle(); drawPlan() })
+  setTimeout(() => prepare('voice').then(() => prepare('clap')).catch(() => {}), 60)
 }
 </script>
+</body>
 </html>

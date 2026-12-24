@@ -225,13 +225,15 @@ This interactive example uses simulated operations. It sends no commands to buil
 
 [![Compare room noise](docs/campus.jpg)](https://acoustic.atrn.ai/rooms/?scale=campus&role=desk)
 
-### [Room decay experiment · 실측 감쇠 비교](experiments/room-decay/README.md)
+### [Voice from a meeting room to the hallway · 회의실에서 복도까지, 목소리의 울림](experiments/room-decay/README.md)
 
-Jump to the largest change in decay time between adjacent measurements along a meeting room–hallway path. Pin inspection priorities and compare how changing T20 or C50 targets affects each adjacent pair.
-감쇠 시간이 가장 크게 바뀐 구간으로 바로 이동하고, 음향 목표를 바꾸기 전후에 구간별 점검 순서가 어떻게 달라지는지 비교하세요.
+[![Share of echo measured at five spots from the meeting room to the hallway](experiments/room-decay/comparison.png)](https://labs.atrn.ai/demo/acoustic/room-decay/replay.html)
 
-Incomplete decay records pause comparison and identify the first affected position.
-측정 위치나 감쇠 샘플이 빠지면 비교를 중단하고 문제가 발생한 위치를 표시합니다.
+Hear one voice with the echo measured at five spots along a path through an open door. The share of echo grows from 14% in the room to 29% just outside the door. The echo comes from a public record. The voice was added by calculation.
+
+문을 연 회의실에서 복도까지 다섯 자리에서 잰 울림을 같은 목소리에 입혀 들려줍니다. 울림의 비율은 회의실 안 14%에서 문 바로 밖 29%로 늘어납니다. 울림은 공개 측정 기록이고 목소리는 계산으로 더했습니다.
+
+会議室から開いたドアを通って廊下まで、5か所で測った響きを同じ声に重ねて聴けます。響きの割合は会議室の中の14%からドアのすぐ外では29%に増えます。響きは公開された測定記録で、声は計算で加えました。
 
 ## Three ways to start · 시작하기
 
