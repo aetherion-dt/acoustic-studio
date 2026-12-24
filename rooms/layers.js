@@ -59,7 +59,7 @@ function layerUI(r,rooms){
  const list=[["plain",L("공간","Rooms")],["noise",L("소음","Noise")],["paths",L("전달","Paths")],["privacy",L("노출","Privacy")]];
  const host=$("layers");
  host.innerHTML=list.map(([id,name])=>'<button data-layer="'+id+'" aria-pressed="'+(layer===id)+'">'+name+'</button>').join("")+
-   '<select id="band" aria-label="Frequency">'+[L("전체","All"),...M.bands.map(v=>v+" Hz")].map((x,i)=>'<option value="'+(i-1)+'" '+(band===i-1?"selected":"")+'>'+x+'</option>').join("")+'</select>';
+   '<select id="band" aria-label="'+L("주파수 대역","Frequency band","周波数帯")+'">'+[L("전체","All"),...M.bands.map(v=>v+" Hz")].map((x,i)=>'<option value="'+(i-1)+'" '+(band===i-1?"selected":"")+'>'+x+'</option>').join("")+'</select>';
  host.onclick=e=>{if(e.target.dataset.layer){layer=e.target.dataset.layer;render()}};
  $("band").onchange=e=>{band=+e.target.value;if(layer==="plain")layer="noise";render()};
  $("legend").innerHTML=layer==="plain"?"":'<span>28</span><i></i><span>63+ dBA</span><b>'+L("방 평균 · ","Room mean · ")+r.id+" "+f(levelOf(r))+'</b>';

@@ -4,16 +4,16 @@ const Plans=(()=>{
   const dialog=document.createElement("dialog");
   document.body.append(dialog);
   const bg=document.createElement("canvas");
-  let canvas,items=[],meters=0,first=null,ref=null,tool="",en,apply,ready=false,epoch=0;
-  const l=(a,b)=>en?b:a;
+  let canvas,items=[],meters=0,first=null,ref=null,tool="",apply,ready=false,epoch=0;
+  const l=Words.pick;
   function error(msg){get("message").textContent=msg}
-  function open(lang,callback){
-    en=lang;apply=callback;epoch++;
-    dialog.innerHTML=`<div class="head"><h2>${l("도면에서 방 만들기","Build from plan")}</h2><button id="dismiss">✕</button></div>
+  function open(callback){
+    apply=callback;epoch++;
+    dialog.innerHTML=`<div class="head"><h2>${l("도면에서 방 만들기","Build from plan")}</h2><button id="dismiss" aria-label="${l("닫기","Close")}">✕</button></div>
       <p>${l("PNG · JPG · SVG · DXF(선) · IFC(직사각 공간) · PDF(지원 브라우저 첫 쪽). 도면은 이 창의 메모리에서만 처리합니다.","PNG · JPEG · SVG · DXF lines · IFC rectangular spaces · PDF page 1 on supported browsers. Plans stay in this window.")}</p>
       <input type="file" id="file" accept=".png,.jpg,.jpeg,.svg,.dxf,.pdf,.ifc">
       <div class="dialogLine"><button id="demo">${l("합성 예제","Synthetic plan")}</button><button id="factory">${l("기본 공간 복원","Default rooms")}</button></div>
-      <div id="trace"><div class="dialogLine"><button data-tool="scale">① ${l("축척","Scale")}</button><input type="number" aria-label="metres" min=".1" max="500" step=".1" id="metres" value="5"> m
+      <div id="trace"><div class="dialogLine"><button data-tool="scale">① ${l("축척","Scale")}</button><input type="number" aria-label="${l("실제 길이","Length in metres","実際の長さ")}" min=".1" max="500" step=".1" id="metres" value="5"> m
         <button data-tool="auto">② ${l("방 안 터치","Detect inside")}</button><button data-tool="manual">${l("두 모서리","Two corners")}</button>
         <button id="undo">${l("취소","Undo")}</button></div>
       <p id="help"></p><div class="dialogLine"><button id="smaller">−</button><button id="larger">＋</button><span id="ratio">100%</span></div>
@@ -186,7 +186,7 @@ const Plans=(()=>{
     const root=get("editRows");root.replaceChildren();
     items.forEach((r,i)=>{
       const div=document.createElement("div");div.className="roomLine";div.append(String.fromCharCode(65+i));
-      const names=en?["Room","X","Y","W","D","H","Seats"]:["이름","X","Y","가로","세로","높이","정원"];
+      const names=l(["이름","X","Y","가로","세로","높이","정원"],["Room","X","Y","W","D","H","Seats"],["部屋名","X","Y","幅","奥行","高さ","定員"]);
       ["name","x","y","width","depth","height","seats"].forEach((key,j)=>{
         const label=document.createElement("label"),field=document.createElement("input");
         label.textContent=names[j];field.dataset.key=key;field.type=j?"number":"text";field.step=".01";

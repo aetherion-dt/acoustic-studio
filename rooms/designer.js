@@ -12,7 +12,7 @@ function designer(r){
  const fields=[["wall",L("라운지 벽","Lounge wall"),wall],["leaf",L("출입문","Door"),["original","hollow","solid","sealed"]],
   ["side",L("모든 인접벽","Shared walls"),wall],
   ...edges.map(e=>["side:"+e.j,r.id+" ↔ "+M.rooms[e.j].name,wall]),["gap",L("문 하부 틈","Door gap"),[0,3,6,10,15,20]],
-  ["floor",L("바닥","Floor"),["original","carpet"]],["ceiling",L("천장","Ceiling"),["original","tile"]],
+  ["floor",L("바닥","Floor","床"),["original","carpet"]],["ceiling",L("천장","Ceiling"),["original","tile"]],
   ["bypass",L("우회 유입","Flanking in"),["original","duct","open"]]];
  const numeric=["floor","ceiling","bypass"];
  const current=edges.map(e=>M.sharedType(input,selected,e.j));
@@ -41,8 +41,8 @@ function designer(r){
 function timeline(r){
  const host=$("hours");
  const profiles={talk:L("대화","Speech"),keys:L("키보드","Typing"),call:L("화상회의","Call"),
-   plant:L("공조","Plant"),event:L("행사","Event"),quiet:L("저녁 대화","Evening")};
- const times=L(["출근 전","집중 업무","점심","화상회의","사내 행사","야간"],["Early","Focus","Lunch","Calls","Event","Evening"]);
+   plant:L("공조","Plant"),event:L("행사","Event"),quiet:L("저녁 대화","Evening","夜の会話")};
+ const times=L(["출근 전","집중 업무","점심","화상회의","사내 행사","야간"],["Early","Focus","Lunch","Calls","Event","Evening"],["始業前","集中作業","昼休み","オンライン会議","社内イベント","夜間"]);
  const q=input.emit?.[selected],focus=document.activeElement?.id;
  host.innerHTML='<div class="row"><b>'+L("하루 시나리오","Day scenarios")+'</b><span>'+(mode===-2?input.hour+':00':L("사용자 설정","Custom"))+'</span></div>'+
  '<div class="timeButtons">'+M.schedule.map(([h],i)=>'<button data-time="'+i+'" aria-pressed="'+(mode===-2&&input.hour===h)+'">'+h+':00<br>'+times[i]+'</button>').join("")+'</div>'+

@@ -25,7 +25,7 @@ def build():
     rooms = out / "rooms"
     rooms.mkdir(exist_ok=True)
     source = Path("rooms/index.html")
-    assets = [name for name in re.findall(r'(?:href|src)="([^"]+)"', source.read_text())
+    assets = [name for name in re.findall(r'<(?:link|script)[^>]* (?:href|src)="([^"]+)"', source.read_text())
               if name.removeprefix("../") not in icons]
     if "campus.js" not in assets:
         raise ValueError("Campus entry point is missing")
@@ -33,12 +33,10 @@ def build():
         if not re.fullmatch(r"[a-zA-Z0-9_-]+[.](?:css|js)", name):
             raise ValueError(f"Unexpected room asset: {name}")
         (rooms / name).write_bytes((source.parent / name).read_bytes())
-    guide = Path("web-guide.html").read_text()
-    def guided(page, name):
-        if page.count("<header>") != 1:
-            raise ValueError(f"Expected one header in {name}")
-        return page.replace("<header>", guide.replace("__PAGE__", name) + "<header>", 1)
-    (rooms / source.name).write_text(guided(source.read_text(), "rooms"))
+    # The two pages sit next to each other here. Elsewhere their links name the public address.
+    page,count = re.subn(r'href="https://acoustic[.]atrn[.]ai/"', 'href="/"', source.read_text())
+    assert count == 1
+    (rooms / source.name).write_text(page)
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
     (out/"app.webmanifest").write_text(json.dumps({

@@ -6,10 +6,32 @@
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<script>
+  /* Language: address, then the saved choice, then the browser, otherwise English. */
+  (() => {
+    let saved = null;
+    try { saved = localStorage.getItem("language"); } catch {}
+    const wanted = [new URLSearchParams(location.search).get("lang"), saved, ...(navigator.languages || [navigator.language])];
+    document.documentElement.lang = wanted.map((v) => String(v || "").slice(0, 2).toLowerCase())
+      .find((v) => ["ko", "en", "ja"].includes(v)) || "en";
+  })();
+</script>
 <link rel="stylesheet" href="style.css">
+<body class="light">
+<script>try { if (localStorage.getItem("mode") === "dark") document.body.classList.remove("light"); } catch {}</script>
 <header><div class="shell top">
-  <b class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Aetherion <em>/</em> Acoustic Rooms</b>
-  <div><button id="importPlan">도면</button> <button id="lang">EN</button> <button id="theme" aria-label="Theme">☀</button></div>
+  <a id="back" href="https://labs.atrn.ai/"><span aria-hidden="true">←</span><span><span class="ko">에테리온 오픈소스</span><span class="en">Aetherion Open Source</span><span class="ja">エテリオンのオープンソース</span></span></a>
+  <div class="settings">
+    <select id="lang" aria-label="Language"><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select>
+    <button id="theme" aria-label="Theme">☾</button>
+    <button id="guide" aria-expanded="false" aria-controls="guidePanel"><span class="ko">안내</span><span class="en">Guide</span><span class="ja">ガイド</span></button>
+  </div>
+  <div id="guidePanel" hidden>
+    <h2 id="guideGoal"></h2><p id="guideStep"></p>
+    <p><span class="ko">모든 수치는 합성 모델의 예측입니다. 센서나 실제 방에서 잰 값이 아닙니다.</span><span class="en">Every figure is a prediction from a synthetic model. None was measured by a sensor or in a real room.</span><span class="ja">数値はすべて合成モデルの予測です。センサーや実際の部屋で測った値ではありません。</span></p>
+    <nav><a id="toStudio" href="https://acoustic.atrn.ai/"><span class="ko">Acoustic Studio · 자리에 따라 달라지는 소리</span><span class="en">Acoustic Studio · how the sound changes with your seat</span><span class="ja">Acoustic Studio · 席で変わる音</span></a>
+    <a href="https://atrn.ai/">Aetherion · atrn.ai</a></nav>
+  </div>
 </div></header>
 <main class="shell">
   <section id="brief" hidden></section>
@@ -20,17 +42,19 @@
     <p id="repeat" role="status" hidden></p><div class="quietGrid"><div id="quietPlan"></div><div id="quietList"></div></div>
     <div id="quietActions"><strong id="choice" role="status"></strong><button id="undoChoice"></button><button id="choose"></button></div>
   </section>
-  <div class="heading"><div><small id="tag"></small><h1 id="title"></h1></div><nav id="presets"></nav></div>
+  <div class="heading"><div><h1 id="title"></h1><p id="lead"></p><small id="tag"></small></div><div id="presets"></div></div>
   <div class="workspace">
     <section class="stage">
       <div class="head"><h2 id="mapTitle"></h2><span id="key"></span></div>
-      <div id="layers"></div><button id="compareOpen" aria-haspopup="dialog"></button><div id="plan"><canvas id="space" tabindex="0" aria-label="3D room view"></canvas>
+      <div id="layers"></div><div id="plan"><canvas id="space" tabindex="0" aria-label="3D room view"></canvas>
 <div class="tools" id="views"></div>
 <div id="zoom"><button id="plus" aria-label="Zoom in">＋</button><button id="minus" aria-label="Zoom out">−</button><button id="home" aria-label="Reset view">⌖</button></div>
 <span id="hint"></span></div>
-      <div id="legend"></div><div id="exposure"></div><button id="tune" aria-expanded="false">조절</button>
+      <div id="legend"></div><div id="exposure"></div>
       <div id="rooms"></div>
       <div id="verdict" aria-live="polite"></div>
+      <button id="tune" aria-expanded="false"></button>
+      <div class="more"><button id="compareOpen" aria-haspopup="dialog"></button><button id="importPlan"></button></div>
     </section>
     <section class="controls">
       <div class="head"><h2 id="conditions"></h2><button id="reset"></button><button id="doneTune">✓</button></div>
@@ -51,7 +75,7 @@
     <div id="paths"></div><div id="advice"></div>
     <details><summary id="method"></summary><p id="notes"></p><div id="table"></div></details>
   </section>
-  <footer>AE / 08　 ·　 SYNTHETIC ROOM STUDY　 ·　 LOCAL</footer>
 </main>
-<script src="model.js"></script><script src="scene.js"></script><script src="spaces.js"></script><script src="plans.js"></script><script src="designer.js"></script><script src="layers.js"></script><script src="comparison.js"></script><script src="readings.js"></script><script src="campus.js"></script><script src="app.js"></script>
+<script src="words.js"></script><script src="model.js"></script><script src="scene.js"></script><script src="spaces.js"></script><script src="plans.js"></script><script src="designer.js"></script><script src="layers.js"></script><script src="comparison.js"></script><script src="readings.js"></script><script src="campus.js"></script><script src="app.js"></script>
+</body>
 </html>

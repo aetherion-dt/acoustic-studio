@@ -1,14 +1,14 @@
 "use strict";
 const Readings=(()=>{
  const el=id=>document.getElementById(id),api=Comparison,defs=api.metrics;
- let rooms=[],entries=[],selected=0,en=false,dialog=null,revision=0;
- const l=(ko,english)=>en?english:ko;
- const title=m=>defs[m][en?"en":"ko"];
+ let rooms=[],entries=[],selected=0,dialog=null,revision=0;
+ const l=Words.pick;
+ const title=m=>l(defs[m].ko,defs[m].en);
  const signed=(n,dp)=>{const v=Number(n.toFixed(dp));return (v>0?"+":"")+v.toFixed(dp)};
  const unit=k=>k==="background_dba"?"dB":defs[k].unit;
  const openButton=el("compareOpen");
- function refresh(results,index,english){
-   rooms=results;selected=index;en=english;
+ function refresh(results,index){
+   rooms=results;selected=index;
    const last=entries.find(e=>e.index===index);
    const start=l("입력값 비교","Compare readings");
    openButton.textContent=start+"　";
@@ -22,14 +22,14 @@ const Readings=(()=>{
  }
  function clear(){entries=[];revision++}
  function describe(e){
-   const origin=e.firstLine?l(e.firstLine+"행과 중복 · ","Matches line "+e.firstLine+" · "):l("이전에 가져온 CSV와 중복 · ","Matches a previous CSV import · ");
-   const mixed=e.firstLine?l(e.firstLine+"행과 단위 혼용 · ","Mixed units with line "+e.firstLine+" · "):"";
+   const origin=e.firstLine?l(e.firstLine+"행과 중복 · ","Matches line "+e.firstLine+" · ",e.firstLine+"行目と重複 · "):l("이전에 가져온 CSV와 중복 · ","Matches a previous CSV import · ");
+   const mixed=e.firstLine?l(e.firstLine+"행과 단위 혼용 · ","Mixed units with line "+e.firstLine+" · ",e.firstLine+"行目と単位が混在 · "):"";
    const actual=/^[a-zA-Z()]{1,12}$/.test(e.actual||"")?e.actual+" → ":"";
    const m={
      csv:l("따옴표 또는 열 개수를 확인하세요.","Check quoting and field count."),
      header:l("필수 열 누락 · ","Missing required columns · ")+e.fields,
      columns:l("중복 또는 미지원 열입니다. 선택 열은 timestamp, unit입니다.","Duplicate or unknown header. Optional columns are timestamp and unit."),
-     count:l("열 개수 오류 · 필요 "+e.expected+"개, 입력 "+e.actual+"개","Wrong column count · expected "+e.expected+", got "+e.actual),
+     count:l("열 개수 오류 · 필요 "+e.expected+"개, 입력 "+e.actual+"개","Wrong column count · expected "+e.expected+", got "+e.actual,"列の数が違います · 必要 "+e.expected+"、入力 "+e.actual),
      blank:l("빈 값 · ","Empty fields · ")+e.fields,
      time:l("시간 형식과 날짜를 확인하세요. 예시 2026-01-01T09:00:00+09:00","Check date and time. Example 2026-01-01T09:00:00+09:00"),
      duplicateTime:origin+l("같은 방·지표·출처에 중복된 시각입니다.","Duplicate time for this room, metric and source."),
@@ -45,7 +45,7 @@ const Readings=(()=>{
      empty:l("데이터 행이 없습니다.","No data rows."),
      size:l("최대 128 KiB, 전체 기록 100개까지 가능합니다.","Limit: 128 KiB, 100 entries total.")
    };
-   return (e.line?e.line+l("행 · "," · "):"")+(m[e.message]||l("UTF-8 CSV 파일을 확인하세요.","Check your UTF-8 CSV file."));
+   return (e.line?e.line+l("행 · "," · ","行目 · "):"")+(m[e.message]||l("UTF-8 CSV 파일을 확인하세요.","Check your UTF-8 CSV file."));
  }
  function message(text,error=false){
    el("readingStatus").textContent=text;
@@ -80,7 +80,7 @@ const Readings=(()=>{
        stamp.textContent=stamp.dateTime;
        card.append(stamp);
      }
-     card.querySelector("button").onclick=()=>{entries.splice(i,1);report();refresh(rooms,selected,en);message("")};
+     card.querySelector("button").onclick=()=>{entries.splice(i,1);report();refresh(rooms,selected);message("")};
      list.append(card);
    });
  }
@@ -88,9 +88,9 @@ const Readings=(()=>{
    if(entries.length+rows.length>100)throw Error("size");
    const ordered=rows[0].timestamp==null?rows:rows.slice().sort((a,b)=>b.timestamp-a.timestamp);
    entries=[...ordered.map(r=>({...r,via})),...entries];
-   refresh(rooms,selected,en);report();
+   refresh(rooms,selected);report();
    const synthetic=rows.filter(r=>r.source==="synthetic").length;
-   message(l(rows.length+"건 추가 · 합성 "+synthetic+"건",rows.length+" added · "+synthetic+" synthetic"));
+   message(l(rows.length+"건 추가 · 합성 "+synthetic+"건",rows.length+" added · "+synthetic+" synthetic",rows.length+"件追加 · うち合成"+synthetic+"件"));
    el("readingValue").blur();
    el("readingCount").scrollIntoView({block:"start"});
  }
@@ -158,7 +158,7 @@ const Readings=(()=>{
      a.download="synthetic-example.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
    };
    el("eraseReadings").onclick=()=>{
-     if(confirm(l("모든 비교 기록을 지울까요?","Clear all comparisons?"))){entries=[];report();refresh(rooms,selected,en);message("")}
+     if(confirm(l("모든 비교 기록을 지울까요?","Clear all comparisons?"))){entries=[];report();refresh(rooms,selected);message("")}
    };
    el("readCSV").onclick=()=>el("localCSV").click();
    el("localCSV").onchange=async e=>{

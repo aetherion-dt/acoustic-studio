@@ -47,16 +47,14 @@ const Campus=(()=>{
     document.body.classList.add("campusView");
     document.querySelector("main").replaceChildren(host);
     document.body.classList.add("direct","guest");
-    let expanded=false,en=false,kind=owner||desk?"floors":field?"zones":"seats",tower="",floor="",query="",limit=6,chosen=null,reference=null,done=false;
+    let expanded=false,kind=owner||desk?"floors":field?"zones":"seats",tower="",floor="",query="",limit=6,chosen=null,reference=null,done=false;
     if(role==="staff"){
       const code=new URLSearchParams(location.hash.slice(1)).get("seat");
       const saved=db.seats.find(s=>s.id===code);
       if(saved){chosen=saved;query=saved.id;done=true}
     }
-    const t=(a,b)=>en?b:a,fmt=x=>x.toFixed(1);
+    const t=Words.pick,fmt=x=>x.toFixed(1);
     function draw(){
-      $("lang").textContent=en?"KO":"EN";
-      document.documentElement.lang=en?"en":"ko";
       const labels={floors:t("층별 업무좌석 평균","Floor seat means"),zones:t("구역","Zones"),rooms:t("회의실","Meeting rooms"),seats:t("업무좌석","Desks")};
       host.innerHTML='<small>'+t("합성 예측 · 실제 센서·예약·권한 연동 없음","Synthetic · No sensors, booking or access control")+'</small><h1>'+
         (desk?t("두 공간의 소음 비교","Compare two spaces"):owner?t("소음이 높은 층","Loudest floors"):field?t("구역 한 곳 점검","Check one zone"):t("조용한 자리 찾기","Find a quiet seat"))+'</h1>'+
@@ -70,7 +68,7 @@ const Campus=(()=>{
       if(owner){
         const n=db.floors.filter(r=>r.level>40).length;
         host.querySelector("p").className="ownerTotal";
-        host.querySelector("p").textContent+=t(" · 전체 100층 중 "+n+"개 층이 예시 기준 40 dBA 초과"," · "+n+" of 100 floors above illustrative 40 dBA");
+        host.querySelector("p").textContent+=t(" · 전체 100층 중 "+n+"개 층이 예시 기준 40 dBA 초과"," · "+n+" of 100 floors above illustrative 40 dBA"," · 全100フロアのうち"+n+"フロアが例の基準40 dBAを超過");
       }
       if(desk){
         $("kind").value=kind;
@@ -93,7 +91,7 @@ const Campus=(()=>{
       if(owner||field)rows.reverse();
       const list=$("matches");
       list.replaceChildren();
-      $("count").textContent=rows.length.toLocaleString("en-US")+t("건 · "," · ")+(owner||field?t("높은 순","Highest first"):t("낮은 순","Lowest first"))+" · dBA";
+      $("count").textContent=rows.length.toLocaleString("en-US")+t("건 · "," · ","件 · ")+(owner||field?t("높은 순","Highest first"):t("낮은 순","Lowest first"))+" · dBA";
       $("more").hidden=limit>=rows.length;
       $("more").textContent=t("더 보기","Show more");
       if(!rows.length){
@@ -136,7 +134,7 @@ const Campus=(()=>{
       if(owner)return;
       if(kind==="seats"){
         const alternatives=find(db.seats,tower,floor,query).filter(p=>p!==r&&p.low<=r.high&&r.low<=p.high);
-        if(alternatives.length)box.innerHTML+='<p>'+t("후보 "+alternatives.length+"석과 범위 겹침 · 순위 불확실","Overlaps "+alternatives.length+" alternatives · rank uncertain")+'</p>';
+        if(alternatives.length)box.innerHTML+='<p>'+t("후보 "+alternatives.length+"석과 범위 겹침 · 순위 불확실","Overlaps "+alternatives.length+" alternatives · rank uncertain","候補"+alternatives.length+"席と範囲が重なる · 順位は不確か")+'</p>';
       }
       const action=document.createElement("button");
       action.id="pointAction";
@@ -185,7 +183,7 @@ const Campus=(()=>{
         panel.append(summary,form);box.append(panel);
       }
     }
-    $("lang").onclick=()=>{en=!en;draw()};
+    Words.onchange(draw);
     draw();
   }
   return {build,find,open};

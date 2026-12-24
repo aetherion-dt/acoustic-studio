@@ -1,8 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const M=Acoustics;
-let input={...M.defaults}, selected=0, english=false, base=null, mode=0;
-const L=(ko,en)=>english?en:ko;
+let input={...M.defaults}, selected=0, base=null, mode=0;
+const L=Words.pick;
 const f=x=>x.toFixed(1);
 const fields=()=>[
   ["people",L("참석 인원","Attendees"),1,10,L("명","people")],
@@ -17,12 +17,12 @@ const reasons=()=>[L("정원 초과","Too small"),L("말소리 부족","Low spee
 const describe=r=>r.ok?L("조건 충족","Pass"):r.issues.flatMap((v,i)=>v?[reasons()[i]]:[]).join(" · ");
 const color=["var(--gold)","var(--blue)","var(--mint)"];
 function setup(){
-  document.documentElement.lang=english?"en":"ko";
-  $("lang").textContent=english?"한국어":"EN";
-  $("importPlan").textContent=L("도면","Plan");
-  $("tag").textContent=L("V8　/　합성 음향 시뮬레이션","V8　/　SYNTHETIC ACOUSTICS");
-  $("title").textContent=L("어느 방에서 말소리가 잘 들릴까요?","Which room suits this meeting?");
-
+  $("importPlan").textContent=L("도면 가져오기","Import a plan");
+  $("tag").textContent=L("합성 음향 모델 · 실측값 아님","Synthetic acoustics, not measurements");
+  $("title").textContent=L("어느 방에서 말소리가 잘 들릴까요?","Which room lets you hear speech best?");
+  $("lead").textContent=Words.guideText()[1];
+  for(const [id,ko,en,ja] of [["space","회의실 3D 화면","3D view of the rooms","会議室の3D表示"],["plus","확대","Zoom in","拡大"],["minus","축소","Zoom out","縮小"],["home","처음 시점으로","Reset the view","最初の視点に戻す"]])
+    $(id).setAttribute("aria-label",L(ko,en,ja));
   $("conditions").textContent=L("회의 조건","Meeting setup");
   $("reset").textContent=L("초기화","Reset");
   $("save").textContent=L("CSV 저장","Export CSV");
@@ -75,13 +75,13 @@ function render(){
     $(id).setAttribute("aria-valuetext",input[id]+" "+unit);
   });
   document.querySelectorAll("[data-preset]").forEach(b=>b.setAttribute("aria-pressed",+b.dataset.preset===mode));
-  Scene.update(rooms,selected,input,english);
+  Scene.update(rooms,selected,input);
   $("mapTitle").textContent=({plain:L("회의실 배치","Room layout"),noise:L("배경 소음","Background noise"),paths:L("소음 전달","Transmission"),privacy:L("외부 음성 노출","Speech exposure")})[layer];
   $("key").textContent=layer==="privacy"?L("TX 발화실","TX source"):layer==="paths"?L("주황 라운지 · 파랑 인접실","Amber lounge · Blue adjacent"):L("카드 수치 · 말소리 여유","Cards · speech margin");
   if(route==="desk")overview(rooms);
   roleView(rooms);
   compareSeats(rooms,r);
-  Readings.refresh(rooms,selected,english);
+  Readings.refresh(rooms,selected);
   designer(r);
   timeline(r);
   layerUI(r,rooms);
@@ -138,8 +138,7 @@ for(const el of [$("rooms")])el.onclick=e=>{
 };
 $("reset").onclick=()=>{input={...M.defaults};mode=0;selected=0;base=null;layer="noise";band=-1;Scene.reset();render()};
 $("pin").onclick=()=>{base=base?null:{...input};render()};
-$("lang").onclick=()=>{english=!english;setup()};
-$("theme").onclick=()=>{$("theme").textContent=document.body.classList.toggle("light")?"☾":"☀"};
+Words.onchange(setup);
 $("save").onclick=()=>{
   const rows=[["synthetic","room",...Object.keys(M.defaults),"construction_json","activity","sources_json","margin_dB","background_dBA","speech_dBA","rt_s","meets_targets","band_Hz","band_margin_dB","band_noise_dBA","band_rt_s"]];
   for(const [name,s] of [["current",input],["baseline",base]]){
@@ -156,7 +155,7 @@ $("save").onclick=()=>{
   a.href=URL.createObjectURL(new Blob([rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\r\n")],{type:"text/csv"}));
   a.download="synthetic-room-comparison.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-$("importPlan").onclick=()=>Plans.open(english,items=>{
+$("importPlan").onclick=()=>Plans.open(items=>{
   M.layout(items);picked=draft=null;Readings.clear();delete input.spec;delete input.emit;selected=0;base=null;Scene.reset();setup();
 });
 function tune(on){
@@ -246,8 +245,6 @@ $("jumpBands").onclick=()=>{
   $("seatHeading").focus();
   $("seatCompare").scrollIntoView({block:"center"});
 };
-document.body.classList.add("light");
-$("theme").textContent="☾";
 const route=new URLSearchParams(location.search).get("role");
 const localFile=location.protocol==="file:";
 const seatKey="acoustic-rooms:staff:seat";
@@ -335,12 +332,10 @@ if(new URLSearchParams(location.search).get("scale")==="campus"){
   }
   const rooms=M.rooms.map((_,i)=>M.solve(input,i));
   function directView(){
-    document.documentElement.lang=english?"en":"ko";
-    $("lang").textContent=english?"KO":"EN";
     if(route==="owner")overview(rooms);
     else if(route==="field")fieldView(rooms);
     else roleView(rooms);
   }
-  $("lang").onclick=()=>{english=!english;directView()};
+  Words.onchange(directView);
   directView();
 }else setup();

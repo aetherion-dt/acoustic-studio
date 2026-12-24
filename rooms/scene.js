@@ -4,7 +4,7 @@ const Scene=(()=>{
  const el=id=>document.getElementById(id),canvas=el("space"),g=canvas.getContext("2d");
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const camera={};
- let rooms=[],sel=0,state,en=false,W,H,project,depth,scale,frame=0,labels=[],faces=[],hit=[],origin;
+ let rooms=[],sel=0,state,code,W,H,project,depth,scale,frame=0,labels=[],faces=[],hit=[],origin;
  const api={reset,camera,update,recenter,draw:queue};
  const diag=(r)=>[r.x+r.width/2,r.y+r.depth/2,0];
  const rect=(x,y,w,d,z=0)=>[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z]];
@@ -14,13 +14,14 @@ const Scene=(()=>{
  }
  function recenter(){camera.x=camera.y=0;if(camera.mode==="focus")camera.zoom=1}
  function queue(){if(!frame)frame=requestAnimationFrame(paint)}
- function update(values,i,s,english){
+ function update(values,i,s){
    let x=0;
    rooms=values.map(r=>{const q={x,y:0,depth:4.5,height:2.8,...r};x+=q.width;return q});
    sel=i;state=s;
-   if(en!==english||!el("views").children.length){
-     en=english;
-     el("views").innerHTML=["orbit","top","focus","eye"].map((name,j)=>'<button data-view="'+name+'">'+(en?["3D","Plan","Focus","Seat"]:["3D","평면","선택 방","좌석"])[j]+'</button>').join("");
+   if(code!==Words.code||!el("views").children.length){
+     code=Words.code;
+     const names=Words.pick(["3D","평면","선택 방","좌석"],["3D","Plan","Focus","Seat"],["3D","平面","選んだ部屋","席から"]);
+     el("views").innerHTML=["orbit","top","focus","eye"].map((name,j)=>'<button data-view="'+name+'">'+names[j]+'</button>').join("");
    }
    queue();
  }
@@ -221,7 +222,7 @@ const Scene=(()=>{
      }
    }
    el("views").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===camera.mode));
-   el("hint").textContent=camera.mode==="top"?(en?"Drag to pan · Pinch to zoom":"드래그 이동 · 두 손 확대"):eye?(en?"Drag to look around":"드래그로 둘러보기"):(en?"Drag · Pinch to zoom":"한 손 회전 · 두 손 이동/확대");
+   el("hint").textContent=camera.mode==="top"?Words.pick("드래그 이동 · 두 손 확대","Drag to pan · Pinch to zoom"):eye?Words.pick("드래그로 둘러보기","Drag to look around"):Words.pick("한 손 회전 · 두 손 이동/확대","Drag · Pinch to zoom");
  }
  const points=new Map();let start,travel=0;
  function pos(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
