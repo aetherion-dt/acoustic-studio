@@ -135,7 +135,7 @@ SOFTWARE.
     #slowClock { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; pointer-events: none; }
     .lab, #editor, #comparePanel, #pathsPanel, .panel, #analytics, .abGrid { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
     .lab { display: grid; gap: 10px; }
-    .lab .choices { display: grid; grid-template-columns: 1fr 1fr; }
+    .lab .choices { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; }
     #offset, #align { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; font-size: 16px; text-align: left; border-width: 2px; }
     #offset b, #align b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); color: var(--on); font-size: 18px; }
     #offset.on b, #align.on b { background: var(--on); color: var(--fill); }
@@ -167,7 +167,7 @@ SOFTWARE.
 
     /* Full tool around the drawing */
     body:not([data-listen="mono"]) :is(.monoOnly, #ir, #csv, #legend, #speaker label:nth-child(-n + 2)),
-    body[data-listen="mono"] :is(.stageOnly, .lab > :not(.player):not(#loading)),
+    body[data-listen="mono"] :is(.stageOnly, .lab > :not(.player):not(#loading):not(#error)),
     body:not([data-listen="phones"]) .phones,
     body:not([data-listen="dry"]) .dry,
     body:not([data-listen="room"]) .room,
@@ -299,6 +299,11 @@ SOFTWARE.
       .ask #action, .ask #modelNote { display: none; }
       .ask .quick { min-height: 0; }
     }
+    @media (max-width: 980px), (max-height: 559px) {
+      /* While two layouts are compared, or one can be undone, that card follows the drawing it changes */
+      main:has(:is(#abRig, #undoOpt):not([hidden])) #scene { order: -2; }
+      main:has(:is(#abRig, #undoOpt):not([hidden])) #proposal { order: -1; }
+    }
     @media (max-width: 980px) {
       body.panelOpen:not([data-listen="mono"]) #closePanel { display: block !important; }
       body:not([data-listen="mono"]) #editor { display: none; }
@@ -366,6 +371,7 @@ SOFTWARE.
       #deskScroll > :is(#trackInfo, footer) { padding: 0 6px; }
       main > #lab[open] { grid-area: 2 / 2 / 4 / 3; position: static; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; z-index: 5; overflow: auto; }
       main:has(> #lab[open]) :is(.lab, #deskSide) { visibility: hidden; }
+      main:has(> #lab[open]) #error { visibility: visible; }
       #error { position: fixed; bottom: 18px; left: 40px; z-index: 8; padding: 8px 12px; background: var(--panel); border: 1px solid var(--bad); border-radius: 8px; }
       .wide #scene, .wide #view { grid-column: 1 / -1 !important; }
       .wide :is(.lab, #deskSide) { display: none; }
@@ -476,6 +482,7 @@ SOFTWARE.
         <option value="prism">유리 종 · 합성</option>
         <option value="guitar">기타 현</option></select></div>
       <div id="loading" data-local hidden><span></span><progress max="1"></progress></div>
+      <div id="error" role="alert"></div>
       <p id="credit" data-local></p>
       <p id="tip" data-local><span class="ko">헤드폰을 쓰면 차이가 더 잘 들립니다.</span><span class="en">The difference is clearer on headphones.</span><span class="ja">ヘッドホンを使うと違いがよく分かります。</span></p>
       <p id="modelNote" data-local><span class="ko">직선 거리로만 계산한 단순 모델 · 실측값 아님</span><span class="en">Simplified model · straight paths · not measured</span><span class="ja">直線距離だけの簡易モデル · 実測値ではありません</span></p>
@@ -665,7 +672,6 @@ SOFTWARE.
       </table>
     </section>
   </main>
-  <div id="error" role="alert"></div>
   <footer class="stageOnly">공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.</footer>
   <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
@@ -720,7 +726,7 @@ const JA = {
     "分布は、6つの面の1次反射エネルギーの合計と直接音の比です。実線は直接音、点線は反射音です。平面図では4つの壁だけを表示します。",
   "Synthetic model. No measurements, low-frequency modes or individual hearing responses.":
     "合成した結果で、実測値ではありません。低音の部屋モードや個人の聞こえ方は反映していません。",
-  "Width": "幅", "Depth": "奥行き", "Height": "高さ", "Ear": "耳の高さ",
+  "Front–back": "前後の長さ", "Left–right": "左右の幅", "Height": "高さ", "Ear": "耳の高さ",
   "Concrete": "コンクリート", "Glass": "ガラス", "Wood": "木材", "Plaster": "石こう", "Carpet": "カーペット", "Curtain": "カーテン", "Panel": "吸音パネル",
   "Left": "左", "Right": "右", "Back": "後ろ", "Front": "前", "Floor": "床", "Ceiling": "天井", "wall": "の壁",
   "Replace": "記憶し直す", "Value": "入力値", "Rendering": "音響を計算中", "Ready": "計算完了", "Failed": "計算失敗", "Computing": "計算中",
@@ -1453,6 +1459,9 @@ function mapView(time = -1) {
   }
   }
   if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
+  // On a PC the camera row and the head slider lie over the lower edge.
+  const floorEnd = !asking() && desktopView.matches
+    ? $("camera").getBoundingClientRect().top - $("map").getBoundingClientRect().top - 10 : h - 6;
   if (!asking()) for (const [pt, value] of [
     [[X / 2, iso && c >= 0 ? Y : 0], X],
     [[!iso || b >= 0 ? X : 0, Y / 2], Y],
@@ -1460,7 +1469,7 @@ function mapView(time = -1) {
     // Just outside the edge, clear of the floor and of the camera buttons.
     const [x, y] = P(pt), [mx, my] = P([X / 2, Y / 2]), far = Math.hypot(x - mx, y - my) || 1,
       dx = (x - mx) / far, dy = (y - my) / far;
-    const at = [clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, h - 6)];
+    const at = [clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, floorEnd)];
     // An outline keeps the figure readable where the room fills the drawing.
     g.font = "500 14px system-ui"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 4;
     g.strokeStyle = light ? "#eef3f5" : "#17272e"; g.strokeText(value + " m", ...at);
@@ -1501,8 +1510,8 @@ function controls() {
   };
   ids.forEach((id, i) => {
     const [name, min, max, step] = [
-      ["폭", 3, 10, 0.2],
-      ["깊이", 3, 9, 0.2],
+      ["앞뒤 길이", 3, 10, 0.2],
+      ["좌우 폭", 3, 9, 0.2],
       ["높이", 2.2, 5, 0.1],
       ["X", 0.2, 10, 0.1],
       ["Y", 0.2, 9, 0.1],
@@ -1527,7 +1536,7 @@ function controls() {
     );
     $(id).oninput = edit;
   });
-  ["왼쪽", "오른쪽", "뒤쪽", "앞쪽", "바닥", "천장"].forEach((name, j) => {
+  ["앞쪽", "뒤쪽", "오른쪽", "왼쪽", "바닥", "천장"].forEach((name, j) => {
     $("surfaces").insertAdjacentHTML(
       "beforeend",
       "<label>" +
@@ -1547,12 +1556,6 @@ function controls() {
   });
   $("preset").onchange = () => preset($("preset").value);
   $("restore").onclick = () => {design.plan=emptyPlan();design.items=[];design.treated=true;stage.heights=[null,null];stage.earZ=null;stage.pattern=.28;stage.sub.on=false;design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
-  const snapshot = () => ({
-    items:structuredClone(design.items),
-    plan:structuredClone(design.plan),rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
-    cfg: structuredClone(data.cfg),
-    coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
-  });
   $("storeRoom").onclick = () => {
     savedRoom = snapshot();
     $("swap").disabled = false;
@@ -1561,10 +1564,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
-    design.plan=old.plan;design.items=old.items;design.selected=-1;design.compare=null;
-    Object.assign(stage,old.rig);design.treated=old.treated;
-    sync(old.cfg);
-    edit(old.coords);
+    applyRoom(old);
   };
   $("theme").onclick = () => {
     theme(!light);
@@ -1573,6 +1573,39 @@ function controls() {
   theme(preferences.getItem("mode") !== "dark");
   camera();
   sync(data.cfg);
+}
+function snapshot() {
+  return {
+    items:structuredClone(design.items),
+    plan:structuredClone(design.plan),rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
+    cfg: structuredClone(data.cfg),
+    coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
+    preset: $("preset").value,
+  };
+}
+function applyRoom(old) {
+  design.plan=old.plan;design.items=old.items;design.selected=-1;design.compare=null;
+  Object.assign(stage,old.rig);design.treated=old.treated;
+  sync(old.cfg);
+  edit(old.coords);
+  $("preset").value = old.preset;
+}
+// The room stays with this tab, so a reload brings it back. The seat pressed on the first screen does not.
+function keepRoom() {
+  const room = ({ cfg, plan, items }) => JSON.stringify([cfg, plan, items]);
+  const first = snapshot();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("room"));
+    if (saved) applyRoom(saved);
+  } catch { /* Start with the default room. */ }
+  addEventListener("pagehide", () => {
+    const now = snapshot();
+    try {
+      if (JSON.stringify(now) === JSON.stringify(first) || (asking() && room(now) === room(first)))
+        sessionStorage.removeItem("room");
+      else sessionStorage.setItem("room", JSON.stringify(now));
+    } catch { /* Storage may be denied. */ }
+  });
 }
 function theme(value) {
   light = value;
@@ -1759,7 +1792,8 @@ function update() {
 const stage = {
   heights:[null,null],earZ:null,pattern:.28,
   sub:{on:false,hz:80,x:.16,y:.5},
-  mode: "phones", solo: "both", yaw: 0, toe: 20,
+  // The first screen sends each speaker to its own ear. The tools open with the browser HRTF.
+  mode: document.body.classList.contains("ask") ? "room" : "phones", solo: "both", yaw: 0, toe: 20,
   pair: [[.18,.76],[.18,.24]], listener: [.68,.75],
   view: [], routes: [], buffers: new Map(),
 };
@@ -1792,6 +1826,12 @@ function arrivals({pair,p}=layout(),yaw=stage.yaw) {
     const ear=d[i]<=d[1-i]+1e-9?i:1-i;
     return {i,ear,d:d[ear],ms:d[ear]*1000/343};
   });
+}
+// Where a speaker stands as seen from the turned head: ahead, left, right or behind.
+function facing({pair,p}=layout(),i=0,yaw=stage.yaw) {
+  const x=p[0]-pair[i][0],y=pair[i][1]-p[1],t=yaw*Math.PI/180;
+  const angle=Math.atan2(x*Math.sin(t)+y*Math.cos(t),x*Math.cos(t)-y*Math.sin(t))*180/Math.PI;
+  return Math.abs(angle)<8?"ahead":Math.abs(angle)>172?"behind":angle>0?"left":"right";
 }
 // A: one step to the left of the middle. B: equal distance from both speakers.
 function seatPoints() {
@@ -1857,6 +1897,13 @@ function report() {
   const seats=seatPoints(), list=arrivals(), gap=Math.abs(list[0].ms-list[1].ms);
   const first=list[0].ms<list[1].ms?0:1, together=gap<.1, waiting=asking() && !slow.chosen;
   const side=words(["왼쪽","오른쪽"],["left","right"],["左","右"])[first];
+  // The HRTF puts the sound where the speaker stands. In stereo it leans to the ear of that speaker.
+  const from=stage.mode==="phones"&&seats?facing({pair,p},first):["left","right"][first];
+  const pull=from==="ahead"
+    ? words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. "+side+" 스피커가 이 자리의 정면에 있어서 앞에서 들립니다.","A sound seems to come from whichever side reaches you first. Here the "+side+" speaker is straight ahead, so you hear it in front.","音は先に届いた側で鳴っているように聞こえます。この席では"+side+"のスピーカーが正面にあるため、前から聞こえます。")
+    : from==="behind"
+    ? words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. "+side+" 스피커가 뒤에 있어서 뒤에서 들립니다.","A sound seems to come from whichever side reaches you first. The "+side+" speaker is behind you, so you hear it from behind.","音は先に届いた側で鳴っているように聞こえます。"+side+"のスピーカーが後ろにあるため、後ろから聞こえます。")
+    : words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+(from==="left"?"왼쪽":"오른쪽")+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+from+".","音は先に届いた側で鳴っているように聞こえます。そのため"+(from==="left"?"左":"右")+"に寄ります。");
   $("roomSize").textContent=data.cfg.size.join(" × ")+" m";
   const [finding,action]=!seats
     ? [words("스피커가 겹쳤어요","Speakers overlap"),words("평면에서 L과 R을 떨어뜨려 놓으세요.","Separate L and R in Plan.")]
@@ -1870,7 +1917,7 @@ function report() {
               :words("두 스피커 소리가 거의 함께 닿습니다","Both speakers arrive almost together","2つのスピーカーの音がほぼ同時に届きます"),
        words("어느 쪽도 앞서지 않아 두 스피커의 가운데에서 들립니다.","Neither side is ahead, so you hear the sound midway between the speakers.","どちらも先にならないため、2つのスピーカーの真ん中から聞こえます。")]
     : [words(side+" 스피커가 "+gap.toFixed(2)+" ms 먼저 닿습니다",(first?"Right":"Left")+" speaker first, by "+gap.toFixed(2)+" ms",side+"のスピーカーが"+gap.toFixed(2)+" ms早く届きます"),
-       words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+side+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+side+".","音は先に届いた側で鳴っているように聞こえます。そのため"+side+"に寄ります。")];
+       pull];
   for(const [id,value] of [["finding",finding],["action",action]])
     if($(id).textContent!==value) $(id).textContent=value;
   const blocked=!seats||!!l.blocked||!!r.blocked;
@@ -2054,6 +2101,11 @@ function connectStage(src,bus) {
 function tuneStage(initial=false) {
   if(!stage.routes.length || !spatial()) return;
   const paths=stagePaths(), yaw=stage.yaw*Math.PI/180;
+  // In stereo each speaker feeds one ear, so its direct sound takes the time shown on the page.
+  if(stage.mode==="room") for(const {i,d} of arrivals()){
+    const direct=paths.find(t=>t.i===i && t.wall<0);
+    if(direct) direct.d=d;
+  }
   if(paths.length!==stage.routes.length)return;
   const norm=Math.max(1,Math.sqrt(paths.reduce((n,r)=>n+r.amp*r.amp,0)));
   const set=(param,value)=>{
@@ -2389,7 +2441,8 @@ const catalog = [
   ["디퓨저","Diffuser",1,.16,1.2],["베이스 트랩","Bass trap",.45,.45,2],
   ["책장","Bookshelf",1.2,.35,1.9],["러그","Rug",1.9,1.3,.025]
 ];
-const wallNames=()=>words(["왼쪽","오른쪽","뒤쪽","앞쪽","바닥","천장"],["Left","Right","Back","Front","Floor","Ceiling"]);
+// Named for a listener who faces the speakers: x = 0 is the wall behind them, +y is on the left.
+const wallNames=()=>words(["앞쪽","뒤쪽","오른쪽","왼쪽","바닥","천장"],["Front","Back","Right","Left","Floor","Ceiling"]);
 const fixed=(v,n=2)=>v.toFixed(n);
 function bounds(o) {
   const [,,w,h]=catalog[o.type];
@@ -2500,7 +2553,8 @@ function optimizerReport(A,B){
   const alpha=treatedAlpha(true,[...design.items,item]);
   const after=adjustedDecay(roomEstimates(alpha).rt);
   preview.innerHTML=`<strong>${W("B에서 시도할 흡음 패널","Panel to try in B")} · 120 × 130 cm</strong>
-    <p>${wallNames()[wall]} · ${wall<2?"Y":"X"} ${fixed(along)} m　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
+    <p>${wallNames()[wall]+W(" 벽"," wall","の壁")} · ${wall<2?W("오른쪽 벽에서 "+fixed(along)+" m",fixed(along)+" m from the right wall","右の壁から "+fixed(along)+" m")
+      :W("스피커 뒤 벽에서 "+fixed(along)+" m",fixed(along)+" m from the wall behind the speakers","スピーカーの後ろの壁から "+fixed(along)+" m")}　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
     <small>${W("벽 전체 평균 흡음 기준입니다. 패널을 실제로 설치하기 전에 창문과 통로를 확인하세요.","Wall-average absorption. Check windows and access before installation.")}</small>
     <button id="tryPanel">${W("B 배치와 패널 적용","Apply B with panel")}</button>`;
   $("tryPanel").onclick=()=>{
@@ -2508,6 +2562,7 @@ function optimizerReport(A,B){
     Object.assign(stage,structuredClone(B));design.compare=null;
     design.items.push(item);design.treated=true;design.selected=design.items.length-1;
     refreshStage();$("iso").click();
+    if(!desktopView.matches)$("scene").scrollIntoView({block:"start"});
   };
 }
 
@@ -2578,7 +2633,12 @@ function designReport(){
   const [A,B]=design.compare, a=metrics(A), b=metrics(B);
   optimizerReport(A,B);
   const from=world(A),to=world(B);
-  const delta=(v)=>Math.abs(v)<.005?"0":(v>0?"+":"")+Math.round(v*100);
+  // Directions of someone who sits facing the speakers.
+  const moves=(x,y)=>[[-x,w("앞으로","forward","前へ"),w("뒤로","back","後ろへ")],[-y,w("오른쪽으로","right","右へ"),w("왼쪽으로","left","左へ")]]
+    .filter(([v])=>Math.abs(v)>=.005).map(([v,plus,minus])=>{
+      const cm=Math.round(Math.abs(v)*100)+" cm",way=v>0?plus:minus;
+      return w(way+" "+cm,cm+" "+way,way+" "+cm);
+    }).join(" · ")||w("그대로","no move","そのまま");
   const row=(label,x,y,unit)=>'<tr><th>'+label+'</th><td>'+fixed(x)+'</td><td>'+fixed(y)+' '+unit+'</td></tr>';
   $("compareData").innerHTML='<tr><th></th><th>A</th><th>B</th></tr>'+
     row(w("도착 차이","Arrival gap"),a.ms,b.ms,"ms")+
@@ -2587,7 +2647,7 @@ function designReport(){
     row(w("반사 좌우차","Reflection gap"),Math.abs(a.reflection),Math.abs(b.reflection),"dB");
   $("moveList").innerHTML=[...to.pair,to.p].map((q,i)=>{
     const old=[...from.pair,from.p][i];
-    return "<div>"+["L","R",w("좌석","Seat")][i]+"　X "+delta(q[0]-old[0])+"　Y "+delta(q[1]-old[1])+" cm</div>";
+    return "<div>"+["L","R",w("좌석","Seat")][i]+"　"+moves(q[0]-old[0],q[1]-old[1])+"</div>";
   }).join("")+"<div>"+w("안쪽 각도","Toe-in")+"　"+A.toe+"° → 30°</div>";
   $("rigA").classList.toggle("on",!design.side);
   $("rigB").classList.toggle("on",!!design.side);
@@ -2622,7 +2682,7 @@ function initDesign(){
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
     $("closePanel").click();$("home").click();$("plan").click();recommend();
-    if(desktopView.matches)deskJump("proposal");else $("proposal").scrollIntoView({block:"nearest"});
+    if(desktopView.matches)deskJump("proposal");else $("scene").scrollIntoView({block:"start"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();
@@ -2837,7 +2897,12 @@ function loadRecording(name){
     return new Blob(parts).arrayBuffer();
   })();
   recordingJobs.set(name,job);
-  job.catch(()=>recordingJobs.delete(name)).finally(()=>showLoading(null));
+  job.catch(()=>{
+    recordingJobs.delete(name);
+    if(name!==$("sound").value)return;
+    $("error").textContent=words("녹음을 불러오지 못했습니다. 인터넷 연결을 확인하거나 박수를 골라 보세요.","The recording could not be loaded. Check your connection or choose Clap.","録音を読み込めませんでした。通信を確認するか、拍手を選んでください。");
+    $("error").scrollIntoView({block:"nearest"});
+  }).finally(()=>showLoading(null));
   return job;
 }
 function showLoading(name,size,total){
@@ -3653,8 +3718,15 @@ async function measureSweep(channel){
     };
     next();
   }catch(err){
-    if(!done){stop();status.textContent=phone&&err.name==="NotAllowedError"?
-      Q("Safari 페이지 메뉴 → 웹사이트 설정 → 마이크 허용 후 다시 시도하세요.","Safari page menu → Website Settings → Allow Microphone, then retry.","Safari のサイト設定でマイクを許可し、再試行してください。"):W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
+    if(!done){
+      stop();
+      status.textContent=err.name==="NotAllowedError"?
+        Q("마이크가 막혀 있습니다. 브라우저의 사이트 설정에서 이 페이지의 마이크를 허용한 뒤 다시 누르세요.","The microphone is blocked. Allow it for this page in the browser's site settings, then press start again.","マイクがブロックされています。ブラウザーのサイト設定でこのページのマイクを許可してから、もう一度押してください。"):
+        err.name==="NotFoundError"?
+        Q("마이크를 찾지 못했습니다. 마이크를 연결하거나 휴대폰에서 이 페이지를 여세요.","No microphone found. Connect one, or open this page on a phone.","マイクが見つかりません。マイクを接続するか、スマホでこのページを開いてください。"):
+        Q("마이크를 열지 못했습니다. 다른 앱이 쓰고 있는지, 주소가 https로 시작하는지 확인하세요.","The microphone could not be opened. Check that no other app is using it and that the address starts with https.","マイクを開けませんでした。ほかのアプリが使用中でないか、アドレスがhttpsで始まるか確認してください。");
+      (phone?$("quickStart"):button).scrollIntoView({block:"center"});
+    }
   }
 }
 function showReading(){
@@ -4028,7 +4100,7 @@ function roomForm(){
   const dims=["widthM","depthM","heightM"];
   const room=data.cfg.size;
   const {pair,p}=layout();
-  const names=W(["가로","깊이","높이"],["Width","Depth","Height"]);
+  const names=W(["앞뒤 길이","좌우 폭","높이"],["Front–back","Left–right","Height"]);
   const input=(id,val,min,max,step,title)=>`<label>${title}<input required type="number" id="${id}" inputmode="decimal" value="${fixed(val)}" min="${min}" max="${max}" step="${step}"></label>`;
   el.innerHTML=`<summary>${W("내 방 설정","My room")} · ${room.join(" × ")} m</summary>
     <form id="roomFit">
@@ -4327,7 +4399,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab .steps b{display:block;font-size:16px;color:var(--mint)}
 #lab .phoneLang{float:right}
 #labBody.phoneOnly #runProgress{display:none!important}
-#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){position:sticky;bottom:0;z-index:1;background:var(--panel);border-color:var(--edge)}
+#labBody.phoneOnly #autoPanel{position:sticky;bottom:0;z-index:1;background:var(--panel);border-color:var(--edge)}
 #labBody.phoneOnly #autoPanel #micStatus{color:inherit}
 #labBody.phoneOnly #autoPanel:has(#micStatus:empty){display:none}
 #labBody.phoneOnly:has(#spotMap[open]) #quickStart,#labBody.phoneOnly:has(#abortSweep:not([hidden])) #quickStart{display:none}
@@ -4708,7 +4780,7 @@ function openDraft(){
   let plan=structuredClone(design.plan),size=data.cfg.size.slice(),mode=0,drag=null,selection=null;
   const remember=()=>{history.push(structuredClone({plan,size}));if(history.length>40)history.shift()};
   const tools=Array.from($("toolsPlan").children);
-  const labels=W(["가로","깊이","높이"],["Width","Depth","Height"]);
+  const labels=W(["앞뒤 길이","좌우 폭","높이"],["Front–back","Left–right","Height"]);
   const fields=["widthM","depthM","heightM"].map((id,i)=>{
     const label=document.createElement("label");
     label.innerHTML=`${labels[i]} · m<input id="dimension${i}" type="number" inputmode="decimal" step="${$(id).step}" min="${$(id).min}" max="${$(id).max}" value="${size[i]}">`;
@@ -4826,6 +4898,9 @@ function openDraft(){
         c.fillStyle="#e3eef8";c.fillText(fixed(e.len,1)+" m",(a[0]+b[0])/2-e.normal[0]*31,(a[1]+b[1])/2-e.normal[1]*31+8);
       }
     }
+    // The drawing lies on its side: the speaker wall is on the left.
+    c.save();c.translate(x+44,y+size[1]*s/2);c.rotate(-Math.PI/2);
+    c.font="600 34px system-ui";c.fillStyle="#b3c6c6";c.fillText(W("앞쪽 · 스피커","Front · speakers","前 · スピーカー"),0,0);c.restore();
     g.points.forEach((q,i)=>{
       c.fillStyle=selection?.list==="points"&&selection.i===i?"#ffb96b":"#80f4d6";
       c.beginPath();c.arc(...point(q),15,0,7);c.fill();
@@ -5060,14 +5135,17 @@ async function audio() {
     try {node?.stop()} catch {}
     node=null;
     paintPlay();
-    $("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
+    // A recording that did not arrive has its own message.
+    if(!$("error").textContent)$("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
   }
 }
 $("play").onclick = () => {
   playing = !playing;
+  $("error").textContent="";
   audio();
 };
 $("sound").onchange = () => {
+  $("error").textContent="";
   if(spatial())studioChoice=$("sound").value;
   else monoChoice=$("sound").value;
   trackInfo();
@@ -5132,7 +5210,7 @@ function geometry(i) {
         j,
         bounce,
         m,
-        name: ["왼쪽 벽", "오른쪽 벽", "뒤쪽 벽", "앞쪽 벽", "바닥", "천장"][
+        name: ["앞쪽 벽", "뒤쪽 벽", "오른쪽 벽", "왼쪽 벽", "바닥", "천장"][
           2 * j + Number(!!wall)
         ],
         delay: ((m - dist) * 1000) / 343,
@@ -5420,6 +5498,7 @@ function init(d) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   show(pins[0]);
+  keepRoom();
   window.onresize = () => {
     mapView();
     chart();
@@ -5541,8 +5620,8 @@ const labels = {
     "The map compares six first reflections with the direct sound. Solid line = direct. Dashed lines = reflections. Plan view shows four walls.",
   "합성 결과이며 실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.":
     "Synthetic model. No measurements, low-frequency modes or individual hearing responses.",
-  폭: "Width",
-  깊이: "Depth",
+  "앞뒤 길이": "Front–back",
+  "좌우 폭": "Left–right",
   높이: "Height",
   "귀 높이": "Ear",
   콘크리트: "Concrete",
@@ -5624,7 +5703,7 @@ function setLanguage(value) {
   const url = new URL(location.href);
   if (url.searchParams.has("lang")) {
     url.searchParams.set("lang", value);
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   }
   language();
 }
@@ -5806,23 +5885,33 @@ function openTools() {
   reachDrawing();
   $("map").style.cursor = "";
   clearArrival();
-  if (location.hash.length < 2) history.replaceState(null, "", "#tools");
+  if (data) modeChange("phones");
+  else stage.mode = "phones";
+  if (location.hash.length < 2) history.pushState({ tools: true }, "", "#tools");
   if (seat != null) refreshStage();
 }
-function closeTools() {
+function showQuestion() {
   if ($("lab").open) $("lab").close();
   $("closePanel").click();
   if (document.body.classList.contains("wide")) $("focus").click();
-  if (stage.mode !== "phones") modeChange("phones");
+  if (stage.mode !== "room") modeChange("room");
   $("iso").click();
   Object.assign(stage, { yaw: 0, solo: "both" });
   $("spin").classList.remove("on");
   document.body.classList.add("ask");
   reachDrawing();
-  history.replaceState(null, "", location.pathname + location.search);
   scrollTo(0, 0);
   refreshStage();
 }
+// The browser's Back does the same as the button.
+function closeTools() {
+  showQuestion();
+  if (history.state?.tools) history.back();
+  else history.replaceState(null, "", location.pathname + location.search);
+}
+addEventListener("popstate", () => {
+  if (location.hash.length < 2 && !asking() && data) showQuestion();
+});
 $("openTools").onclick = () => {
   openTools();
   $("closeTools").focus({ preventScroll: true });
