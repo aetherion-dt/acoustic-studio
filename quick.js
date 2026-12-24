@@ -238,7 +238,7 @@ document.head.insertAdjacentHTML("beforeend",`<style>
 #lab .steps b{display:block;font-size:16px;color:var(--mint)}
 #lab .phoneLang{float:right}
 #labBody.phoneOnly #runProgress{display:none!important}
-#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){position:sticky;bottom:0;z-index:1;background:var(--panel);border-color:var(--edge)}
+#labBody.phoneOnly #autoPanel{position:sticky;bottom:0;z-index:1;background:var(--panel);border-color:var(--edge)}
 #labBody.phoneOnly #autoPanel #micStatus{color:inherit}
 #labBody.phoneOnly #autoPanel:has(#micStatus:empty){display:none}
 #labBody.phoneOnly:has(#spotMap[open]) #quickStart,#labBody.phoneOnly:has(#abortSweep:not([hidden])) #quickStart{display:none}

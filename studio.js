@@ -72,14 +72,17 @@ async function audio() {
     try {node?.stop()} catch {}
     node=null;
     paintPlay();
-    $("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
+    // A recording that did not arrive has its own message.
+    if(!$("error").textContent)$("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
   }
 }
 $("play").onclick = () => {
   playing = !playing;
+  $("error").textContent="";
   audio();
 };
 $("sound").onchange = () => {
+  $("error").textContent="";
   if(spatial())studioChoice=$("sound").value;
   else monoChoice=$("sound").value;
   trackInfo();

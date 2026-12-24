@@ -146,7 +146,7 @@
 
     /* Full tool around the drawing */
     body:not([data-listen="mono"]) :is(.monoOnly, #ir, #csv, #legend, #speaker label:nth-child(-n + 2)),
-    body[data-listen="mono"] :is(.stageOnly, .lab > :not(.player):not(#loading)),
+    body[data-listen="mono"] :is(.stageOnly, .lab > :not(.player):not(#loading):not(#error)),
     body:not([data-listen="phones"]) .phones,
     body:not([data-listen="dry"]) .dry,
     body:not([data-listen="room"]) .room,
@@ -345,6 +345,7 @@
       #deskScroll > :is(#trackInfo, footer) { padding: 0 6px; }
       main > #lab[open] { grid-area: 2 / 2 / 4 / 3; position: static; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; z-index: 5; overflow: auto; }
       main:has(> #lab[open]) :is(.lab, #deskSide) { visibility: hidden; }
+      main:has(> #lab[open]) #error { visibility: visible; }
       #error { position: fixed; bottom: 18px; left: 40px; z-index: 8; padding: 8px 12px; background: var(--panel); border: 1px solid var(--bad); border-radius: 8px; }
       .wide #scene, .wide #view { grid-column: 1 / -1 !important; }
       .wide :is(.lab, #deskSide) { display: none; }
@@ -455,6 +456,7 @@
         <option value="prism">유리 종 · 합성</option>
         <option value="guitar">기타 현</option></select></div>
       <div id="loading" data-local hidden><span></span><progress max="1"></progress></div>
+      <div id="error" role="alert"></div>
       <p id="credit" data-local></p>
       <p id="tip" data-local><span class="ko">헤드폰을 쓰면 차이가 더 잘 들립니다.</span><span class="en">The difference is clearer on headphones.</span><span class="ja">ヘッドホンを使うと違いがよく分かります。</span></p>
       <p id="modelNote" data-local><span class="ko">직선 거리로만 계산한 단순 모델 · 실측값 아님</span><span class="en">Simplified model · straight paths · not measured</span><span class="ja">直線距離だけの簡易モデル · 実測値ではありません</span></p>
@@ -644,7 +646,6 @@
       </table>
     </section>
   </main>
-  <div id="error" role="alert"></div>
   <footer class="stageOnly">공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.</footer>
   <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,

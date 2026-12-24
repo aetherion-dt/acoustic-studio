@@ -127,7 +127,12 @@ function loadRecording(name){
     return new Blob(parts).arrayBuffer();
   })();
   recordingJobs.set(name,job);
-  job.catch(()=>recordingJobs.delete(name)).finally(()=>showLoading(null));
+  job.catch(()=>{
+    recordingJobs.delete(name);
+    if(name!==$("sound").value)return;
+    $("error").textContent=words("녹음을 불러오지 못했습니다. 인터넷 연결을 확인하거나 박수를 골라 보세요.","The recording could not be loaded. Check your connection or choose Clap.","録音を読み込めませんでした。通信を確認するか、拍手を選んでください。");
+    $("error").scrollIntoView({block:"nearest"});
+  }).finally(()=>showLoading(null));
   return job;
 }
 function showLoading(name,size,total){

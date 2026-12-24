@@ -729,8 +729,15 @@ async function measureSweep(channel){
     };
     next();
   }catch(err){
-    if(!done){stop();status.textContent=phone&&err.name==="NotAllowedError"?
-      Q("Safari 페이지 메뉴 → 웹사이트 설정 → 마이크 허용 후 다시 시도하세요.","Safari page menu → Website Settings → Allow Microphone, then retry.","Safari のサイト設定でマイクを許可し、再試行してください。"):W("마이크 권한과 HTTPS 환경을 확인하거나 REW 파일을 열어 주세요.","Check HTTPS and microphone access or open a REW file.")}
+    if(!done){
+      stop();
+      status.textContent=err.name==="NotAllowedError"?
+        Q("마이크가 막혀 있습니다. 브라우저의 사이트 설정에서 이 페이지의 마이크를 허용한 뒤 다시 누르세요.","The microphone is blocked. Allow it for this page in the browser's site settings, then press start again.","マイクがブロックされています。ブラウザーのサイト設定でこのページのマイクを許可してから、もう一度押してください。"):
+        err.name==="NotFoundError"?
+        Q("마이크를 찾지 못했습니다. 마이크를 연결하거나 휴대폰에서 이 페이지를 여세요.","No microphone found. Connect one, or open this page on a phone.","マイクが見つかりません。マイクを接続するか、スマホでこのページを開いてください。"):
+        Q("마이크를 열지 못했습니다. 다른 앱이 쓰고 있는지, 주소가 https로 시작하는지 확인하세요.","The microphone could not be opened. Check that no other app is using it and that the address starts with https.","マイクを開けませんでした。ほかのアプリが使用中でないか、アドレスがhttpsで始まるか確認してください。");
+      (phone?$("quickStart"):button).scrollIntoView({block:"center"});
+    }
   }
 }
 function showReading(){

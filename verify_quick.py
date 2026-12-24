@@ -42,6 +42,16 @@ with sync_playwright() as pw:
         p.tap('#phoneLang')
     assert p.evaluate("document.querySelector('#phoneCard').scrollWidth<=document.querySelector('#phoneCard').clientWidth+1")
     p.screenshot(path="output/phone-ready.png",scale="css")
+    # Without a microphone the reason stays on screen with the start button, and names no browser.
+    for name,part in (("NotAllowedError","사이트 설정"),("NotFoundError","찾지 못했습니다")):
+        p.evaluate("""name=>Object.defineProperty(navigator,"mediaDevices",{configurable:true,
+          value:{getUserMedia:async()=>{throw new DOMException("",name)}}})""",name)
+        p.tap('#quickStart')
+        p.wait_for_function('!lab.measuring')
+        assert part in p.inner_text('#micStatus') and "Safari" not in p.inner_text('#micStatus')
+        assert p.evaluate("""()=>["quickStart","micStatus"].every(id=>{
+          const r=$(id).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})""")
+    p.evaluate("$('micStatus').textContent='';$('lab').scrollTop=0")
     assert p.is_visible('#quickStart') and not p.is_visible('#beginSweep')
     assert p.evaluate("""()=>{
       const ir=Float32Array.from({length:550},(_,i)=>Math.exp(-i/60));
