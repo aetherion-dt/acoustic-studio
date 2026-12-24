@@ -561,6 +561,9 @@ function mapView(time = -1) {
   }
   }
   if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
+  // On a PC the camera row and the head slider lie over the lower edge.
+  const floorEnd = !asking() && desktopView.matches
+    ? $("camera").getBoundingClientRect().top - $("map").getBoundingClientRect().top - 10 : h - 6;
   if (!asking()) for (const [pt, value] of [
     [[X / 2, iso && c >= 0 ? Y : 0], X],
     [[!iso || b >= 0 ? X : 0, Y / 2], Y],
@@ -568,7 +571,7 @@ function mapView(time = -1) {
     // Just outside the edge, clear of the floor and of the camera buttons.
     const [x, y] = P(pt), [mx, my] = P([X / 2, Y / 2]), far = Math.hypot(x - mx, y - my) || 1,
       dx = (x - mx) / far, dy = (y - my) / far;
-    const at = [clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, h - 6)];
+    const at = [clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, floorEnd)];
     // An outline keeps the figure readable where the room fills the drawing.
     g.font = "500 14px system-ui"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 4;
     g.strokeStyle = light ? "#eef3f5" : "#17272e"; g.strokeText(value + " m", ...at);

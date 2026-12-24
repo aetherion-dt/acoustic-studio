@@ -142,6 +142,7 @@ with sync_playwright() as pw:
                 assert page.locator("#map").bounding_box() == before
                 press("[data-mode-btn=phones]")
             press("#closeTools")
+            page.wait_for_function("!location.hash")
             assert page.locator("#openTools").is_visible() and page.locator("#map").bounding_box() == before
             # The browser's Back leaves the tools the same way.
             press("#openTools")
@@ -165,6 +166,54 @@ with sync_playwright() as pw:
             assert not page.problems, page.problems
             page.context.close()
     print("Tablet, short phone and phone on its side: passed in three languages")
+
+    # A room built in the tools is still there after a reload. The seat pressed on the first screen is not kept.
+    page = opened(browser, site, 1440, 900)
+    page.click("#offset")
+    page.reload()
+    page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+    assert page.evaluate("sessionStorage.getItem('room')") is None
+    # Both sides of the floor are readable above the bars that lie over the drawing.
+    page.evaluate("""() => {
+      const write = CanvasRenderingContext2D.prototype.fillText;
+      window.sides = {};
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y) { if (/ m$/.test(text)) sides[text] = y; return write.apply(this, arguments); };
+    }""")
+    page.click("#openTools")
+    page.evaluate("mapView()")
+    clear = page.evaluate("$('camera').getBoundingClientRect().top - $('map').getBoundingClientRect().top")
+    sides = page.evaluate("sides")
+    assert sides.keys() == {"6 m", "4 m"} and all(y < clear for y in sides.values()), (sides, clear)
+    page.click("#task01")
+    for i, metres in enumerate(("4", "3")):
+        page.fill(f"#dimension{i}", metres)
+    page.press("#dimension1", "Tab")
+    page.click("#applyPlan")
+    page.reload()
+    page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+    assert page.evaluate("data.cfg.size") == [4, 3, 2.8] and page.locator("#closeTools").is_visible()
+    page.click("#restore")
+    page.reload()
+    page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+    assert page.evaluate("data.cfg.size") == [6, 4, 2.8]
+    assert not page.problems, page.problems
+    page.context.close()
+
+    # A recording that cannot be fetched says so next to the play button, and the clap still plays.
+    for width, height in ((390, 664), (320, 640), (1440, 900)):
+        page = opened(browser, site, width, height)
+        page.route("**/*.flac", lambda route: route.abort())
+        page.click("#align")
+        page.select_option("#sound", "jazz")
+        page.wait_for_function("$('error').textContent && !playing")
+        assert "인터넷" in page.locator("#error").inner_text()
+        inside(page, "#play", "#error")
+        page.select_option("#sound", "clap")
+        assert page.locator("#error").inner_text() == ""
+        page.click("#play")
+        page.wait_for_function("playing && node")
+        page.context.close()
+    print("Kept room, Back and failed recording: passed")
 
     # Loading on a 10 Mbps line: still layout, quick first sound, the large recording only on request.
     for width, height in ((1440, 900), (390, 844)):
@@ -291,6 +340,8 @@ with sync_playwright() as pw:
             page = opened(browser, site, width, 844, locale, is_mobile=True, has_touch=True)
             page.tap("#align")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (locale, width)
+            a, b = (page.locator(seat).bounding_box() for seat in ("#offset", "#align"))
+            assert (a["y"], a["height"]) == (b["y"], b["height"]), (locale, width, a, b)
             small = page.evaluate("""() => [...document.querySelectorAll('body *')].filter(e => e.checkVisibility() &&
               [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14)
               .map(e => e.id || e.tagName)""")
