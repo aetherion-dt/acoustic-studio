@@ -172,10 +172,10 @@ function openTools() {
   clearArrival();
   if (data) modeChange("phones");
   else stage.mode = "phones";
-  if (location.hash.length < 2) history.replaceState(null, "", "#tools");
+  if (location.hash.length < 2) history.pushState({ tools: true }, "", "#tools");
   if (seat != null) refreshStage();
 }
-function closeTools() {
+function showQuestion() {
   if ($("lab").open) $("lab").close();
   $("closePanel").click();
   if (document.body.classList.contains("wide")) $("focus").click();
@@ -185,10 +185,18 @@ function closeTools() {
   $("spin").classList.remove("on");
   document.body.classList.add("ask");
   reachDrawing();
-  history.replaceState(null, "", location.pathname + location.search);
   scrollTo(0, 0);
   refreshStage();
 }
+// The browser's Back does the same as the button.
+function closeTools() {
+  showQuestion();
+  if (history.state?.tools) history.back();
+  else history.replaceState(null, "", location.pathname + location.search);
+}
+addEventListener("popstate", () => {
+  if (location.hash.length < 2 && !asking() && data) showQuestion();
+});
 $("openTools").onclick = () => {
   openTools();
   $("closeTools").focus({ preventScroll: true });

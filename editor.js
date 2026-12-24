@@ -655,12 +655,6 @@ function controls() {
   });
   $("preset").onchange = () => preset($("preset").value);
   $("restore").onclick = () => {design.plan=emptyPlan();design.items=[];design.treated=true;stage.heights=[null,null];stage.earZ=null;stage.pattern=.28;stage.sub.on=false;design.selected=-1;design.compare=null;preset("0"); if(spatial()) resetPair()};
-  const snapshot = () => ({
-    items:structuredClone(design.items),
-    plan:structuredClone(design.plan),rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
-    cfg: structuredClone(data.cfg),
-    coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
-  });
   $("storeRoom").onclick = () => {
     savedRoom = snapshot();
     $("swap").disabled = false;
@@ -669,10 +663,7 @@ function controls() {
   $("swap").onclick = () => {
     const old = savedRoom;
     savedRoom = snapshot();
-    design.plan=old.plan;design.items=old.items;design.selected=-1;design.compare=null;
-    Object.assign(stage,old.rig);design.treated=old.treated;
-    sync(old.cfg);
-    edit(old.coords);
+    applyRoom(old);
   };
   $("theme").onclick = () => {
     theme(!light);
@@ -681,6 +672,39 @@ function controls() {
   theme(preferences.getItem("mode") !== "dark");
   camera();
   sync(data.cfg);
+}
+function snapshot() {
+  return {
+    items:structuredClone(design.items),
+    plan:structuredClone(design.plan),rig:structuredClone({...snapshotRig(),yaw:stage.yaw,sub:stage.sub}),treated:design.treated,
+    cfg: structuredClone(data.cfg),
+    coords: [seat, ...pins].map((i) => data.rows[i].slice(0, 2)),
+    preset: $("preset").value,
+  };
+}
+function applyRoom(old) {
+  design.plan=old.plan;design.items=old.items;design.selected=-1;design.compare=null;
+  Object.assign(stage,old.rig);design.treated=old.treated;
+  sync(old.cfg);
+  edit(old.coords);
+  $("preset").value = old.preset;
+}
+// The room stays with this tab, so a reload brings it back. The seat pressed on the first screen does not.
+function keepRoom() {
+  const room = ({ cfg, plan, items }) => JSON.stringify([cfg, plan, items]);
+  const first = snapshot();
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("room"));
+    if (saved) applyRoom(saved);
+  } catch { /* Start with the default room. */ }
+  addEventListener("pagehide", () => {
+    const now = snapshot();
+    try {
+      if (JSON.stringify(now) === JSON.stringify(first) || (asking() && room(now) === room(first)))
+        sessionStorage.removeItem("room");
+      else sessionStorage.setItem("room", JSON.stringify(now));
+    } catch { /* Storage may be denied. */ }
+  });
 }
 function theme(value) {
   light = value;

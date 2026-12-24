@@ -143,7 +143,11 @@ with sync_playwright() as pw:
                 press("[data-mode-btn=phones]")
             press("#closeTools")
             assert page.locator("#openTools").is_visible() and page.locator("#map").bounding_box() == before
-            assert "#" not in page.url
+            # The browser's Back leaves the tools the same way.
+            press("#openTools")
+            page.go_back()
+            page.wait_for_function("asking() && !location.hash && stage.mode === 'room'")
+            assert page.locator("#openTools").is_visible()
             assert not page.problems, page.problems
             page.context.close()
     print("Question, seats, stop, tools: passed at three sizes")

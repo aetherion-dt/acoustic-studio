@@ -432,6 +432,7 @@ function init(d) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   show(pins[0]);
+  keepRoom();
   window.onresize = () => {
     mapView();
     chart();
@@ -636,7 +637,7 @@ function setLanguage(value) {
   const url = new URL(location.href);
   if (url.searchParams.has("lang")) {
     url.searchParams.set("lang", value);
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
   }
   language();
 }
