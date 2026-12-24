@@ -166,3 +166,17 @@ with sync_playwright() as pw:
         assert not page.errors, page.errors
         browser.close()
         print(width, "passed", flush=True)
+
+    # Safari on a computer draws its own lists 22px high unless the page draws them.
+    browser = pw.webkit.launch()
+    page = browser.new_page(viewport=dict(width=1440, height=900), locale="ko-KR")
+    if not live:
+        page.route(re.compile("^https?:"), local_asset)
+    for link, least in (("/", 2), ("/#tools", 9), ("/rooms/", 2)):
+        page.goto("about:blank")
+        page.goto(domain + link)
+        page.wait_for_function("least => [...document.querySelectorAll('select')].filter(e => e.checkVisibility()).length >= least", arg=least)
+        low = page.evaluate("[...document.querySelectorAll('select')].filter(e => e.checkVisibility() && e.offsetHeight < 40).map(e => e.id + ' ' + e.offsetHeight)")
+        assert not low, (link, low)
+    browser.close()
+    print("lists in Safari's engine passed")

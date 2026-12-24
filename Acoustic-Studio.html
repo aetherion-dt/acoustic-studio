@@ -87,7 +87,9 @@ SOFTWARE.
       touch-action: manipulation;
     }
     .button { display: inline-flex; align-items: center; text-decoration: none; }
-    button:hover, select:hover, .button:hover { background: var(--wash); }
+    /* Safari keeps its own lists 22px high, so the arrow is drawn here */
+    select { appearance: none; -webkit-appearance: none; padding-right: 30px; text-overflow: ellipsis; background: var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23688' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 11px center; }
+    button:hover, select:hover, .button:hover { background-color: var(--wash); }
     button.on, button[aria-pressed="true"], button.active { background: var(--fill); border-color: var(--fill); color: var(--on); }
     button:disabled { opacity: 0.5; cursor: default; }
     :focus-visible { outline: 3px solid #d88a1d; outline-offset: 2px; }
@@ -111,7 +113,7 @@ SOFTWARE.
     #toolTitle { display: none; }
     .settings { display: flex; gap: 6px; flex: none; }
     .settings > * { min-height: 44px; }
-    #lang { width: 86px; padding-inline: 6px; }
+    #lang { width: 86px; padding-inline: 8px 22px; background-position: right 7px center; }
     #theme { width: 44px; padding: 0; font-size: 19px; }
     #guide { padding-inline: 11px; }
     #guidePanel { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: min(440px, 100%); padding: 16px 18px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; }
@@ -222,7 +224,7 @@ SOFTWARE.
     #editor label input[type="range"] { flex: 1; min-width: 0; margin-left: auto; max-width: 62%; min-height: 40px; }
     #editor label output { width: 62px; text-align: right; }
     #editor label select { margin-left: auto; min-width: 0; max-width: 62%; }
-    #surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+    #surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 14px; }
     #pairEdit label:nth-child(-n + 2) { color: var(--mint); }
     #pairEdit label:nth-child(n + 3) { color: var(--warm); }
     #snap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
