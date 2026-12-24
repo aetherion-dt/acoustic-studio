@@ -9,6 +9,7 @@ parser.add_argument("--live", action="store_true")
 live = parser.parse_args().live
 domain = "https://acoustic.atrn.ai"
 root = Path("_site").resolve()
+icon_files = ("favicon.ico", "favicon.svg", "apple-touch-icon.png")
 
 def local_asset(route):
     parts = urlsplit(route.request.url)
@@ -40,6 +41,8 @@ with sync_playwright() as pw:
             page.locator("#studioGuide").wait_for()
             assert page.get_attribute("#studioGuide a","href")=="https://labs.atrn.ai/"
             assert page.get_attribute("#studioGuide a:nth-child(2)","href")=="https://atrn.ai/"
+            icons=page.eval_on_selector_all("link[rel=icon],link[rel=apple-touch-icon]","all=>all.map(e=>e.href)")
+            assert icons==[domain+"/"+name for name in icon_files],(link,icons)
             assert page.inner_text("#guideStep")
             assert page.evaluate("""[...document.querySelectorAll('#studioGuide a,#guideStep')].every(e=>{
               const r=e.getClientRects()[0];
@@ -49,6 +52,8 @@ with sync_playwright() as pw:
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),(width,link,'overflow')
             assert not errors,errors
 
+        for name in icon_files:
+            assert page.request.get(domain+"/"+name).ok if live else (root/name).stat().st_size
         check("/")
         click("#seatB" if width<=800 else "#align")
         assert page.evaluate("Math.abs(stagePaths().filter(x=>x.wall===-1).map(x=>x.d).reduce((a,b)=>a-b))<1e-6")
@@ -70,6 +75,10 @@ with sync_playwright() as pw:
         click("#lang")
         click("#studioPeer")
         page.wait_for_url(domain+"/")
+        for code,name in (("ko","에테리온 오픈소스"),("en","Aetherion Open Source"),("ja","エテリオンのオープンソース")):
+            for link in ("/","/rooms/"):
+                page.goto(domain+link+"?lang="+code)
+                assert page.inner_text("#studioGuide a")=="← "+name,(link,code)
         for role in ("desk","owner","field","staff","guest"):
             check("/rooms/?scale=campus&role="+role)
         page.goto(domain+"/#measure")

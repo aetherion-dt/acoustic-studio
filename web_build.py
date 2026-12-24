@@ -16,10 +16,17 @@ def build():
         return match[1] + ':{file:"' + name + '"'
     html,count = re.subn(r'(\w+):\{file:"data:audio/flac;base64,([^"]+)"',split,html)
     assert count == 5
+    icons = ("favicon.ico", "favicon.svg", "apple-touch-icon.png")
+    for name in icons:
+        (out/name).write_bytes(Path(name).read_bytes())
+    links = "".join(re.findall(r'\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>', Path("index.html").read_text()))
+    html,count = re.subn(r'\s*<link rel="icon" type="image/svg[+]xml" href="data:[^>]*>', lambda _: links, html, count=1)
+    assert count == 1
     rooms = out / "rooms"
     rooms.mkdir(exist_ok=True)
     source = Path("rooms/index.html")
-    assets = re.findall(r'(?:href|src)="([^"]+)"', source.read_text())
+    assets = [name for name in re.findall(r'(?:href|src)="([^"]+)"', source.read_text())
+              if name.removeprefix("../") not in icons]
     if "campus.js" not in assets:
         raise ValueError("Campus entry point is missing")
     for name in assets:

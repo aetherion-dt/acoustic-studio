@@ -33,7 +33,7 @@ class Demo(SimpleHTTPRequestHandler):
             self.send_error(400)
 
     def send_head(self):
-        if not re.fullmatch(r'/(?:(?:canon|voice|snare|strings|jazz)\.flac|index\.html|repeat\.js|pro\.js|quick\.js|floor\.js|studio\.js|editor\.js|spatial\.js|design\.js|listening\.js|scene\.js|three\.min\.js|output/(?:dry-(?:guitar|clap)\.f32|map\.json|(?:guitar|clap|ir)\d+\.wav))?', urlsplit(self.path).path):
+        if not re.fullmatch(r'/(?:(?:canon|voice|snare|strings|jazz)\.flac|index\.html|repeat\.js|pro\.js|quick\.js|floor\.js|studio\.js|editor\.js|spatial\.js|design\.js|listening\.js|scene\.js|three\.min\.js|favicon\.(?:ico|svg)|apple-touch-icon\.png|output/(?:dry-(?:guitar|clap)\.f32|map\.json|(?:guitar|clap|ir)\d+\.wav))?', urlsplit(self.path).path):
             self.send_error(404)
             return
         return super().send_head()

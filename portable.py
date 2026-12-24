@@ -1,6 +1,7 @@
 """Build a local, self-contained HTML file after simulate.py."""
 import base64
 import json
+import re
 from pathlib import Path
 import numpy as np
 
@@ -35,6 +36,11 @@ function localRender(indices,all){
 }
 """
 html = Path('index.html').read_text()
+# A single file has no neighbours, so its tab icon travels inside it.
+icon = base64.b64encode(Path('favicon.svg').read_bytes()).decode()
+html,count = re.subn(r'(?:\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>)+',
+    '\n  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,'+icon+'">',html,count=1)
+assert count == 1
 html = html.replace('<html lang="ko">','<html lang="ko">\n<!--\n'+Path('LICENSE').read_text()+'-->')
 for name in ['editor','spatial','three.min','scene','design','listening','pro','repeat','quick','floor','studio']:
     script = (bundle if name=='editor' else '') + Path(name+'.js').read_text()
