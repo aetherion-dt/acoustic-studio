@@ -86,6 +86,7 @@
     header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--line); }
     #back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; font-size: 14px; line-height: 1.2; text-decoration: none; text-wrap: balance; }
     #back:hover { text-decoration: underline; }
+    #back, html[lang="ja"] #back { word-break: keep-all; }
     #toolTitle { display: none; }
     .settings { display: flex; gap: 6px; flex: none; }
     .settings > * { min-height: 44px; }
@@ -108,7 +109,7 @@
     .ask #map { cursor: default; touch-action: pan-y; }
     #map:active { cursor: grabbing; }
     #map[data-mode="pan"] { cursor: move; }
-    #slowClock { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; pointer-events: none; }
+    #slowClock { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; pointer-events: none; }
     .lab, #editor, #comparePanel, #pathsPanel, .panel, #analytics, .abGrid { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
     .lab { display: grid; gap: 10px; }
     .lab .choices { display: grid; grid-template-columns: 1fr 1fr; }
@@ -230,8 +231,7 @@
     }
     @media (max-width: 760px) {
       body.ask { padding-bottom: 12px; }
-      .ask #map { height: clamp(220px, 32svh, 340px); }
-      body:not(.ask) #map { height: clamp(220px, 32svh, 340px); }
+      #map { height: clamp(200px, 32svh, 340px); }
       #tip { display: none; }
       #modelNote { text-align: center; }
       #ask p { font-size: 14px; line-height: 1.45; }
@@ -247,6 +247,16 @@
       .ears .choices { width: 100%; }
       .ears .choices button { flex: 1; }
     }
+    /* A phone browser with its bars open: keep the stop button on the first screen */
+    @media (max-width: 619px) and (max-height: 760px) {
+      #ask .tail { display: none; }
+      .ask .lab { gap: 6px; }
+      .ask .quick { min-height: 64px; }
+      .ask #offset, .ask #align { min-height: 48px; }
+    }
+    @media (max-width: 619px) and (max-height: 650px) {
+      #ask p { display: none; }
+    }
     @media (max-width: 350px) {
       header { gap: 4px; }
       .settings { gap: 4px; }
@@ -255,7 +265,7 @@
       #guide { padding-inline: 7px; }
     }
     @media (min-width: 620px) and (max-width: 980px) {
-      #map { height: clamp(260px, 42svh, 560px); }
+      #map { height: clamp(260px, max(42svh, 100svh - 596px), 640px); }
     }
     /* A phone on its side: drawing and answer next to each other */
     @media (min-width: 620px) and (max-height: 559px) {
@@ -330,6 +340,17 @@
       .wide #scene, .wide #view { grid-column: 1 / -1 !important; }
       .wide :is(.lab, #deskSide) { display: none; }
       [data-listen="mono"] :is(#labDock, #designNav) { display: none; }
+      @media (min-height: 840px) {
+        .ask .lab { gap: 20px; }
+        .ask :is(#offset, #align) { min-height: 92px; font-size: 19px; }
+        .ask #times { gap: 12px; }
+        .ask .arrival { font-size: 16px; }
+        .ask .arrival .bar { height: 20px; border-radius: 8px; }
+        .ask .arrival .bar span { border-radius: 8px; }
+        .ask .arrival output { font-size: 30px; line-height: 1.15; }
+        .ask #action { font-size: 16px; }
+        .ask :is(#play, #sound) { min-height: 52px; font-size: 16px; }
+      }
       @media (max-height: 760px) {
         .lab { padding: 12px 14px; gap: 10px; }
         .ask :is(#offset, #align) { min-height: 60px; }
@@ -364,7 +385,7 @@
     })();
   </script>
   <header>
-    <a id="back" data-local href="https://labs.atrn.ai/"><span aria-hidden="true">←</span><span class="ko">에테리온 오픈소스</span><span class="en">Aetherion Open Source</span><span class="ja">エテリオンのオープンソース</span></a>
+    <a id="back" data-local href="https://labs.atrn.ai/"><span aria-hidden="true">←</span><span class="ko">에테리온 오픈소스</span><span class="en">Aetherion Open Source</span><span class="ja">エテリオンの<wbr>オープンソース</span></a>
     <strong id="toolTitle">공간 음향 스튜디오</strong>
     <div class="settings" data-local>
       <select id="lang" aria-label="언어 · Language · 言語"><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select>
@@ -387,7 +408,7 @@
   <section id="ask" data-local>
     <div class="stageOnly">
       <h1><span class="ko">가운데를 벗어나 앉으면 왜 소리가 한쪽으로 쏠릴까요?</span><span class="en">Why does sound pull to one side when you sit off-centre?</span><span class="ja">真ん中からずれて座ると、なぜ音は片側に寄るのでしょう？</span></h1>
-      <p><span class="ko">두 스피커가 같은 순간에 소리를 냅니다. 자리를 눌러 어느 쪽이 먼저 귀에 닿는지 보세요.</span><span class="en">Both speakers start at the same moment. Pick a seat to see which one reaches an ear first.</span><span class="ja">2つのスピーカーが同じ瞬間に音を出します。席を押して、どちらが先に耳へ届くか見てください。</span></p>
+      <p><span class="ko">두 스피커가 같은 순간에 소리를 냅니다. <span class="tail">자리를 눌러 어느 쪽이 먼저 귀에 닿는지 보세요.</span></span><span class="en">Both speakers start at the same moment. <span class="tail">Pick a seat to see which one reaches an ear first.</span></span><span class="ja">2つのスピーカーが同じ瞬間に音を出します。<span class="tail">席を押して、どちらが先に耳へ届くか見てください。</span></span></p>
     </div>
     <div class="monoOnly">
       <h1><span class="ko">자리에 따라 벽에서 돌아온 소리가 얼마나 다를까요?</span><span class="en">How much do wall reflections change from seat to seat?</span><span class="ja">席によって、壁からの反射音はどれだけ変わるのでしょう？</span></h1>
@@ -396,8 +417,8 @@
   </section>
   <main>
     <section id="scene" data-local>
-      <canvas id="map" tabindex="0" role="img" aria-label="Room"></canvas>
-      <span id="slowClock"></span>
+      <canvas id="map" tabindex="-1" role="img" aria-label="Room"></canvas>
+      <span id="slowClock"><span class="ko">방을 그리는 중…</span><span class="en">Drawing the room…</span><span class="ja">部屋を描いています…</span></span>
     </section>
     <section class="lab">
       <div class="choices" data-local>
@@ -425,6 +446,22 @@
       <p id="modelNote" data-local><span class="ko">직선 거리로만 계산한 단순 모델 · 실측값 아님</span><span class="en">Simplified model · straight paths · not measured</span><span class="ja">直線距離だけの簡易モデル · 実測値ではありません</span></p>
       <button id="openTools" data-local><span class="ko">전체 도구 열기</span><span class="en">Open the full tool</span><span class="ja">すべてのツールを開く</span></button>
     </section>
+    <script>
+      /* A press can come before the rest of the page has arrived. Show it at once and keep it for first.js. */
+      const early = {
+        press(event) {
+          const button = event.target.closest("#offset, #align, #play"), box = document.getElementById("loading");
+          if (!button) return;
+          early.id = button.id;
+          /* Phones allow sound only when it is set up inside the press. */
+          try { early.sound ||= new AudioContext(); } catch {}
+          for (const id of ["offset", "align"]) document.getElementById(id).classList.toggle("on", id === button.id);
+          box.firstElementChild.textContent = { ko: "불러오는 중…", en: "Loading…", ja: "読み込み中…" }[document.documentElement.lang];
+          box.hidden = false;
+        },
+      };
+      addEventListener("click", early.press, true);
+    </script>
     <div id="trackInfo" data-local></div>
     <div id="bench">
       <div id="labDock" class="stageOnly" data-local></div>

@@ -566,7 +566,11 @@ function mapView(time = -1) {
     // Just outside the edge, clear of the floor and of the camera buttons.
     const [x, y] = P(pt), [mx, my] = P([X / 2, Y / 2]), far = Math.hypot(x - mx, y - my) || 1,
       dx = (x - mx) / far, dy = (y - my) / far;
-    text(value + " m", clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, h - 6), ink);
+    const at = [clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, h - 6)];
+    // An outline keeps the figure readable where the room fills the drawing.
+    g.font = "500 14px system-ui"; g.textAlign = "center"; g.lineJoin = "round"; g.lineWidth = 4;
+    g.strokeStyle = light ? "#eef3f5" : "#17272e"; g.strokeText(value + " m", ...at);
+    text(value + " m", ...at, ink);
   }
 }
 const ids = ["widthM", "depthM", "heightM", "sx", "sy", "sz", "ear"];

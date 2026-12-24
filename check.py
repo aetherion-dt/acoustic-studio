@@ -2,6 +2,7 @@
 from pathlib import Path
 import base64
 import json
+import re
 import numpy as np
 import subprocess
 import sys
@@ -34,9 +35,11 @@ assert b'MIT License' in release
 # Keep code and layout byte-identical and compare just the numeric payloads with tolerance.
 def split_bundle(blob):
     head, body = blob.split(b"const offlineData=", 1)
-    model, body = body.split(b",rawDry=", 1)
-    audio, tail = body.split(b",workerSource=", 1)
-    return head, tail, json.loads(model), json.loads(audio)
+    model, body = body.split(b",workerSource=", 1)
+    sound = rb'rawArrived[(]"([a-z]+)","([^"]+)"[)]'
+    audio = dict(re.findall(sound, body))
+    assert audio
+    return head, re.sub(sound, b"", body), json.loads(model), audio
 
 
 h1, t1, m1, a1 = split_bundle(release)

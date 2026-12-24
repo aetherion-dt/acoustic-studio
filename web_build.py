@@ -41,10 +41,10 @@ def build():
     (out/card).write_bytes(Path(card).read_bytes())
     (out/"app.webmanifest").write_text(json.dumps({
         "name":"Acoustic Studio","short_name":"Acoustic","start_url":"/#measure",
-        "display":"standalone","background_color":"#0b1930","theme_color":"#0b1930",
+        "display":"standalone","background_color":"#fcfcfa","theme_color":"#fcfcfa",
         "icons":[{"src":"/studio.svg","sizes":"any","type":"image/svg+xml"}]
     }))
-    (out/"studio.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#0b1930"/><path d="M24 56v16m20-36v56m20-74v92m20-68v44m20-30v16" stroke="#63eed0" stroke-width="10" stroke-linecap="round"/></svg>')
+    (out/"studio.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#00675f"/><path d="M24 56v16m20-36v56m20-74v92m20-68v44m20-30v16" stroke="#fff" stroke-width="10" stroke-linecap="round"/></svg>')
     html,count = re.subn(r'href="https://acoustic[.]atrn[.]ai/rooms/', 'href="/rooms/', html)
     assert count == 1
     meta = f'''<link rel="manifest" href="/app.webmanifest">
@@ -56,7 +56,8 @@ def build():
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <meta property="og:description" content="Compare room decay by phone and test stereo layouts in 3D. 휴대폰으로 울림을 비교하세요. スマホで響きを比較できます。">'''
+  <meta property="og:description" content="Pick a seat and see which speaker reaches your ear first. 자리를 눌러 어느 스피커 소리가 먼저 귀에 닿는지 보세요. 席を押すと、どちらのスピーカーの音が先に耳へ届くか分かります。">
+  <meta name="description" content="Pick a seat and see which speaker reaches your ear first. 자리를 눌러 어느 스피커 소리가 먼저 귀에 닿는지 보세요. 席を押すと、どちらのスピーカーの音が先に耳へ届くか分かります。">'''
     (out/"index.html").write_text(html.replace("</title>", "</title>\n  "+meta, 1))
 
 if __name__ == "__main__":

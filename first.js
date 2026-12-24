@@ -9,10 +9,13 @@ function frameQuestion(w, h) {
   az = Math.PI / 2;
   tilt = 0.92;
   panX = 0;
-  const tall = X * Math.sin(tilt) + Z * Math.cos(tilt),
+  // A low drawing leaves out the empty floor behind the seats and the top of the wall.
+  const low = h < 300, seats = seatPoints() || [],
+    back = low && seats.length ? Math.min(X, Math.max(...seats.map((q) => q[0])) + 1.1) : X, wall = low ? Z * 0.82 : Z,
+    up = Math.sin(tilt), over = Math.cos(tilt), tall = back * up + wall * over,
     base = Math.min((w - 46) / Math.hypot(X, Y), (h - 34) / Math.hypot(X, Y, Z));
   zoom = clamp(Math.min((w - 40) / (Y + 0.6), (h - 16) / tall) / base, 0.55, 3);
-  panY = 0;
+  panY = zoom * base * ((X - back) * up + (wall - Z) * over) / 2;
 }
 
 // Arrival rows next to the seat buttons. A row fills while its sound is on the way.
@@ -127,7 +130,7 @@ function drawSeats({ g, P, face, furniture }) {
   stage.view = pair.map((s, i) => {
     const [x, y] = P([s[0], s[1], s[2] + 0.5]);
     chip(words(["왼쪽 스피커", "오른쪽 스피커"], ["Left speaker", "Right speaker"], ["左スピーカー", "右スピーカー"])[i],
-      x + (i ? 1 : -1) * 34 * big, y - 8 * big, light ? "#ffffffee" : "#15242aee", colors[i]);
+      x + (i ? 1 : -1) * 34 * big, y - 4 * big, light ? "#ffffffee" : "#15242aee", colors[i]);
     return [x, y];
   });
   // Head from above, nose toward the speakers. An ear lights up when its sound arrives.
@@ -158,10 +161,13 @@ $("map").addEventListener("pointermove", (event) => {
   $("map").style.cursor = near ? "pointer" : "";
 });
 
+// On the first screen the two buttons do everything the drawing does, so the keyboard skips it.
+const reachDrawing = () => { $("map").tabIndex = asking() ? -1 : 0; };
 // The tools open around the drawing. The room keeps its place and its angle.
 function openTools() {
   if (!asking()) return;
   document.body.classList.remove("ask");
+  reachDrawing();
   $("map").style.cursor = "";
   clearArrival();
   if (location.hash.length < 2) history.replaceState(null, "", "#tools");
@@ -176,6 +182,7 @@ function closeTools() {
   Object.assign(stage, { yaw: 0, solo: "both" });
   $("spin").classList.remove("on");
   document.body.classList.add("ask");
+  reachDrawing();
   history.replaceState(null, "", location.pathname + location.search);
   scrollTo(0, 0);
   refreshStage();
@@ -221,5 +228,11 @@ function followAddress() {
 }
 addEventListener("hashchange", followAddress);
 language();
-start();
+reachDrawing();
+start().then(() => {
+  // Answer a press that came while the page was still arriving.
+  removeEventListener("click", early.press, true);
+  showLoading(null);
+  if (early.id && data) $(early.id).click();
+});
 followAddress();

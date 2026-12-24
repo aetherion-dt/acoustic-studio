@@ -112,7 +112,7 @@ function report() {
     ? [gap<.01?words("두 스피커 소리가 동시에 닿습니다","Both speakers arrive together","2つのスピーカーの音が同時に届きます")
               :words("두 스피커 소리가 거의 함께 닿습니다","Both speakers arrive almost together","2つのスピーカーの音がほぼ同時に届きます"),
        words("어느 쪽도 앞서지 않아 두 스피커의 가운데에서 들립니다.","Neither side is ahead, so you hear the sound midway between the speakers.","どちらも先にならないため、2つのスピーカーの真ん中から聞こえます。")]
-    : [words(side+" 스피커가 "+gap.toFixed(2)+" ms 먼저 닿습니다","The "+side+" speaker arrives "+gap.toFixed(2)+" ms earlier",side+"のスピーカーが"+gap.toFixed(2)+" ms早く届きます"),
+    : [words(side+" 스피커가 "+gap.toFixed(2)+" ms 먼저 닿습니다",(first?"Right":"Left")+" speaker first, by "+gap.toFixed(2)+" ms",side+"のスピーカーが"+gap.toFixed(2)+" ms早く届きます"),
        words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+side+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+side+".","音は先に届いた側で鳴っているように聞こえます。そのため"+side+"に寄ります。")];
   for(const [id,value] of [["finding",finding],["action",action]])
     if($(id).textContent!==value) $(id).textContent=value;
@@ -237,8 +237,8 @@ async function dryLoop(name) {
     stage.buffers.set(name,buf);
     return buf;
   }
-  const samples=typeof rawDry!=="undefined"
-    ? new Float32Array(Uint8Array.from(atob(rawDry[name]),c=>c.charCodeAt(0)).buffer)
+  const samples=typeof rawSound==="function"
+    ? new Float32Array(Uint8Array.from(atob(await rawSound(name)),c=>c.charCodeAt(0)).buffer)
     : new Float32Array(await (await fetch("output/dry-"+name+".f32")).arrayBuffer());
   const buf=ctx.createBuffer(1,samples.length,24000);
   let peak=0,sum=0;

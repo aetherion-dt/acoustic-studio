@@ -27,7 +27,7 @@ async function audio() {
     return;
   }
   if (!ctx) {
-    ctx = new AudioContext();
+    ctx = early.sound || new AudioContext();
     epoch = ctx.currentTime;
   }
   await ctx.resume();
@@ -363,6 +363,7 @@ function init(d) {
     requestAnimationFrame(step);
   };
   $("map").onkeydown = (e) => {
+    if (asking()) return;
     const delta = {
       ArrowLeft: [-1, 0],
       ArrowRight: [1, 0],
@@ -454,20 +455,16 @@ const labels = {
   "스테레오": "Stereo",
   "헤드폰 3D": "Headphones",
   "모노 분석": "Mono lab",
-  "어디에 앉으면 좌우 소리가 동시에 도착할까요?": "Where do both speakers reach you at the same time?",
   "헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.": "Use headphones and compare both seats.",
   "좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.": "Each channel carries one speaker and its first reflections.",
   "공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.": "Dry source only. Room and seat changes do not affect this sound.",
   "재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.": "Press play and tap the floor. This mode analyses reflections from one speaker.",
   "바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동": "Tap the floor to listen · Drag L, R or your seat in Plan",
-  "왼쪽 자리 듣기": "Hear left seat",
   "방 편집": "Edit room",
-  "같은 거리로 이동": "Equal distances",
   "L만": "L only",
   "R만": "R only",
   "양쪽": "Both",
   "고개 돌리기": "Turn head",
-  "방 크기 · 재질 · 스피커 조절": "Room, materials and speakers",
   "닫기": "Close",
   "스피커 한 쌍": "Speaker pair",
   "배치 복원": "Reset layout",
@@ -476,7 +473,6 @@ const labels = {
   "공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.": "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival times use the straight distance to the nearer ear and were not measured.",
 
   집중: "Focus", 회전: "Spin", 복원: "Reset",
-  "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
   "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
   "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
   "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
@@ -485,8 +481,6 @@ const labels = {
 
   [offlineHelp]: "Open the saved HTML in desktop Chrome with Web Workers enabled.",
   "공간 시뮬레이션": "Simulation",
-  라이트: "Light",
-  다크: "Dark",
   "공간 음향 스튜디오": "Acoustic Studio",
   "음원": "Source",
   "가로 회전 반전": "Invert horizontal drag",
@@ -501,7 +495,6 @@ const labels = {
   박수: "Clap",
   재생: "Play",
   정지: "Stop",
-  "공간 모델": "Room",
   "화면 이동 · Shift 드래그": "Pan · Shift drag",
   이동: "Pan",
   "90배 슬로 모션": "90× slow motion",
@@ -510,7 +503,6 @@ const labels = {
   평면: "Plan",
   경로: "Paths",
   분포: "Map",
-  "좌석 선택, 화살표 키로 이동": "Seat selection, use arrow keys",
   "드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭":
     "Orbit · Scroll to zoom · Drag S · Click floor",
   "집중 보기": "Focus",

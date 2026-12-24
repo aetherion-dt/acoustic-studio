@@ -2,18 +2,27 @@
 
 # Aetherion · Acoustic Studio
 
-**V32 · Compare a change on your phone**<br>
-아이폰으로 내 방의 울림을 비교하고, 3D 공간에서 배치를 바꿔보세요.
+**Pick a seat and see which speaker reaches your ear first**<br>
+자리를 눌러 어느 스피커 소리가 먼저 귀에 닿는지 보세요<br>
+席を押すと、どちらのスピーカーの音が先に耳へ届くか分かります
 
 **[Open live demo · 웹에서 바로 체험 · ブラウザで試す ↗](https://acoustic.atrn.ai/)**
 
 [Offline / 오프라인](#offline)　·　[MIT](LICENSE)　·　[Quick start](#quick-start)　·　[한국어](#한국어)　·　[Model & validation](docs/guide.md)　·　[Room configuration](room.json)
 
-<a href="https://acoustic.atrn.ai/"><img src="acoustic-v26.png" width="960" alt="Acoustic Studio V26 · simulated room, stereo speakers and listening position"></a>
+<a href="https://acoustic.atrn.ai/"><img src="acoustic-v26.png" width="960" alt="A room with two speakers. From seat A the left sound arrives after 8.75 ms and the right after 10.44 ms"></a>
 
 **WebGL room　·　Stereo A/B　·　Headphone HRTF　·　Acoustic estimates**
 
 </div>
+
+### Two seats, one clap · 두 자리, 박수 한 번 · 2つの席と1回の拍手
+
+The page opens on one question: why does sound pull to one side when you sit off-centre? Press **A** for the left seat, then **B** for the middle seat. The clap keeps playing and only the seat changes. In the default room the left speaker reaches the nearer ear after **8.75 ms** and the right one after **10.44 ms**, so the left is **1.69 ms earlier**. From the middle seat, **1 m** to the right, both take **9.18 ms**. The drawing shows the same moment 300 times slower. These times are straight distances divided by 343 m/s, not measurements. **Open the full tool** keeps the drawing in place and adds room editing, layouts, analysis and the phone check.
+
+첫 화면은 질문 하나로 시작합니다. 가운데를 벗어나 앉으면 왜 소리가 한쪽으로 쏠릴까요? **A**(왼쪽 자리)를 누르고 이어서 **B**(가운데 자리)를 눌러 보세요. 박수 소리는 이어지고 자리만 바뀝니다. 기본 방의 A에서는 왼쪽 스피커 소리가 가까운 귀에 **8.75 ms**, 오른쪽 스피커 소리가 **10.44 ms** 뒤에 닿아 왼쪽이 **1.69 ms** 빠릅니다. 오른쪽으로 **1 m** 옮긴 B에서는 둘 다 **9.18 ms**입니다. 그림은 같은 순간을 300배 느리게 보여 줍니다. 직선 거리를 343 m/s로 나눈 값이며 실측이 아닙니다. **전체 도구 열기**를 누르면 그림은 그대로 두고 방 편집, 배치, 분석, 휴대폰 측정이 열립니다.
+
+最初の画面は、真ん中からずれて座ると音が片側に寄る理由を扱います。**A**（左の席）、続けて**B**（真ん中の席）を押してください。標準の部屋のAでは、左のスピーカーの音が近い方の耳に**8.75 ms**、右の音が**10.44 ms**で届きます。Bではどちらも**9.18 ms**です。直線距離を343 m/sで割った値で、実測値ではありません。
 
 ### Start with your phone · 스마트폰으로 시작하기 · スマホで測定
 
@@ -79,12 +88,6 @@ Motion permission is optional. A missing sensor signal cannot prove the phone is
 The numbers above illustrate the interface using generated curves. They are not microphone measurements.
 
 위 수치는 생성한 곡선으로 검증한 화면 예시입니다. 실제 마이크 측정값이 아닙니다.
-
-The page opens on one question: why does sound pull to one side when you sit off-centre? Press **A** for the left seat, then **B** for the middle seat. The clap keeps playing and only the seat changes. In the default room the left speaker reaches the nearer ear after **8.75 ms** and the right one after **10.44 ms**, so the left is **1.69 ms earlier**. From the middle seat, **1 m** to the right, both take **9.18 ms**. The drawing shows the same moment 300 times slower. These times are straight distances divided by 343 m/s, not measurements. **Open the full tool** keeps the drawing in place and adds room editing, layouts, analysis and the phone check.
-
-첫 화면은 질문 하나로 시작합니다. 가운데를 벗어나 앉으면 왜 소리가 한쪽으로 쏠릴까요? **A**(왼쪽 자리)를 누르고 이어서 **B**(가운데 자리)를 눌러 보세요. 박수 소리는 이어지고 자리만 바뀝니다. 기본 방의 A에서는 왼쪽 스피커 소리가 가까운 귀에 **8.75 ms**, 오른쪽 스피커 소리가 **10.44 ms** 뒤에 닿아 왼쪽이 **1.69 ms** 빠릅니다. 오른쪽으로 **1 m** 옮긴 B에서는 둘 다 **9.18 ms**입니다. 그림은 같은 순간을 300배 느리게 보여 줍니다. 직선 거리를 343 m/s로 나눈 값이며 실측이 아닙니다. **전체 도구 열기**를 누르면 그림은 그대로 두고 방 편집, 배치, 분석, 휴대폰 측정이 열립니다.
-
-最初の画面は、真ん中からずれて座ると音が片側に寄る理由を扱います。**A**（左の席）、続けて**B**（真ん中の席）を押してください。標準の部屋のAでは、左のスピーカーの音が近い方の耳に**8.75 ms**、右の音が**10.44 ms**で届きます。Bではどちらも**9.18 ms**です。直線距離を343 m/sで割った値で、実測値ではありません。
 
 > **Model and measurement.** Measure collects readings. Design can use an optional phone-based decay fit. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
 
@@ -292,8 +295,8 @@ In the default **6 × 4 × 2.8 m** room, moving between these two seats changes 
 
 ### Listening tracks · 테스트 음원
 
-- **Chopin · Canon in F minor, B. 129a** — [Aya Higuchi, piano · Musopen, public domain](https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac). The default [stereo FLAC](canon.flac) preserves the complete 24-bit, 48 kHz recording with tags removed. Dry retains the original recording ambience. The room simulation adds reflections. The MIT license covers the project code.
-  기본 음원은 히구치 아야가 연주한 쇼팽 카논 바단조의 공개 도메인 녹음입니다. 약 43초 전곡으로 원음에도 녹음 공간의 울림이 남아 있습니다. 실제 출력 사양은 기기에 따라 달라집니다.
+- **Chopin · Canon in F minor, B. 129a** — [Aya Higuchi, piano · Musopen, public domain](https://commons.wikimedia.org/wiki/File:Chopin_-_Canon_in_F_minor,_B._129a_(Aya_Higuchi).flac). The page starts with a clap and loads this recording only when it is chosen. The [stereo FLAC](canon.flac) preserves the complete 24-bit, 48 kHz recording with tags removed. Dry retains the original recording ambience. The room simulation adds reflections. The MIT license covers the project code.
+  처음에는 박수 소리가 나오고 이 녹음은 고를 때 불러옵니다. 히구치 아야가 연주한 쇼팽 카논 바단조의 공개 도메인 녹음입니다. 약 43초 전곡으로 원음에도 녹음 공간의 울림이 남아 있습니다. 실제 출력 사양은 기기에 따라 달라집니다.
 | Live recordings · 실연 발췌 | Source and rights · 출처 및 이용 조건 | Segment · 구간 (s) | FLAC |
 |---|---|---:|---|
 | [Jazz · 알토 색소폰 듀오](jazz.flac) | [Buenas noches Blues, Dúo de saxos, hr067](https://archive.org/details/hr067) · Pelayo F. Arrizabalaga & Agustí Martínez · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | 174–198 | 16 bit / 44.1 kHz stereo |
@@ -326,9 +329,9 @@ These excerpts use original WAV (jazz, voice) or FLAC (strings, snare) sources. 
 
 ## Offline / 오프라인 실행
 
-**[Acoustic-Studio.html](Acoustic-Studio.html)** — On GitHub select **Download raw file**, then open the saved HTML in desktop Chrome. No server or package installation is required. Open the saved file in a full browser. File previews can block Web Workers. Use **EN** to switch languages. The file includes synthesized sound and a local Web Worker for sixth-order image sources, frequency analysis and convolution.
+**[Acoustic-Studio.html](Acoustic-Studio.html)** — On GitHub select **Download raw file**, then open the saved HTML in desktop Chrome. No server or package installation is required. Open the saved file in a full browser. File previews can block Web Workers. Choose the language at the top right. The file includes synthesized sound and a local Web Worker for sixth-order image sources, frequency analysis and convolution.
 
-위 파일을 GitHub에서 **Download raw file**로 저장한 뒤 데스크톱 Chrome에서 여세요. 파일 미리보기에서는 음향 계산이 차단될 수 있습니다. 인터넷 연결과 Python 설치 없이 방을 편집하고 소리를 재생할 수 있습니다. 언어 버튼으로 한국어와 영어를 전환합니다.
+위 파일을 GitHub에서 **Download raw file**로 저장한 뒤 데스크톱 Chrome에서 여세요. 파일 미리보기에서는 음향 계산이 차단될 수 있습니다. 인터넷 연결과 Python 설치 없이 방을 편집하고 소리를 재생할 수 있습니다. 언어는 오른쪽 위에서 고릅니다.
 
 The Python implementation below is the numerical reference for Mono lab. The browser uses its own fractional-delay implementation, so small differences are expected. To rebuild the single file, run `.venv/bin/python portable.py` after simulation and copy `output/Acoustic-Studio.html` to the repository root.
 
@@ -347,20 +350,20 @@ uv pip install -r requirements.txt
 
 Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Choose Korean, English or Japanese at the top right. All simulations run locally.
 
-For the original experiment, open **Mono lab**.
+For the original experiment, press **Open the full tool** and choose **Mono lab**.
 
-1. **Listen** — Select 기타 현 (guitar) or 박수 (clap), press 재생 (play) and switch between A and B.
-2. **Explore** — Drag to orbit, scroll to zoom and drag **S** to move the speaker. Click the floor to choose a seat. Toggle 분포 to inspect the floor. Use ↻ for automatic rotation or ⛶ for a larger view.
-3. **Compare rooms** — Press 현재 방 기억, change one wall from plaster to an absorber, then use 이전 방과 교체 to swap rooms. Keep the seat fixed and compare the numeric dB values because each map has its own color scale.
+1. **Listen** — Select **Guitar** or **Clap**, press **Play** and switch between A and B.
+2. **Explore** — Drag to orbit, scroll to zoom and drag **S** to move the speaker. Click the floor to choose a seat. Toggle **Map** to inspect the floor. Use **Spin** for automatic rotation or **Focus** for a larger view.
+3. **Compare rooms** — Press **Store room**, change one wall from plaster to an absorber, then press **Swap rooms**. Keep the seat fixed and compare the numeric dB values because each map has its own color scale.
 
 ## 한국어
 
 위 명령어를 순서대로 실행하고 [로컬 스튜디오](http://127.0.0.1:8742/)를 여세요. 처음 실행할 때 기본 방의 383개 좌석에 대한 합성음과 임펄스 응답을 생성합니다.
 
-기존 실험은 **모노 분석**에서 진행합니다.
+기존 실험은 **전체 도구 열기**를 누르고 **모노 분석**에서 진행합니다.
 
 1. **좌석 비교** — 기타를 재생하고 A와 B를 번갈아 누르세요. 기본 방에서 A는 첫 반사음이 직접음보다 1.13ms 늦게, B는 4.47ms 늦게 도착합니다.
-2. **공간 편집** — 드래그로 방을 돌리고 휠로 확대하세요. S를 끌면 스피커가 이동하고 바닥을 누르면 청취 위치가 바뀝니다. 분포를 끄면 바닥 마감이 보입니다. ↻로 자동 회전하고 ⛶로 화면을 넓힐 수 있습니다.
+2. **공간 편집** — 드래그로 방을 돌리고 휠로 확대하세요. S를 끌면 스피커가 이동하고 바닥을 누르면 청취 위치가 바뀝니다. 분포를 끄면 바닥 마감이 보입니다. **회전**으로 자동 회전하고 **집중**으로 화면을 넓힐 수 있습니다.
 3. **재질 비교** — 현재 방을 기억한 뒤 벽 한 면만 석고에서 흡음 패널로 변경하세요. 이전 방과 교체하면서 같은 자리에서 들어 보세요. 방마다 색상 범위가 달라지므로 수치도 함께 비교하세요.
 
 기본 방의 반사 에너지 비율은 두 좌석에서 **9.11dB** 차이가 납니다. 재생 음량의 차이나 좌석 선호도를 나타내는 값은 아닙니다. 재질별 흡음률은 실험용 예시이며 저역 방 모드와 개인별 청감은 모델에 포함되지 않습니다.

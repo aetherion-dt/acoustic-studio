@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':450,'height':800},device_scale_factor=2)
     errors=[]
     page.on('pageerror',lambda e:print(e,flush=True) or errors.append(str(e)))
-    page.goto('http://127.0.0.1:8742/')
+    page.goto('http://127.0.0.1:8742/?lang=ko#tools')
     page.click('#mono')
     page.wait_for_selector('#a.on', timeout=3000)
 

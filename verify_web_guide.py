@@ -51,7 +51,7 @@ with sync_playwright() as pw:
             page.errors = []
             page.on("pageerror", lambda error: page.errors.append(str(error)))
             if not live:
-                page.route("**/*", local_asset)
+                page.route(re.compile("^https?:"), local_asset)
             return page
         page = opened()
         press = page.tap if mobile else page.click
@@ -134,6 +134,17 @@ with sync_playwright() as pw:
         assert page.evaluate("!document.body.classList.contains('light')") and page.evaluate("document.documentElement.lang") == "ja"
         assert not page.errors, page.errors
         page.context.close()
+
+        # The analysis runs in the background in Safari's engine as well.
+        if width == 390:
+            page = opened()
+            page.goto(domain + "/#tools")
+            page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+            page.tap("#mono")
+            page.evaluate("(() => { const p = document.getElementById('preset'); p.selectedIndex = 2; p.dispatchEvent(new Event('change', {bubbles: true})); })()")
+            page.wait_for_function("preview !== null || document.getElementById('error').textContent", timeout=30000)
+            assert page.inner_text("#error") == "" and not page.errors, page.errors
+            page.context.close()
 
         # The browser language decides on a first visit, English when it is none of the three.
         for locale, code in (("en-US", "en"), ("ja-JP", "ja"), ("fr-FR", "en")):

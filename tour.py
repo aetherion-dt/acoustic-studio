@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     browser = p.chromium.launch(channel="chrome", args=["--disable-gpu"])
     page = browser.new_page(viewport={'width':1280, 'height':750})
-    page.goto('http://127.0.0.1:8742/')
+    page.goto('http://127.0.0.1:8742/?lang=ko#tools')
     page.click('#mono')
     page.wait_for_selector('#a.on')
     page.click('#theme')

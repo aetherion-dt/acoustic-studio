@@ -10,6 +10,7 @@ a{color:var(--mint)}
 header{border-bottom:1px solid var(--line)}
 #back{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px;font-weight:600;line-height:1.2;text-decoration:none;text-wrap:balance}
 #back:hover{text-decoration:underline}
+#back,html[lang=ja] #back{word-break:keep-all}
 .settings{display:flex;gap:6px;flex:none}
 .settings>*{min-height:44px}
 #lang{width:86px;height:44px;padding:0 6px;font-size:14px;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:8px}

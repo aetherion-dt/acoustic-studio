@@ -3,6 +3,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+import gzip
 import json
 import math
 import time
@@ -27,14 +28,24 @@ print({k: [round(ms, 2) for ms, _ in v] for k, v in expected.items()})
 assert abs(expected["align"][0][0] - expected["align"][1][0]) < 1e-9
 assert 1.6 < expected["offset"][1][0] - expected["offset"][0][0] < 1.8
 
+hosted = gzip.compress(Path("_site/index.html").read_bytes(), 6)
 class Quiet(SimpleHTTPRequestHandler):
+    """The page is compressed the way the public host does it."""
     def log_message(self, *_): pass
+    def do_GET(self):
+        if self.path.split("?")[0] != "/":
+            return super().do_GET()
+        self.send_response(200)
+        for name, value in (("Content-Type", "text/html"), ("Content-Encoding", "gzip"), ("Content-Length", str(len(hosted)))):
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(hosted)
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="_site"))
 Thread(target=server.serve_forever, daemon=True).start()
 site = f"http://127.0.0.1:{server.server_port}/"
 release = Path("Acoustic-Studio.html").resolve().as_uri()
 
-VISIBLE = """() => [...document.querySelectorAll('a,button,select,input,summary,canvas[tabindex]')]
+VISIBLE = """() => [...document.querySelectorAll('a,button,select,input,summary,[tabindex="0"]')]
   .filter(e => e.checkVisibility() && e.getClientRects().length).map(e => {
     const r = e.getBoundingClientRect();
     return {id: e.id, tag: e.tagName, w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right};
@@ -76,7 +87,7 @@ with sync_playwright() as pw:
             press = page.tap if phone else page.click
             assert page.locator("h1:visible").count() == 1 and page.locator("h1:visible").inner_text().endswith("?")
             controls = page.evaluate(VISIBLE)
-            assert len(controls) <= 11, [c["id"] or c["tag"] for c in controls]
+            assert len(controls) == 9, [c["id"] or c["tag"] for c in controls]
             assert all(c["h"] >= 40 and c["w"] >= 40 for c in controls), controls
             assert page.evaluate("contexts === 0 && !playing"), "Sound context before a press"
             assert page.locator(".arrival output").all_inner_texts() == ["– ms", "– ms"]
@@ -122,6 +133,20 @@ with sync_playwright() as pw:
             page.context.close()
     print("Question, seats, stop, tools: passed at three sizes")
 
+    # A tablet, a phone whose browser bars are open, and a phone on its side: the answer and the stop button still fit.
+    for width, height in ((820, 1180), (390, 664), (844, 390)):
+        for locale in ("ko-KR", "en-US", "ja-JP"):
+            page = opened(browser, site, width, height, locale, is_mobile=True, has_touch=True, reduced_motion="reduce")
+            for seat in ("offset", "align"):
+                page.tap("#" + seat)
+                page.wait_for_function("playing && !document.querySelector('.arrival output').textContent.includes('…')")
+                inside(page, "#map", "#offset", "#align", "#times", "#finding", "#play")
+            wide, tall = page.evaluate("[document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight]")
+            assert wide <= 0 and (tall <= 0 or height < 800), (width, height, locale, wide, tall)
+            assert not page.problems, page.problems
+            page.context.close()
+    print("Tablet, short phone and phone on its side: passed in three languages")
+
     # Loading on a 10 Mbps line: still layout, quick first sound, the large recording only on request.
     for width, height in ((1440, 900), (390, 844)):
         context = browser.new_context(viewport=dict(width=width, height=height), locale="ko-KR", is_mobile=width < 800, has_touch=width < 800)
@@ -133,10 +158,23 @@ with sync_playwright() as pw:
         line = context.new_cdp_session(page)
         line.send("Network.enable")
         line.send("Network.emulateNetworkConditions", dict(offline=False, latency=40, downloadThroughput=10e6 / 8, uploadThroughput=2e6 / 8))
-        page.goto(site)
-        page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+        # A press on the first frame, before the scripts are here, is shown at once and then answered.
+        page.goto(site, wait_until="commit")
+        page.wait_for_function("document.getElementById('openTools')", polling=10)
+        x, y = page.evaluate("(() => { const r = document.getElementById('align').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()")
+        page.mouse.click(x, y)
+        pressed, held, waiting = page.evaluate("[performance.now(), typeof seat === 'undefined', document.getElementById('loading').checkVisibility()]")
+        assert held and waiting and "on" in page.locator("#align").get_attribute("class")
+        page.wait_for_function("firstSound && node")
+        early = page.evaluate("firstSound") - pressed
+        assert page.locator("#align").get_attribute("aria-pressed") == "true" and not page.locator("#loading").is_visible()
+        page.goto(site, wait_until="commit")
+        page.wait_for_function("typeof seat !== 'undefined' && seat != null", polling=10)
+        ready = page.evaluate("performance.now()")
+        page.wait_for_load_state()
         page.wait_for_timeout(600)
         shift = page.evaluate("shift")
+        assert page.evaluate("contexts === 0 && !playing")
         assert shift <= .1, shift
         assert not [u for u in asked if u.endswith(".flac")]
         wait = page.evaluate("""async () => {
@@ -157,7 +195,8 @@ with sync_playwright() as pw:
         page.wait_for_function("firstSound && currentTrack === 'canon'")
         assert not page.locator("#loading").is_visible() and "Musopen" in page.locator("#credit").inner_text()
         assert len([u for u in asked if u.endswith(".flac")]) == 1
-        print(f"{width}px at 10 Mbps: layout shift {shift:.3f}, first sound {wait:.0f} ms, recording ready after {time.time() - began:.1f} s")
+        print(f"{width}px at 10 Mbps: ready {ready:.0f} ms, layout shift {shift:.3f}, first sound {wait:.0f} ms after a press, "
+              f"{early:.0f} ms after a press on the first frame, recording ready after {time.time() - began:.1f} s")
         assert wait < 500, wait
         context.close()
 
@@ -201,11 +240,11 @@ with sync_playwright() as pw:
     # Keyboard: every control in order with a visible ring, and Escape closes the guide.
     page = opened(browser, site, 1280, 720, "en-US")
     order = []
-    for _ in range(10):
+    for _ in range(9):
         page.keyboard.press("Tab")
         order.append(page.evaluate("document.activeElement.id"))
         assert page.evaluate("parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2"), order
-    assert order == ["back", "lang", "theme", "guide", "map", "offset", "align", "play", "sound", "openTools"], order
+    assert order == ["back", "lang", "theme", "guide", "offset", "align", "play", "sound", "openTools"], order
     page.focus("#guide")
     page.keyboard.press("Enter")
     assert page.locator("#guidePanel").is_visible() and page.locator("#guidePanel").bounding_box()["y"] < 120
