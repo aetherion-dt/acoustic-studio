@@ -327,7 +327,7 @@ SOFTWARE.
       .ask #action { font-size: 15px; margin-top: 4px; }
       body:not(.ask) #ask { display: none; }
       body:not(.ask) #toolTitle { display: block; margin-right: auto; padding-left: 14px; border-left: 1px solid var(--line); font-size: 17px; }
-      body:not(.ask) main { grid-row: 2 / 4; grid-template-rows: 94px auto minmax(0, 1fr); }
+      body:not(.ask) main { grid-area: 2 / 1 / 4 / 2; grid-template-rows: 94px auto minmax(0, 1fr); }
       body:not(.ask) #bench { grid-area: 1 / 1 / 2 / 3; grid-template-columns: subgrid; grid-template-rows: 40px 40px; gap: 6px 16px; padding-top: 8px; }
       body:not(.ask) #scene, body:not(.ask) #view { grid-area: 2 / 1 / 4 / 2; }
       body:not(.ask) .lab { grid-area: 2 / 2; padding: 10px 12px; gap: 8px; }
@@ -370,6 +370,11 @@ SOFTWARE.
       .wide #scene, .wide #view { grid-column: 1 / -1 !important; }
       .wide :is(.lab, #deskSide) { display: none; }
       [data-listen="mono"] :is(#labDock, #designNav) { display: none; }
+      /* Mono analysis has no tabs in the upper row, so its question stands there */
+      body[data-listen="mono"]:not(.ask) #ask { display: flex; grid-area: 2 / 1; align-self: start; height: 50px; overflow: hidden; }
+      body[data-listen="mono"]:not(.ask) #ask .monoOnly { display: flex; align-items: baseline; gap: 14px; white-space: nowrap; }
+      body[data-listen="mono"]:not(.ask) #ask h1 { font-size: 19px; }
+      body[data-listen="mono"]:not(.ask) #ask p { margin: 0; }
       @media (min-height: 840px) {
         .ask .lab { gap: 20px; }
         .ask :is(#offset, #align) { min-height: 92px; font-size: 19px; }

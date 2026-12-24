@@ -14,7 +14,9 @@ with sync_playwright() as p:
     page.select_option('#preset','1')
     page.wait_for_function('preview!==null')
     proc = subprocess.Popen(
-        'ffmpeg -loglevel error -y -framerate 10 -f image2pipe -i - -vf scale=800:-2 -threads 1 output/tour.gif'.split(),
+        # A palette made from the frames keeps flat colours flat.
+        ['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '10', '-f', 'image2pipe', '-i', '-', '-filter_complex',
+         'scale=800:-2,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none', '-threads', '1', 'output/tour.gif'],
         stdin=subprocess.PIPE)
     for frame in range(72):
         if frame == 22:

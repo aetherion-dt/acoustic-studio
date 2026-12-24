@@ -126,6 +126,13 @@ with sync_playwright() as pw:
             assert page.locator("#map").bounding_box() == before and page.evaluate("[az, tilt, zoom, panX, panY]") == view
             assert page.evaluate("scrollY") == 0 and page.url.endswith("#tools")
             assert len(page.evaluate(VISIBLE)) > 30
+            # On a computer the reflection analysis opens in the same place, under its own question.
+            if not phone:
+                press("#mono")
+                heading = page.locator("h1:visible")
+                assert heading.count() == 1 and heading.inner_text().startswith("자리에 따라 벽에서 돌아온 소리가")
+                assert page.locator("#map").bounding_box() == before
+                press("[data-mode-btn=phones]")
             press("#closeTools")
             assert page.locator("#openTools").is_visible() and page.locator("#map").bounding_box() == before
             assert "#" not in page.url
