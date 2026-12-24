@@ -138,6 +138,16 @@ def check_look(page, width):
     assert not tiny, (width, tiny)
     broken = page.evaluate('''() => [...document.querySelectorAll('#playText, #pick span, .where b')].filter(e => e.offsetHeight > 24 || e.getClientRects().length > 1).map(e => e.textContent)''')
     assert not broken, (width, broken)
+    # The names under the plan stay apart from each other and from the edge of the card.
+    space = page.evaluate('''() => {
+      const card = document.querySelector('.map').getBoundingClientRect(), all = [...document.querySelectorAll('.speaker span, .where')].map(e => {
+        const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), found = [];
+        while (walk.nextNode()) if (walk.currentNode.data.trim()) { const r = document.createRange(); r.selectNode(walk.currentNode); found.push(...r.getClientRects()) }
+        return [Math.min(...found.map(r => r.left)), Math.max(...found.map(r => r.right))];
+      });
+      return [all[0][0] - card.left, card.right - all[5][1], ...all.slice(1).map((r, i) => r[0] - all[i][1])];
+    }''')
+    assert min(space) >= 4, (width, space)
 
 
 def check(engine, width, height):

@@ -56,7 +56,7 @@ a { color: var(--focus); text-underline-offset: 3px; }
 .card { background: var(--pane); border: 1px solid var(--edge); border-radius: 8px; }
 .map { position: relative; padding: 0 0 12px; overflow: hidden; }
 .plan { position: absolute; inset: 0 0 auto; width: 100%; height: 118px; display: block; }
-.spots { position: relative; display: grid; grid-template-columns: minmax(0, .95fr) repeat(5, minmax(0, 1fr)) minmax(0, .1fr); }
+.spots { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) repeat(5, minmax(0, 1fr)) minmax(0, .1fr); }
 .spots legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .speaker { display: grid; grid-template-rows: 118px auto; justify-items: center; font-size: 14px; line-height: 1.3; color: var(--sub); white-space: nowrap; }
 .speaker svg { align-self: center; margin-top: 18px; width: 26px; height: 36px; color: var(--wall); }
@@ -143,7 +143,11 @@ a { color: var(--focus); text-underline-offset: 3px; }
 .hosted[data-theme][lang] #table .no { color: var(--echo) !important; }
 .hosted[data-theme][lang] :is(#spotName, #more .legend) { color: var(--sub) !important; }
 
+:lang(ja) :is(.lead, .caption, .about dd, .about p, .how, small) { word-break: auto-phrase; }
+#home { word-break: keep-all; text-wrap: balance; }
+.lead { text-wrap: pretty; }
 @media (min-width: 700px) {
+  .spots { grid-template-columns: minmax(0, .95fr) repeat(5, minmax(0, 1fr)) minmax(0, .1fr); }
   .about dl { grid-template-columns: repeat(3, 1fr); }
 }
 @media (min-width: 760px) { .ask { font-size: 24px; } }
@@ -165,8 +169,8 @@ a { color: var(--focus); text-underline-offset: 3px; }
   .said .verdict { font-size: 22px; }
   .facts dd { font-size: 24px; }
 }
-@media (max-width: 380px) { .table { font-size: 13px; } .said .verdict { font-size: 18px; } }
-@media (max-width: 340px) { .where, .speaker { font-size: 13px; } }
+@media (max-width: 380px) { .table { font-size: 13px; } .said .verdict { font-size: 18px; } .where, .speaker { letter-spacing: -.04em; } }
+@media (max-width: 340px) { .where, .speaker { letter-spacing: -.06em; } }
 @media (prefers-reduced-motion: no-preference) {
   .column i { transition: background-color .15s; }
   .playing .spot input:checked ~ .dot { animation: beat 1.3s ease-out infinite; }
@@ -249,7 +253,7 @@ const root = document.documentElement, lang = root.lang, pick = { ko: 0, en: 1, 
 const rows = window.rirRecords || []
 const words = {
   title: ['회의실에서 복도까지, 목소리의 울림 · Acoustic Studio', 'From meeting room to hallway: how a voice echoes · Acoustic Studio', '会議室から廊下まで、声の響き · Acoustic Studio'],
-  home: ['← 에테리온 오픈소스', '← Aetherion Open Source', '← エテリオンのオープンソース'],
+  home: ['← 에테리온 오픈소스', '← Aetherion Open Source', '← エテリオンの\u200bオープンソース'],
   ask: ['회의실에서 복도로 나가면 목소리가 얼마나 울릴까요?', 'How much does a voice echo as you walk out of a meeting room?', '会議室から廊下へ出ると、声はどれくらい響く？'],
   lead: ['실제 건물의 다섯 자리에서 잰 울림을 같은 목소리에 입혔습니다. 들어 보기를 누르고 자리를 바꿔 보세요.',
     'One voice with the echo measured at five spots in a real building. Press Listen, then change the spot.',
