@@ -1,0 +1,246 @@
+"""First screen: the question, two seats, slow motion, sound, languages and layout."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import json
+import math
+import time
+from playwright.sync_api import sync_playwright
+
+# Arrival times worked out here from positions alone. Nothing below comes from the page.
+room = json.loads(Path("room.json").read_text())
+WIDTH, DEPTH, _ = room["size"]
+SPEED = 343
+LEFT = (.18 * WIDTH, .76 * DEPTH, room["speaker"][2])
+RIGHT = (.18 * WIDTH, .24 * DEPTH, room["speaker"][2])
+def nearest_ear(speaker, head):
+    # The listener looks toward x = 0, so the left ear is on the +y side.
+    ears = {"left": (head[0], head[1] + .0875, head[2]), "right": (head[0], head[1] - .0875, head[2])}
+    return min((math.dist(speaker, ear) / SPEED * 1000, name) for name, ear in ears.items())
+middle = (.68 * WIDTH, (LEFT[1] + RIGHT[1]) / 2, room["ear"])
+aside = (middle[0], middle[1] + 1, middle[2])
+SEATS = {"offset": aside, "align": middle}
+expected = {seat: (nearest_ear(LEFT, head), nearest_ear(RIGHT, head)) for seat, head in SEATS.items()}
+assert [e[0][1] + e[1][1] for e in expected.values()] == ["leftright"] * 2
+print({k: [round(ms, 2) for ms, _ in v] for k, v in expected.items()})
+assert abs(expected["align"][0][0] - expected["align"][1][0]) < 1e-9
+assert 1.6 < expected["offset"][1][0] - expected["offset"][0][0] < 1.8
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_): pass
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="_site"))
+Thread(target=server.serve_forever, daemon=True).start()
+site = f"http://127.0.0.1:{server.server_port}/"
+release = Path("Acoustic-Studio.html").resolve().as_uri()
+
+VISIBLE = """() => [...document.querySelectorAll('a,button,select,input,summary,canvas[tabindex]')]
+  .filter(e => e.checkVisibility() && e.getClientRects().length).map(e => {
+    const r = e.getBoundingClientRect();
+    return {id: e.id, tag: e.tagName, w: r.width, h: r.height, top: r.top, bottom: r.bottom, right: r.right};
+  })"""
+SHIFTS = """window.shift = 0; window.firstSound = 0; window.contexts = 0;
+new PerformanceObserver(list => { for (const e of list.getEntries()) if (!e.hadRecentInput) shift += e.value })
+  .observe({type: 'layout-shift', buffered: true});
+const start = AudioBufferSourceNode.prototype.start;
+AudioBufferSourceNode.prototype.start = function (...a) { firstSound ||= performance.now(); return start.apply(this, a) };
+const Context = window.AudioContext;
+window.AudioContext = class extends Context { constructor(...a) { super(...a); contexts++ } };"""
+
+def opened(browser, url, width, height, locale="ko-KR", **more):
+    context = browser.new_context(viewport=dict(width=width, height=height), locale=locale, **more)
+    page = context.new_page()
+    page.set_default_timeout(15000)
+    page.problems = []
+    page.on("pageerror", lambda e: page.problems.append(str(e)))
+    page.on("console", lambda m: page.problems.append(m.text) if m.type == "error" else None)
+    page.add_init_script(SHIFTS)
+    page.goto(url)
+    page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+    return page
+
+def inside(page, *selectors):
+    height = page.viewport_size["height"]
+    for selector in selectors:
+        box = page.locator(selector).bounding_box()
+        assert box and box["y"] >= 0 and box["y"] + box["height"] <= height, (selector, box, height)
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel="chrome", args=["--disable-gpu", "--autoplay-policy=user-gesture-required"])
+
+    # One question, two seats, and the answer next to them on every screen size.
+    for width, height in ((1440, 900), (1280, 720), (390, 844)):
+        for url in (site, release):
+            phone = width < 800
+            page = opened(browser, url, width, height, is_mobile=phone, has_touch=phone)
+            press = page.tap if phone else page.click
+            assert page.locator("h1:visible").count() == 1 and page.locator("h1:visible").inner_text().endswith("?")
+            controls = page.evaluate(VISIBLE)
+            assert len(controls) <= 11, [c["id"] or c["tag"] for c in controls]
+            assert all(c["h"] >= 40 and c["w"] >= 40 for c in controls), controls
+            assert page.evaluate("contexts === 0 && !playing"), "Sound context before a press"
+            assert page.locator(".arrival output").all_inner_texts() == ["– ms", "– ms"]
+            before = page.locator("#map").bounding_box()
+            for seat in ("offset", "align"):
+                press("#" + seat)
+                page.wait_for_function("slow.at > 0 && slow.at < 6")
+                running = page.locator(".arrival output").all_inner_texts()
+                assert running == ["…", "…"], running
+                page.wait_for_function("slow.at >= Math.max(...arrivals().map(a => a.ms))")
+                shown = page.locator(".arrival output").all_inner_texts()
+                names = page.evaluate("[...document.querySelectorAll('.arrival > span')].map(e => e.textContent)")
+                assert shown == [f"{ms:.2f} ms" for ms, _ in expected[seat]], (seat, shown, expected[seat])
+                assert names == ["왼쪽 스피커 → 왼쪽 귀", "오른쪽 스피커 → 오른쪽 귀"], names
+                assert page.locator("#" + seat).get_attribute("aria-pressed") == "true"
+                gap = expected[seat][1][0] - expected[seat][0][0]
+                text = page.locator("#finding").inner_text()
+                assert f"{gap:.2f} ms" in text if gap > .1 else "동시에" in text, text
+                inside(page, "#map", "#offset", "#align", "#times", "#finding", "#action", "#play")
+                assert page.evaluate("scrollY === 0 && document.documentElement.scrollWidth <= innerWidth")
+            inside(page, "#openTools", "#modelNote")
+            # The same recording position carries over from seat to seat.
+            assert page.evaluate("""async () => {
+              const same = node, began = node.began, delays = stage.routes.map(r => r.delay);
+              document.getElementById('offset').click(); await new Promise(r => setTimeout(r, 250));
+              return playing && node === same && node.began === began && stage.routes.every((r, i) => r.delay === delays[i]);
+            }""")
+            # A visible stop control ends the sound. The numbers stay.
+            assert page.locator("#play").inner_text() == "■ 정지"
+            press("#play")
+            page.wait_for_function("!playing && node === null")
+            page.wait_for_function("document.querySelector('.arrival output').textContent === '8.75 ms'")
+            # The tools open around the drawing.
+            view = page.evaluate("[az, tilt, zoom, panX, panY]")
+            press("#openTools")
+            assert page.locator("#map").bounding_box() == before and page.evaluate("[az, tilt, zoom, panX, panY]") == view
+            assert page.evaluate("scrollY") == 0 and page.url.endswith("#tools")
+            assert len(page.evaluate(VISIBLE)) > 30
+            press("#closeTools")
+            assert page.locator("#openTools").is_visible() and page.locator("#map").bounding_box() == before
+            assert "#" not in page.url
+            assert not page.problems, page.problems
+            page.context.close()
+    print("Question, seats, stop, tools: passed at three sizes")
+
+    # Loading on a 10 Mbps line: still layout, quick first sound, the large recording only on request.
+    for width, height in ((1440, 900), (390, 844)):
+        context = browser.new_context(viewport=dict(width=width, height=height), locale="ko-KR", is_mobile=width < 800, has_touch=width < 800)
+        page = context.new_page()
+        page.set_default_timeout(30000)
+        page.add_init_script(SHIFTS)
+        asked = []
+        page.on("request", lambda r: asked.append(r.url))
+        line = context.new_cdp_session(page)
+        line.send("Network.enable")
+        line.send("Network.emulateNetworkConditions", dict(offline=False, latency=40, downloadThroughput=10e6 / 8, uploadThroughput=2e6 / 8))
+        page.goto(site)
+        page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+        page.wait_for_timeout(600)
+        shift = page.evaluate("shift")
+        assert shift <= .1, shift
+        assert not [u for u in asked if u.endswith(".flac")]
+        wait = page.evaluate("""async () => {
+          const t = performance.now(); document.getElementById('offset').click();
+          while (!firstSound) await new Promise(r => setTimeout(r, 5));
+          return firstSound - t;
+        }""")
+        page.click("#play")
+        page.wait_for_function("!playing")
+        # Choosing a recording fetches it and says so, in silence.
+        page.evaluate("firstSound = 0")
+        page.select_option("#sound", "canon")
+        page.wait_for_function("document.getElementById('loading').checkVisibility() && / MB/.test(document.getElementById('loading').textContent)")
+        page.wait_for_function("document.querySelector('#loading progress').value > .2")
+        assert page.evaluate("!firstSound && !playing")
+        began = time.time()
+        page.click("#align")
+        page.wait_for_function("firstSound && currentTrack === 'canon'")
+        assert not page.locator("#loading").is_visible() and "Musopen" in page.locator("#credit").inner_text()
+        assert len([u for u in asked if u.endswith(".flac")]) == 1
+        print(f"{width}px at 10 Mbps: layout shift {shift:.3f}, first sound {wait:.0f} ms, recording ready after {time.time() - began:.1f} s")
+        assert wait < 500, wait
+        context.close()
+
+    # Language: address, saved choice, browser, English.
+    words = dict(ko="가운데를", en="Why does", ja="真ん中")
+    def speaks(page, code):
+        assert page.evaluate("document.documentElement.lang") == code
+        assert page.locator("h1:visible").inner_text().startswith(words[code])
+        assert page.locator("#lang").input_value() == code
+        assert page.locator("#back").get_attribute("href") == "https://labs.atrn.ai/?lang=" + code
+    for locale, code in (("ko-KR", "ko"), ("en-US", "en"), ("ja-JP", "ja"), ("fr-FR", "en")):
+        page = opened(browser, site, 1280, 720, locale)
+        speaks(page, code)
+        assert page.evaluate("localStorage.getItem('language')") is None
+        page.context.close()
+    page = opened(browser, site, 1280, 720, "ko-KR")
+    page.select_option("#lang", "ja")
+    speaks(page, "ja")
+    page.goto(site)
+    speaks(page, "ja")
+    page.goto(site + "?lang=en")
+    speaks(page, "en")
+    assert page.locator("#openTools").is_visible(), "A language in the address must not open the tools"
+    page.select_option("#lang", "ko")
+    assert page.url.endswith("?lang=ko")
+    speaks(page, "ko")
+    page.context.close()
+
+    # Reduced motion: one still at the moment the first sound arrives.
+    page = opened(browser, site, 390, 844, reduced_motion="reduce")
+    page.click("#offset")
+    page.wait_for_timeout(150)
+    still = page.evaluate("[slow.still, slow.at]")
+    assert still[0] and abs(still[1] - expected["offset"][0][0]) < 1e-6
+    picture = page.evaluate("document.getElementById('map').toDataURL()")
+    page.wait_for_timeout(500)
+    assert picture == page.evaluate("document.getElementById('map').toDataURL()")
+    assert page.locator(".arrival output").all_inner_texts() == ["8.75 ms", "10.44 ms"]
+    page.context.close()
+
+    # Keyboard: every control in order with a visible ring, and Escape closes the guide.
+    page = opened(browser, site, 1280, 720, "en-US")
+    order = []
+    for _ in range(10):
+        page.keyboard.press("Tab")
+        order.append(page.evaluate("document.activeElement.id"))
+        assert page.evaluate("parseFloat(getComputedStyle(document.activeElement).outlineWidth) >= 2"), order
+    assert order == ["back", "lang", "theme", "guide", "map", "offset", "align", "play", "sound", "openTools"], order
+    page.focus("#guide")
+    page.keyboard.press("Enter")
+    assert page.locator("#guidePanel").is_visible() and page.locator("#guidePanel").bounding_box()["y"] < 120
+    page.keyboard.press("Escape")
+    assert page.locator("#guidePanel").is_hidden() and page.evaluate("document.activeElement.id") == "guide"
+    page.focus("#align")
+    page.keyboard.press("Enter")
+    page.wait_for_function("playing && node")
+    # The seats in the drawing work like the buttons.
+    x, y = page.evaluate("slow.targets[0]")
+    page.click("#map", position=dict(x=x, y=y))
+    assert page.locator("#offset").get_attribute("aria-pressed") == "true"
+    # Light first. Dark is kept once chosen.
+    assert page.evaluate("light") and page.evaluate("localStorage.getItem('mode')") is None
+    page.click("#theme")
+    page.reload()
+    page.wait_for_function("typeof seat !== 'undefined' && seat != null")
+    assert page.evaluate("!light && !document.body.classList.contains('light')")
+    assert not page.problems, page.problems
+    page.context.close()
+
+    # Type and width on phones in all languages.
+    for locale in ("ko-KR", "en-US", "ja-JP"):
+        for width in (320, 390):
+            page = opened(browser, site, width, 844, locale, is_mobile=True, has_touch=True)
+            page.tap("#align")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (locale, width)
+            small = page.evaluate("""() => [...document.querySelectorAll('body *')].filter(e => e.checkVisibility() &&
+              [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && parseFloat(getComputedStyle(e).fontSize) < 14)
+              .map(e => e.id || e.tagName)""")
+            assert not small, (locale, width, small)
+            assert page.locator("header").bounding_box()["height"] <= 58, (locale, width)
+            if width == 390:
+                inside(page, "#offset", "#align", "#times", "#finding", "#action", "#play", "#openTools")
+            page.context.close()
+    browser.close()
+server.shutdown()
+print("First screen passed")

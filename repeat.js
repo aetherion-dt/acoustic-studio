@@ -278,26 +278,21 @@ function roomForm(){
   };
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
-#roomFit input{display:block;padding:9px 4px;font-size:16px;background:#799fc215;border:1px solid #849dc955;border-radius:8px;color:inherit;width:100%;margin:3px 0 10px}
+#roomFit input,#lab #roomFit input{display:block;padding:9px 8px;font-size:16px;min-height:44px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;color:inherit;width:100%;margin:3px 0 10px}
 #roomSetup summary{color:var(--mint);font-weight:650}
 #lab #roomSetup{margin:0 0 5px}
 #lab:has(#autoPanel) #labPlay{display:none}
-#lab #repeatResults .resultsSwitch button{white-space:normal}
-#lab #autoPanel{margin-top:0;background:linear-gradient(125deg,#48d9bc16,#779aff10)}
+#lab #autoPanel{margin-top:0}
 #lab #beginSweep,#lab #abortSweep{width:100%;font-size:16px;min-height:48px}
-#lab #abortSweep{background:#9c3646;color:white}
-#runProgress{display:flex;gap:4px;margin:14px 0}
-#runProgress span{border-radius:7px;flex:1;text-align:center;font-size:12px;font-weight:650;padding:8px 0;background:#8ea2c526}
-#runProgress .complete{color:var(--mint);background:#3bb49c24}
-#runProgress .current{background:var(--mint);color:#092535;box-shadow:0 0 14px #5ae6c333}
+#lab #abortSweep{background:#9c3646;border-color:#9c3646;color:white}
+#runProgress{display:flex;gap:4px;margin:12px 0}
+#runProgress span{border-radius:6px;flex:1;text-align:center;font-size:14px;font-weight:650;padding:7px 0;background:var(--panel);border:1px solid var(--line)}
+#runProgress .complete{color:var(--mint);border-color:var(--mint)}
+#runProgress .current{background:var(--fill);color:var(--on)}
 #lab #micStatus{margin:9px 0 0}
-#lab details{font-size:13px;margin:12px 0}
-#lab summary{padding:10px 0;cursor:pointer}
-#lab #repeatResults b{font:600 20px system-ui;color:var(--mint)}
-#lab #repeatResults table{width:100%;font-size:12px}
-#lab #repeatResults :is(th,td){padding:5px 2px;text-align:right}
-#lab .resultsSwitch button{padding-inline:4px;font-size:13px}
-#lab #importTools{border-block:1px solid #88a4bc4a}
-#lab input[type=file]{width:100%}
+#lab details{margin:12px 0}
+#lab #repeatResults b{font-size:19px;color:var(--mint)}
+#lab #repeatResults :is(th,td){padding:5px 2px}
+#lab #importTools{border-block:1px solid var(--line)}
 @media print{#lab #repeatResults details{display:none}#lab .card{break-inside:avoid}}
 </style>`);

@@ -42,7 +42,7 @@ html,count = re.subn(r'(?:\s*<link rel="(?:icon|apple-touch-icon)"[^>]*>)+',
     '\n  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,'+icon+'">',html,count=1)
 assert count == 1
 html = html.replace('<html lang="ko">','<html lang="ko">\n<!--\n'+Path('LICENSE').read_text()+'-->')
-for name in ['editor','spatial','three.min','scene','design','listening','pro','repeat','quick','floor','studio']:
+for name in ['ja','editor','spatial','three.min','scene','design','listening','pro','repeat','quick','floor','studio','first']:
     script = (bundle if name=='editor' else '') + Path(name+'.js').read_text()
     if name == 'listening':
         for key in ('canon','jazz','voice','strings','snare'):

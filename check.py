@@ -68,3 +68,6 @@ finally:
 run('verify_pro.py')
 run('verify_floor.py')
 run('verify_quick.py')
+# The hosted copy is what first-time visitors open.
+run('web_build.py')
+run('verify_first.py')

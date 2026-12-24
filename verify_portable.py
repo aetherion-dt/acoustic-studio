@@ -9,13 +9,13 @@ from playwright.sync_api import sync_playwright
 reference = json.loads(Path('output/map.json').read_text())
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', args=['--disable-gpu'])
-    context = browser.new_context(offline=True, viewport={'width':1440,'height':1050})
+    context = browser.new_context(offline=True, viewport={'width':1440,'height':1050}, locale='ko-KR')
     page = context.new_page()
     page.set_default_timeout(10000)
     errors, external = [], []
     page.on('pageerror',lambda e: errors.append(str(e)))
     page.on('request',lambda r: external.append(r.url) if r.url.startswith(('http:', 'https:')) else None)
-    page.goto(Path('Acoustic-Studio.html').resolve().as_uri())
+    page.goto(Path('Acoustic-Studio.html').resolve().as_uri()+'#tools')
     # Verify the signal after the Web Audio graph, not just the mode labels.
     page.wait_for_function("stage.view.length===3")
     # Track a projected listener, not just an angle, across both drag directions.
@@ -35,7 +35,7 @@ with sync_playwright() as p:
       const {rt,modes}=roomEstimates(), m=metrics(stage);
       return Math.abs(rt-.3258795181)<1e-8 &&
         Math.abs(modes[0].hz-343/12)<1e-8 &&
-        Math.abs(m.ms-1.83)<.02 && m.paths.length===14 &&
+        Math.abs(m.ms-1.688)<.005 && m.paths.length===14 &&
         m.paths.every(t=>t.bounce.every(Number.isFinite));
     }""")
     original=page.evaluate("snapshotRig()")
@@ -48,6 +48,9 @@ with sync_playwright() as p:
         [...pair,p].every(q=>!collision(q)) &&
         Math.abs(Math.hypot(pair[0][0]-p[0],pair[0][1]-p[1])-m.width)<1e-6;
     }""")
+    assert page.evaluate("currentTrack==='clap' && node.buffer.duration===4 && recordingJobs.size===0")
+    page.select_option('#sound','canon')
+    page.wait_for_function("currentTrack==='canon' && node?.buffer && stage.routes.length===14")
     assert page.evaluate("node.buffer.numberOfChannels===2 && Math.abs(node.buffer.duration-42.98)<0.02")
     for key, seconds, channels in [('jazz',24,2),('voice',15,1),('strings',24,2),('snare',28,2)]:
         page.select_option('#sound',key)
@@ -143,7 +146,7 @@ with sync_playwright() as p:
         page.mouse.up()
         assert abs(page.evaluate("i=>stage.view[i][0]",i)-x-25)<2
     page.click("#iso")
-    page.click('#lang')
+    page.select_option('#lang','en')
     for width in (360,390,768,1024):
         page.set_viewport_size({"width":width,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"),width
@@ -151,7 +154,7 @@ with sync_playwright() as p:
             page.click("#panelToggle")
             assert page.locator("#pairEdit").is_visible()
             page.click("#closePanel")
-    page.click("#lang")
+    page.select_option('#lang','ko')
     page.set_viewport_size({"width":390,"height":844})
     page.click("#panelToggle")
     page.click("#pairReset")
@@ -163,9 +166,10 @@ with sync_playwright() as p:
     page.set_viewport_size({"width":1440,"height":1050})
     page.click('#mono')
     page.wait_for_function('preview!==null')
-    page.click('#lang')
-    assert page.locator('html').get_attribute('lang')=='en'
-    assert not re.search('[가-힣]',page.locator('body').inner_text().replace('한국어',''))
+    for lang in ('ja','en'):
+        page.select_option('#lang',lang)
+        assert page.locator('html').get_attribute('lang')==lang
+        assert not re.search('[가-힣]',page.locator('body').inner_text().replace('한국어',''))
     page.screenshot(path='output/english.png',full_page=True)
     page.click('#focus')
     page.click('#spin')
@@ -200,13 +204,13 @@ with sync_playwright() as p:
     page.reload()
     page.click("#mono")
     page.wait_for_function('preview!==null')
-    assert page.evaluate('light && english')
+    assert page.evaluate('!light && document.documentElement.lang==="en"')
     for width in (390,768,1024,1440):
         page.set_viewport_size({'width':width,'height':850})
         page.wait_for_timeout(150)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth && $("map").height<2400'),width
-    page.click('#lang')
-    assert page.locator('h1').inner_text().strip()=='공간 음향 스튜디오'
+    page.select_option('#lang','ko')
+    assert page.locator('#toolTitle').inner_text().strip()=='공간 음향 스튜디오'
     page.add_init_script("""Object.defineProperty(window,'localStorage',{
         get(){throw new DOMException('Disabled','SecurityError')}
     })""")
@@ -214,7 +218,7 @@ with sync_playwright() as p:
     page.reload()
     page.click("#mono")
     page.wait_for_function('preview!==null')
-    assert page.locator('.mobile-note').is_visible()
+    assert page.locator('h1:visible').count()==1
     page.screenshot(path="output/touch.png")
     assert page.locator("#camera").bounding_box()["y"] >= page.evaluate('$("map").getBoundingClientRect().bottom') - 1
     # Replay finger motion in CSS pixels, including a staggered pinch release.
@@ -246,9 +250,9 @@ with sync_playwright() as p:
       return data.cfg.speaker[0]>sx && pos.every((x,k)=>data.rows[seat][k]===x);
     }""")
     page.wait_for_function("preview!==null")
-    page.click('#lang')
+    page.select_option('#lang','en')
     page.click('#theme')
-    assert page.evaluate('english && light')
+    assert page.evaluate('!light && document.documentElement.lang==="en"')
     page.add_init_script('window.Worker=undefined')
     page.reload()
     page.click("#mono")

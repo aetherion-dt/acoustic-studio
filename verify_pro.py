@@ -6,11 +6,11 @@ from playwright.sync_api import sync_playwright
 with sync_playwright() as pw:
     wk = bool(os.getenv("USE_WEBKIT"))
     browser = pw.webkit.launch() if wk else pw.chromium.launch(channel='chrome',args=['--disable-gpu'])
-    p=browser.new_page(**pw.devices['iPhone 13'])
+    p=browser.new_page(**pw.devices['iPhone 13'],locale='ko-KR')
     p.set_default_timeout(7500)
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
-    p.goto(Path('Acoustic-Studio.html').resolve().as_uri())
+    p.goto(Path('Acoustic-Studio.html').resolve().as_uri()+'#tools')
     p.wait_for_function('stage.view.length===3')
     def tab(i):
         p.tap(f'[data-tab="{i}"]')
@@ -135,7 +135,7 @@ with sync_playwright() as pw:
     for width,height in [(1024,600),(1280,720),(1440,900)]:
         p.set_viewport_size({"width":width,"height":height})
         p.wait_for_selector("#deskLinks")
-        p.click("#lang")
+        p.select_option("#lang","en")
         for key in ("surfaces","analytics","furnish","editor"):
             p.click(f'[data-jump="{key}"]')
             assert p.evaluate("""() => {

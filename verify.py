@@ -4,10 +4,10 @@ import numpy as np
 
 with sync_playwright() as p:
     browser=p.chromium.launch(channel="chrome",args=["--disable-gpu"])
-    page=browser.new_page(viewport={'width':1440,'height':1080})
+    page=browser.new_page(viewport={'width':1440,'height':1080},locale='ko-KR')
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto('http://127.0.0.1:8742/')
+    page.goto('http://127.0.0.1:8742/#tools')
     page.click('#mono')
     page.wait_for_selector('#a.on',timeout=4000)
     page.screenshot(path='output/studio.png',full_page=True)
@@ -49,7 +49,7 @@ with sync_playwright() as p:
     }''')
     page.click('#theme')
     page.click('#plus')
-    assert page.evaluate('light && zoom>1')
+    assert page.evaluate('!light && zoom>1')
     box=page.locator('#map').bounding_box()
     def drag(x,y,dx,dy):
         page.mouse.move(box['x']+x,box['y']+y)

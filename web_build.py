@@ -39,7 +39,6 @@ def build():
             raise ValueError(f"Expected one header in {name}")
         return page.replace("<header>", guide.replace("__PAGE__", name) + "<header>", 1)
     (rooms / source.name).write_text(guided(source.read_text(), "rooms"))
-    html = guided(html, "studio")
     card = "acoustic-v26.png"
     (out/card).write_bytes(Path(card).read_bytes())
     (out/"app.webmanifest").write_text(json.dumps({
@@ -48,10 +47,8 @@ def build():
         "icons":[{"src":"/studio.svg","sizes":"any","type":"image/svg+xml"}]
     }))
     (out/"studio.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#0b1930"/><path d="M24 56v16m20-36v56m20-74v92m20-68v44m20-30v16" stroke="#63eed0" stroke-width="10" stroke-linecap="round"/></svg>')
-    for name in ("listen-start.css", "listen-start.js"):
-        (out/name).write_bytes(Path(name).read_bytes())
-    html = html.replace("</title>", '</title><link rel="stylesheet" href="listen-start.css">', 1)
-    html = html.replace("</html>", '<script src="listen-start.js"></script></html>', 1)
+    html,count = re.subn(r'href="https://acoustic[.]atrn[.]ai/rooms/', 'href="/rooms/', html)
+    assert count == 1
     meta = f'''<link rel="manifest" href="/app.webmanifest">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta property="og:type" content="website">

@@ -42,7 +42,8 @@ function metrics(rig){
   const early=[0,1].map(i=>paths.filter(t=>t.i===i&&t.wall>=0).reduce((s,t)=>s+t.amp**2,0));
   const db=(a,b)=>20*Math.log10(Math.max(1e-8,a)/Math.max(1e-8,b));
   const width=Math.hypot(...room.pair[0].map((x,i)=>x-room.pair[1][i]));
-  return {width,ms:Math.abs(l.d-r.d)*1000/343,level:db(l.amp,r.amp),
+  const [first,second]=arrivals(room,rig.yaw??0);
+  return {width,ms:Math.abs(first.ms-second.ms),level:db(l.amp,r.amp),
     reflection:db(Math.sqrt(early[0]),Math.sqrt(early[1])),
     energy:db(Math.sqrt(early[0]+early[1]),Math.hypot(l.amp,r.amp)),paths};
 }
@@ -210,7 +211,7 @@ function designReport(){
   $("rigB").classList.toggle("on",!!design.side);
 }
 function initDesign(){
-  const w=(ko,en)=>'<span class="ko">'+ko+'</span><span class="en">'+en+'</span>';
+  const w=(ko,en)=>'<span class="ko">'+ko+'</span><span class="en">'+en+'</span><span class="ja">'+japanese(en)+'</span>';
   $("designNav").innerHTML=[
     ["01","내 방 만들기","Build my room"],["02","배치 추천","Find a layout"],["03","헤드폰 체험","Listen in 3D"]
   ].map(([id,k,e])=>'<button id="task'+id+'"><b>'+id+'</b>'+w(k,e)+'</button>').join("");

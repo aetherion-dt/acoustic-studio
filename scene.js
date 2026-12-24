@@ -196,7 +196,9 @@ function createViewport(){
       sun=build();key=next;
     }
     if(!w||!h)return;
-    if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false);
+    // Draw at the density of the screen. Two device pixels per CSS pixel are enough.
+    const density=Math.min(2,Math.max(1,devicePixelRatio)),W=Math.round(w*density),H=Math.round(h*density);
+    if(canvas.width!==W||canvas.height!==H)renderer.setSize(W,H,false);
     let cam;
     if(design.pov){
       cam=new T.PerspectiveCamera(76,w/h,.025,60);
@@ -208,7 +210,8 @@ function createViewport(){
       cam=new T.OrthographicCamera((-w/2-panX)/k,(w/2-panX)/k,(h/2+panY)/k,(-h/2+panY)/k,.01,80);
       const center=V(X/2,Y/2,Z/2);
       cam.position.copy(center).add(V(30*b*u,30*c*u,30*v));cam.lookAt(center);
-      panels.forEach((m,i)=>m.visible=m.userData.normal?m.userData.normal[0]*b+m.userData.normal[1]*c>=0:[b,-b,c,-c][i]>=0);
+      // A wall seen exactly from its edge hides nothing and shows nothing. Leave it out.
+      panels.forEach((m,i)=>m.visible=(m.userData.normal?m.userData.normal[0]*b+m.userData.normal[1]*c:[b,-b,c,-c][i])>1e-6);
     }
     if(design.pov)cam.fov=Math.max(76,Math.min(110,76*h/w));
     cam.updateProjectionMatrix();

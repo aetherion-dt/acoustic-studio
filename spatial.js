@@ -7,7 +7,11 @@ const stage = {
   view: [], routes: [], buffers: new Map(),
 };
 const spatial = () => stage.mode !== "mono";
-const words = (ko,en) => document.documentElement.lang === "en" ? en : ko;
+// The page language is on <html lang>. Japanese comes from ja.js unless it is given here.
+const words = (ko,en,ja) => {
+  const lang=document.documentElement.lang;
+  return lang==="ko" ? ko : lang==="ja" ? ja??japanese(en) : en;
+};
 function rigZ(rig,i){
   const z=i===2?rig.earZ??data.cfg.ear:rig.heights?.[i]??data.cfg.speaker[2];
   return Math.min(z,data.cfg.size[2]-.32);
@@ -16,6 +20,30 @@ function layout() {
   const {size:[w,h],speaker,ear} = data.cfg;
   const point = ([x,y],z) => [x*w,y*h,z];
   return { pair:stage.pair.map((q,i)=>point(q,rigZ(stage,i))), p:point(stage.listener,rigZ(stage,2)) };
+}
+// Direct sound at the ears. Each ear sits 8.75 cm from the head centre. No head shadow.
+const EAR_OFFSET=.0875;
+function ears(p=layout().p,yaw=stage.yaw) {
+  const t=yaw*Math.PI/180;
+  return [1,-1].map(side=>[p[0]-side*Math.sin(t)*EAR_OFFSET,p[1]+side*Math.cos(t)*EAR_OFFSET,p[2]]);
+}
+// For each speaker, the ear it reaches first and the arrival time there.
+function arrivals({pair,p}=layout(),yaw=stage.yaw) {
+  const points=ears(p,yaw);
+  return pair.map((s,i)=>{
+    const d=points.map(q=>Math.hypot(...s.map((x,k)=>x-q[k])));
+    const ear=d[i]<=d[1-i]+1e-9?i:1-i;
+    return {i,ear,d:d[ear],ms:d[ear]*1000/343};
+  });
+}
+// A: one step to the left of the middle. B: equal distance from both speakers.
+function seatPoints() {
+  const {pair,p}=layout(), middle=balancePoint(pair,p);
+  if(!middle) return null;
+  const [w,h]=data.cfg.size;
+  const shifted=middle.map((x,k)=>x+(pair[0][k]-pair[1][k])*25/52);
+  return [shifted.every((x,k)=>x>=.2 && x<=[w,h][k]-.2)
+    ? shifted : middle.map((x,k)=>(x+pair[0][k])/2), middle];
 }
 function place(i,x,y) {
   const [w,h] = data.cfg.size;
@@ -69,32 +97,39 @@ function stagePaths(room=layout(),toe=stage.toe,pattern=stage.pattern) {
 function report() {
   designReport();
   const {pair,p}=layout(), [l,r]=stagePaths().filter(q=>q.wall<0);
-  const target=balancePoint(pair,p), ms=Math.abs(l.d-r.d)*1000/343;
-  const shift=target?Math.hypot(target[0]-p[0],target[1]-p[1]):0;
-  const first=l.d<r.d?"L":"R";
+  const seats=seatPoints(), list=arrivals(), gap=Math.abs(list[0].ms-list[1].ms);
+  const first=list[0].ms<list[1].ms?0:1, together=gap<.1, waiting=asking() && !slow.chosen;
+  const side=words(["왼쪽","오른쪽"],["left","right"],["左","右"])[first];
   $("roomSize").textContent=data.cfg.size.join(" × ")+" m";
-  $("finding").textContent=!target?words("스피커가 겹쳤어요","Speakers overlap"):
-    ms<.03?words("좌우 직접음이 함께 도착해요","Direct sounds arrive together"):
-    first+words("이 "," arrives ")+ms.toFixed(2)+words(" ms 먼저 도착해요"," ms earlier");
-  $("action").textContent=!target?words("평면에서 L과 R을 떨어뜨려 놓으세요.","Separate L and R in Plan."):
-    ms<.03?words("도착 시간 차이 0.03 ms 미만 · 음량과 반사는 다를 수 있어요.","Under 0.03 ms apart. Levels and reflections can still differ."):
-    words("같은 거리의 자리까지 ","Move ")+shift.toFixed(2)+words(" m · 점선 원을 확인하세요."," m to the dashed marker for equal distances.");
-  $("align").disabled=!target;
-  if(l.blocked||r.blocked){
-    $("finding").textContent=words("직접음 차단","Direct sound blocked");
-    $("action").textContent=words("평면에서 기둥과 벽을 피해 좌석을 옮겨 보세요.","Move the seat so both speakers are in sight.");
-    $("align").disabled=true;
+  const [finding,action]=!seats
+    ? [words("스피커가 겹쳤어요","Speakers overlap"),words("평면에서 L과 R을 떨어뜨려 놓으세요.","Separate L and R in Plan.")]
+    : l.blocked||r.blocked
+    ? [words("직접음 차단","Direct sound blocked"),words("평면에서 기둥과 벽을 피해 좌석을 옮겨 보세요.","Move the seat so both speakers are in sight.")]
+    : waiting
+    ? [words("A나 B를 눌러 보세요","Press A or B","AかBを押してください"),
+       words("소리가 나고, 귀에 닿는 순간을 느린 화면으로 보여 줍니다. 헤드폰을 쓰면 더 잘 들립니다.","You will hear the sound and watch it reach the ears in slow motion. Best on headphones.","音が鳴り、耳に届くまでをスローで表示します。ヘッドホンだとよく分かります。")]
+    : together
+    ? [gap<.01?words("두 스피커 소리가 동시에 닿습니다","Both speakers arrive together","2つのスピーカーの音が同時に届きます")
+              :words("두 스피커 소리가 거의 함께 닿습니다","Both speakers arrive almost together","2つのスピーカーの音がほぼ同時に届きます"),
+       words("어느 쪽도 앞서지 않아 두 스피커의 가운데에서 들립니다.","Neither side is ahead, so you hear the sound midway between the speakers.","どちらも先にならないため、2つのスピーカーの真ん中から聞こえます。")]
+    : [words(side+" 스피커가 "+gap.toFixed(2)+" ms 먼저 닿습니다","The "+side+" speaker arrives "+gap.toFixed(2)+" ms earlier",side+"のスピーカーが"+gap.toFixed(2)+" ms早く届きます"),
+       words("소리는 먼저 닿은 쪽에서 나는 것처럼 들립니다. 그래서 "+side+"으로 쏠립니다.","A sound seems to come from whichever side reaches you first, so it pulls to the "+side+".","音は先に届いた側で鳴っているように聞こえます。そのため"+side+"に寄ります。")];
+  for(const [id,value] of [["finding",finding],["action",action]])
+    if($(id).textContent!==value) $(id).textContent=value;
+  const blocked=!seats||!!l.blocked||!!r.blocked;
+  for(const [id,on] of [["offset",!blocked && !together && !first],["align",!blocked && together]]){
+    $(id).disabled=!seats||(id==="align" && blocked);
+    $(id).classList.toggle("on",on && !waiting);
+    $(id).setAttribute("aria-pressed",String(on && !waiting));
   }
-  $("align").classList.toggle("on",ms<.03);
-  $("offset").classList.toggle("on",!!target && ms>=.03 && first==="L");
-  $("offset").disabled=!target;
+  paintArrivals();
   $("meters").textContent="L  "+l.d.toFixed(2)+" m   ·   R  "+r.d.toFixed(2)+" m";
-  $("pose").textContent=words("내 자리 ","Seat ")+p[0].toFixed(2)+" × "+p[1].toFixed(2)+" m";
+  $("pose").textContent=words("내 자리 ","Seat ","自分の席 ")+p[0].toFixed(2)+" × "+p[1].toFixed(2)+" m";
   $("headVal").textContent=stage.yaw+"°";
   $("toeVal").textContent=stage.toe+"°";
   $("head").value=stage.yaw;
   $("toe").value=stage.toe;
-  $("spacing").textContent=words("스피커 간격 ","Spacing ")+Math.hypot(...pair[0].map((x,k)=>x-pair[1][k])).toFixed(2)+" m";
+  $("spacing").textContent=words("스피커 간격 ","Spacing ","スピーカーの間隔 ")+Math.hypot(...pair[0].map((x,k)=>x-pair[1][k])).toFixed(2)+" m";
   for(const el of document.querySelectorAll("[data-solo],[data-mode-btn]")){
     const on=el.dataset.solo?el.dataset.solo===stage.solo:el.dataset.modeBtn===stage.mode;
     el.classList.toggle("on",on);
@@ -151,22 +186,15 @@ function initStage(){
       place(i,...q);
     };
   }
-  function audition(point){
+  // Changing the seat only retunes the running paths, so playback carries on from the same moment.
+  for(const [i,id] of ["offset","align"].entries()) $(id).onclick=()=>{
+    const seats=seatPoints();
+    if(!seats) return;
     stage.solo="both";
-    place(2,...point);
+    slow.chosen=true;
+    place(2,...seats[i]);
+    if(asking()) showArrival();
     if(!playing) $("play").click();
-  }
-  $("align").onclick=()=>{
-    const {pair,p}=layout(), q=balancePoint(pair,p);
-    if(q) audition(q);
-  };
-  $("offset").onclick=()=>{
-    const {pair,p}=layout(), q=balancePoint(pair,p);
-    if(!q) return;
-    const [w,h]=data.cfg.size;
-    const shifted=q.map((x,k)=>x+(pair[0][k]-pair[1][k])*25/52);
-    audition(shifted.every((x,k)=>x>=.2 && x<=[w,h][k]-.2)
-      ? shifted : q.map((x,k)=>(x+pair[0][k])/2));
   };
   $("pairReset").onclick=resetPair;
   $("panelToggle").onclick=()=>{
@@ -195,10 +223,9 @@ function initStage(){
 async function dryLoop(name) {
   if(stage.buffers.has(name)) return stage.buffers.get(name);
   if(recordings[name]){
-    const response=await fetch(recordings[name].file);
-    if(!response.ok)throw Error("Recording unavailable");
-    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+    const buffer=await ctx.decodeAudioData((await loadRecording(name)).slice(0));
     stage.buffers.set(name,buffer);
+    recordingJobs.delete(name);
     return buffer;
   }
   if(listeningTracks[name]){
@@ -297,6 +324,7 @@ function tuneStage(initial=false) {
   });
 }
 function drawStage({g,P,face,dot,text,ray,furniture}) {
+  if(asking()) return drawSeats({g,P,face,furniture});
   const {pair,p}=layout(), yaw=stage.yaw*Math.PI/180;
   const colors=light?["#006d63","#98410c"]:["#66ffdf","#ffc178"];
   const q=balancePoint(pair,p);
@@ -337,6 +365,8 @@ function drawStage({g,P,face,dot,text,ray,furniture}) {
   });
   g.restore();
   stage.view.push([x,y]);
-  g.fillStyle="#0a1931de";g.fillRect(x-24,y+17,48,17);
-  text(words("내 자리","YOU"),x,y+29,"#ffffff");
+  g.font="600 14px system-ui";
+  const you=words("내 자리","YOU"),half=g.measureText(you).width/2+7;
+  g.fillStyle="#0a1931de";g.fillRect(x-half,y+17,2*half,22);
+  text(you,x,y+33,"#ffffff");
 }

@@ -38,17 +38,17 @@ Motion permission is optional. A missing sensor signal cannot prove the phone is
 
 <a id="english-guide"></a>
 
-**No installation required.** Choose **EN** for English. Open **Build my room** to select a template or trace a floor plan. Use **Find a layout** to compare speaker and seat positions. The phone check works independently of the model.
+**No installation required.** The page follows your browser language. Change it at the top right, or add `?lang=ko`, `?lang=en` or `?lang=ja` to the address. Press **Open the full tool**, then open **Build my room** to select a template or trace a floor plan. Use **Find a layout** to compare speaker and seat positions. The phone check works independently of the model.
 
 <a id="korean-guide"></a>
 
-**설치 없이 시작하세요.** 내 방 만들기에서 템플릿을 선택하거나 평면도의 윤곽을 찾으세요. 배치 추천에서 스피커와 좌석 위치를 비교할 수 있습니다. 방을 그리기 전에도 간편 측정을 사용할 수 있습니다.
+**설치 없이 시작하세요.** 화면 언어는 브라우저를 따르며 오른쪽 위에서 바꿀 수 있습니다. **전체 도구 열기**를 누른 뒤 내 방 만들기에서 템플릿을 선택하거나 평면도의 윤곽을 찾으세요. 배치 추천에서 스피커와 좌석 위치를 비교할 수 있습니다. 방을 그리기 전에도 간편 측정을 사용할 수 있습니다.
 
 <a id="japanese-guide"></a>
 
-**インストールは不要です。** 画面は韓国語と英語に対応しています。右上の **EN** で英語に切り替えられます。イヤホンと Bluetooth を外し、音量を下げてスマホを耳の高さに固定します。**Measure → Phone only → Start phone check** を選び、マイクの使用を許可してください。3回の測定が終わったら **Pin current** で基準を保存します。カーテンを閉めるなど一つだけ条件を変え、**Retest** で比べます。音声は端末内で処理されます。端末の音声処理によっては結果が出ないことがあります。
+**インストールは不要です。** 画面はブラウザーの言語に合わせて表示され、右上で日本語・韓国語・英語を選べます。イヤホンと Bluetooth を外し、音量を下げてスマホを耳の高さに固定します。**測定 → スマホのみ → 測定開始** を選び、マイクの使用を許可してください。3回の測定が終わったら **基準を保存** を押します。カーテンを閉めるなど一つだけ条件を変え、**再測定** で比べます。音声は端末内で処理されます。端末の音声処理によっては結果が出ないことがあります。
 
-**Build my room** で10種類の間取りから選ぶか、平面図の輪郭を読み取ります。**Find a layout** でスピーカーと座席の配置を比較できます。スマホの測定値は同じ端末で響きの変化を見るための相対値です。以下の数値は合成データによる表示例です。
+**すべてのツールを開く** を押すと、**部屋を作る** で10種類の間取りから選ぶか平面図の輪郭を読み取れます。**配置を提案** でスピーカーと座席の配置を比較できます。スマホの測定値は同じ端末で響きの変化を見るための相対値です。以下の数値は合成データによる表示例です。
 
 <p align="center">
 <img src="phone-tour.gif" width="31%" alt="Start three sweeps with a phone">
@@ -80,9 +80,11 @@ The numbers above illustrate the interface using generated curves. They are not 
 
 위 수치는 생성한 곡선으로 검증한 화면 예시입니다. 실제 마이크 측정값이 아닙니다.
 
-Put on headphones. Press **Hear left seat**, then **Equal distances**. In the default room, the left speaker arrives **1.83 ms earlier**. A **1 m** move makes the direct paths equal. Turn your head, try each speaker on its own, or change the room dimensions to find the equivalent position in your layout.
+The page opens on one question: why does sound pull to one side when you sit off-centre? Press **A** for the left seat, then **B** for the middle seat. The clap keeps playing and only the seat changes. In the default room the left speaker reaches the nearer ear after **8.75 ms** and the right one after **10.44 ms**, so the left is **1.69 ms earlier**. From the middle seat, **1 m** to the right, both take **9.18 ms**. The drawing shows the same moment 300 times slower. These times are straight distances divided by 343 m/s, not measurements. **Open the full tool** keeps the drawing in place and adds room editing, layouts, analysis and the phone check.
 
-헤드폰을 쓰고 **왼쪽 자리 듣기 → 같은 거리로 이동**을 눌러 보세요. 기본 방에서는 왼쪽 소리가 **1.83 ms** 먼저 도착합니다. **1 m** 옮기면 두 스피커에서 직접음이 동시에 도착합니다. 고개 방향을 바꾸거나 L과 R을 따로 들어 보세요.
+첫 화면은 질문 하나로 시작합니다. 가운데를 벗어나 앉으면 왜 소리가 한쪽으로 쏠릴까요? **A**(왼쪽 자리)를 누르고 이어서 **B**(가운데 자리)를 눌러 보세요. 박수 소리는 이어지고 자리만 바뀝니다. 기본 방의 A에서는 왼쪽 스피커 소리가 가까운 귀에 **8.75 ms**, 오른쪽 스피커 소리가 **10.44 ms** 뒤에 닿아 왼쪽이 **1.69 ms** 빠릅니다. 오른쪽으로 **1 m** 옮긴 B에서는 둘 다 **9.18 ms**입니다. 그림은 같은 순간을 300배 느리게 보여 줍니다. 직선 거리를 343 m/s로 나눈 값이며 실측이 아닙니다. **전체 도구 열기**를 누르면 그림은 그대로 두고 방 편집, 배치, 분석, 휴대폰 측정이 열립니다.
+
+最初の画面は、真ん中からずれて座ると音が片側に寄る理由を扱います。**A**（左の席）、続けて**B**（真ん中の席）を押してください。標準の部屋のAでは、左のスピーカーの音が近い方の耳に**8.75 ms**、右の音が**10.44 ms**で届きます。Bではどちらも**9.18 ms**です。直線距離を343 m/sで割った値で、実測値ではありません。
 
 > **Model and measurement.** Measure collects readings. Design can use an optional phone-based decay fit. Materials use illustrative broadband absorption values. The examples below describe a virtual room, not measurements or a ranking of listening quality.
 
@@ -343,7 +345,7 @@ uv pip install -r requirements.txt
 .venv/bin/python serve.py
 ```
 
-Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Switch between Korean and English with the language button. All simulations run locally.
+Open [Acoustic Studio on localhost](http://127.0.0.1:8742/). Choose Korean, English or Japanese at the top right. All simulations run locally.
 
 For the original experiment, open **Mono lab**.
 
@@ -393,7 +395,7 @@ With Python dependencies and Chrome installed, run `.venv/bin/python check.py` f
 | 99th percentile | 0.016 dB |
 | Maximum | 0.049 dB |
 
-These figures compare the offline engine with the Python model. They do not measure agreement with a physical room. The offline checks cover playback, six presets, English and Korean controls, exports, restricted browser storage and five viewport widths in desktop Chrome.
+These figures compare the offline engine with the Python model. They do not measure agreement with a physical room. The offline checks cover playback, six presets, controls in Korean, English and Japanese, exports, restricted browser storage and five viewport widths in desktop Chrome.
 
 기본 방에서 오프라인 엔진과 Python 모델의 주파수 응답 69,323개를 비교했습니다. 이 값은 두 계산 방식 사이의 차이입니다. 실제 공간에서의 측정 오차는 별도 검증이 필요합니다.
 
@@ -421,7 +423,7 @@ The median rejects isolated tails. Hz labels indicate correlated sweep segments 
 
 [측정 바로가기](https://acoustic.atrn.ai/#measure) · Safari 공유 메뉴에서 홈 화면에 추가하세요. 화면 유지 기능은 지원 환경에서만 동작합니다.
 
-Launch directly into measurement. The installed web shortcut requires a connection. Each sweep shows remaining time. The phone guide has its own language control.
+Launch directly into measurement. The installed web shortcut requires a connection. Each sweep shows remaining time. The phone panel has its own button for the page language.
 
 測定ガイドの言語ボタンで日本語に切り替えます。詳細ツールは韓国語・英語です。
 

@@ -8,916 +8,409 @@
   <link rel="icon" href="favicon.ico" sizes="32x32" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <script>
+    /* Language: address, then the saved choice, then the browser, otherwise English. */
+    (() => {
+      let saved = null;
+      try { saved = localStorage.getItem("language") || ["ko", "en", "ja"][localStorage.getItem("phoneLocale")]; } catch {}
+      const wanted = [new URLSearchParams(location.search).get("lang"), saved, ...(navigator.languages || [navigator.language])];
+      document.documentElement.lang = wanted.map((v) => String(v || "").slice(0, 2).toLowerCase())
+        .find((v) => ["ko", "en", "ja"].includes(v)) || "en";
+    })();
+  </script>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
-      margin: auto;
-      max-width: 1480px;
-      padding: 0 4% 32px;
-      background:
-        radial-gradient(ellipse at 35% 20%, #182033, transparent 62%), #090d15;
-      color: #eef3ff;
-      font: 14px system-ui;
-      --mint: #82f2d5;
-      --muted: #a0adc3;
-    }
-    header,
-    nav,
-    .row,
-    .tools,
-    .pair {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-    }
-    header,
-    .row {
-      justify-content: space-between;
-    }
-    header {
-      padding: 21px 0;
-      border-bottom: 1px solid #ffffff1f;
-    }
-    header b {
-      letter-spacing: 3px;
-      font-size: 16px;
-    }
-    em {
-      color: var(--mint);
-      font-style: normal;
-    }
-    small,
-    footer,
-    label {
-      font-size: 12px;
-      color: var(--muted);
-    }
-    h1 {
-      font-size: clamp(23px, 3vw, 34px);
-      letter-spacing: -1.4px;
-      margin: 0 0 6px;
-    }
-    nav {
-      justify-content: space-between;
-      margin: 24px 0;
-      flex-wrap: wrap;
-      gap: 16px;
-    }
-    button,
-    select,
-    a {
-      background: #202a3b;
-      border: 1px solid #ffffff15;
-      color: inherit;
-      padding: 9px 13px;
-      border-radius: 8px;
-      font: 600 13px system-ui;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    button:hover,
-    a:hover {
-      border-color: var(--mint);
-    }
-    button.on {
-      color: var(--mint);
-      background: #18373b;
-      border-color: #41746d;
-    }
-    #play {
-      background: var(--mint);
-      color: #091d24;
-      min-width: 92px;
-    }
-    main {
-      display: grid;
-      grid-template-columns: 1.68fr 1fr;
-      gap: 16px;
-    }
-    section {
-      background: #111926ed;
-      border: 1px solid #293348;
-      border-radius: 18px;
-      padding: 20px;
-      min-width: 0;
-    }
-    h2 {
-      font-size: 16px;
-      margin: 0;
-      letter-spacing: -0.4px;
-    }
-    canvas {
-      width: 100%;
-      display: block;
-      touch-action: none;
-    }
-    #map {
-      cursor: crosshair;
-      aspect-ratio: 1.86;
-    }
-    #chart {
-      height: 190px;
-    }
-    i {
-      display: inline-block;
-      width: 100px;
-      height: 7px;
-      border-radius: 4px;
-      background: linear-gradient(
-        90deg,
-        #474699,
-        #338ed0,
-        #41c8b6,
-        #f9c765,
-        #f06c61
-      );
-      margin: 0 9px;
-    }
-    strong,
-    output,
-    code {
-      font-family: ui-monospace, monospace;
-      font-weight: 500;
-    }
-    strong {
-      font-size: 25px;
-      display: block;
-      margin-top: 6px;
-    }
-    output {
-      color: var(--mint);
-    }
-    .stats {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 17px;
-      padding: 19px 0;
-      margin: 16px 0;
-      border-block: 1px solid #ffffff15;
-    }
-    .pair {
-      margin: 9px 0;
-    }
-    .pair button:first-child {
-      flex: 1;
-      text-align: left;
-      display: flex;
-      justify-content: space-between;
-    }
-    .pair code {
-      font-size: 12px;
-    }
-    #b.on,
-    #b b {
-      color: #ffc277;
-    }
-    #a b {
-      color: var(--mint);
-    }
-    .tools {
-      flex-wrap: wrap;
-    }
-    footer {
-      margin-top: 19px;
-      line-height: 1.7;
-    }
-    table {
-      width: 100%;
-      font-size: 13px;
-      border-collapse: collapse;
-      margin-top: 14px;
-    }
-    td,
-    th {
-      padding: 7px 0;
-      text-align: right;
-      font-weight: 400;
-      border-top: 1px solid #ffffff0f;
-      font-family: monospace;
-    }
-    td:first-child,
-    th:first-child {
-      text-align: left;
-      font-family: system-ui;
-    }
-    th {
-      color: var(--muted);
-    }
-    tbody tr:first-child {
-      color: var(--mint);
-    }
-    input {
-      accent-color: var(--mint);
-    }
-    #read {
-      min-height: 18px;
-    }
-    #compare {
-      padding: 6px 0 13px;
-    }
-    #error {
-      color: #ff9272;
-    }
-    @media (max-width: 880px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-      section {
-        padding: 15px;
-      }
-      body {
-        padding: 0 3% 25px;
-      }
-      header b {
-        font-size: 13px;
-      }
-      #map {
-        aspect-ratio: 1.4;
-      }
-      button,
-      a,
-      select {
-        padding: 8px 10px;
-      }
-      nav {
-        margin: 16px 0;
-      }
-      .stats {
-        grid-template-columns: repeat(4, 1fr);
-      }
-      strong {
-        font-size: 19px;
-      }
-    }
-    @media (max-width: 540px) {
-      .stats {
-        grid-template-columns: 1fr 1fr;
-      }
-      i {
-        width: 52px;
-      }
-      #pulse,
-      #iso,
-      #plan {
-        padding: 7px;
-      }
-      small {
-        font-size: 11px;
-      }
-      header small {
-        letter-spacing: -0.5px;
-      }
-      .tools {
-        gap: 5px;
-      }
-      h2 {
-        font-size: 15px;
-      }
-    }
-
-    body {
-      max-width: 1640px;
-      padding-inline: 3%;
-      background:
-        radial-gradient(ellipse at 35% 10%, #1a3042, transparent 56%), #090f19;
-    }
-    header {
-      padding: 14px 0;
-    }
-    nav {
-      margin: 18px 0;
-    }
-    header small {
-      margin-left: auto;
-    }
-    main {
-      grid-template-columns: minmax(0, 1fr) 360px;
-      align-items: stretch;
-    }
-    #scene {
-      display: flex;
-      flex-direction: column;
-      position: relative;
-      background: radial-gradient(ellipse at 48% 50%, #233b54, #111c2d 73%);
-      overflow: hidden;
-    }
-    #scene:before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(#88adcf30 0.8px, transparent 1px);
-      background-size: 18px 18px;
-      pointer-events: none;
-    }
-    #scene > * {
-      position: relative;
-    }
-    #map {
-      aspect-ratio: auto;
-      height: clamp(410px, 37vw, 600px);
-      flex: 1;
-      cursor: grab;
-    }
-    #map:active {
-      cursor: grabbing;
-    }
-    #scene .row {
-      flex-wrap: wrap;
-      gap: 7px;
-    }
-    #scene .tools {
-      gap: 6px;
-    }
-    #editor {
-      padding: 18px;
-    }
-    #editor h3 {
-      font-size: 13px;
-      border-top: 1px solid #8198a832;
-      padding-top: 12px;
-      margin: 13px 0 7px;
-    }
-    #editor label {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 5px;
-      min-height: 29px;
-    }
-    #editor output {
-      width: 55px;
-      text-align: right;
-    }
-    input[type="range"] {
-      width: 58%;
-      margin-left: auto;
-      cursor: pointer;
-    }
-    #surfaces {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px 10px;
-    }
-    #editor select {
-      padding: 7px 4px;
-      font-size: 12px;
-    }
-    #editor .row {
-      flex-wrap: wrap;
-    }
-    #editor .row button {
-      padding: 6px 9px;
-      font-size: 12px;
-    }
-    #status {
-      font-size: 11px;
-      color: var(--mint);
-    }
-    #scene .stats {
-      grid-template-columns: repeat(4, 1fr);
-      margin: 14px 0 0;
-      padding: 12px 0 0;
-      border-bottom: none;
-    }
-    #scene .stats strong {
-      font-size: 21px;
-    }
-    #scene i {
-      background: linear-gradient(
-        90deg,
-        #4c51ae,
-        #397fca,
-        #19b5b2,
-        #8bd7b6,
-        #ffcf72,
-        #f57853
-      );
-    }
-    #comparePanel {
-      grid-column: 2;
-      grid-row: 2;
-    }
-    #pathsPanel {
-      grid-column: 1/-1;
-    }
-    #camera {
-      position: absolute;
-      right: 15px;
-      top: 82px;
-      display: grid;
-      gap: 6px;
-      text-align: center;
-    }
-    #camera button {
-      padding: 7px 10px;
+      --paper: #0f1a1f; --panel: #15242a; --wash: #1c2f34; --stage: #17272e;
+      --ink: #edf5f3; --muted: #b3c6c6; --line: #344b4b; --edge: #58706f;
+      --mint: #87e0c0; --fill: #95e2c9; --on: #102523; --warm: #ffbe85; --bad: #ffab91;
+      color-scheme: dark;
+      max-width: 1720px;
+      margin: 0 auto;
+      padding: 0 clamp(12px, 1.8vw, 28px) 28px;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.55 system-ui, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     body.light {
-      --mint: #007865;
-      --muted: #526781;
-      background: #eef3f8;
-      color: #142e44;
+      --paper: #fcfcfa; --panel: #ffffff; --wash: #eaf3f1; --stage: #eef3f5;
+      --ink: #192f46; --muted: #485c70; --line: #cedddc; --edge: #9aaec0;
+      --mint: #00675f; --fill: #00675f; --on: #ffffff; --warm: #98410c; --bad: #a03418;
       color-scheme: light;
     }
-    .light section {
-      background: white;
-      border-color: #d6e1eb;
-      box-shadow: 0 6px 20px #12416409;
+    html[lang="ja"] body { word-break: normal; }
+    html[lang="ko"] :is(.en, .ja), html[lang="en"] :is(.ko, .ja), html[lang="ja"] :is(.ko, .en) { display: none !important; }
+
+    /* Type and controls */
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(21px, 2.3vw, 31px); line-height: 1.28; letter-spacing: -0.02em; text-wrap: balance; }
+    h2 { font-size: 17px; letter-spacing: -0.01em; }
+    h3 { font-size: 15px; }
+    small, footer, label { font-size: 14px; color: var(--muted); }
+    em { color: var(--mint); font-style: normal; }
+    strong { font-weight: 700; }
+    a { color: var(--mint); text-underline-offset: 3px; }
+    button, select, .button {
+      min-height: 40px;
+      padding: 6px 12px;
+      border: 1px solid var(--edge);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      font: 600 14px/1.3 system-ui, sans-serif;
+      cursor: pointer;
+      touch-action: manipulation;
     }
-    .light #scene {
-      background: radial-gradient(ellipse at 48% 50%, #ddebf5, #ffffff 80%);
-    }
-    .light #scene:before {
-      background-image: radial-gradient(#5984ac33 0.9px, transparent 1px);
-    }
-    .light button,
-    .light a,
-    .light select {
-      background: #f4f7fb;
-      border-color: #d6e1eb;
-    }
-    .light button.on,
-    .light #play {
-      background: #087d77;
-      color: white;
-      border-color: #087d77;
-    }
-    .light button.on b {
-      color: white !important;
-    }
-    .light #b b,
-    .light #b:not(.on),
-    .light span[style] {
-      color: #a24c0a !important;
-    }
-    .light td,
-    .light th,
-    .light header,
-    .light .stats {
-      border-color: #d8e2eb;
-    }
-    .light #play {
-      color: white;
-    }
-    .light #b.on {
-      color: white;
-    }
-    .light input {
-      accent-color: #078278;
-    }
-    @media (max-width: 980px) {
-      main {
-        grid-template-columns: 1fr;
-      }
-      #comparePanel,
-      #pathsPanel {
-        grid-column: auto;
-        grid-row: auto;
-      }
-      #map {
-        height: 55vw;
-        min-height: 295px;
-      }
-      #editor {
-        padding: 15px;
-      }
-    }
-    @media (max-width: 550px) {
-      #scene {
-        padding: 12px;
-      }
-      #scene .stats {
-        grid-template-columns: 1fr 1fr;
-        gap: 9px;
-      }
-      #camera {
-        top: 65px;
-        right: 7px;
-      }
-      #camera button {
-        padding: 5px;
-      }
-      header small {
-        font-size: 10px;
-      }
-      header b {
-        letter-spacing: 1px;
-      }
-      #theme {
-        padding: 6px;
-      }
-      #scene h2 {
-        font-size: 13px;
-      }
-      #surfaces {
-        column-gap: 5px;
-      }
-      #editor select {
-        font-size: 11px;
-      }
-      #map {
-        min-height: 275px;
-      }
-      #scene .tools {
-        gap: 4px;
-      }
-      #editor label {
-        font-size: 11px;
-      }
-    }
-    #snap {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-      border-top: 1px solid #8098b340;
-      margin-top: 12px;
-      padding-top: 12px;
-    }
-    #snap button {
-      font-size: 12px;
-      padding: 7px 9px;
-    }
-    #snap small {
-      margin-right: auto;
-    }
-    button:disabled {
-      opacity: 0.48;
-      cursor: default;
-    }
-    #comparePanel .row:first-child {
-      margin-bottom: 14px;
-    }
-    #camera {
-      z-index: 1;
-    }
-    @media (max-width: 550px) {
-      #scene .row:first-child {
-        display: block;
-      }
-      #scene .tools {
-        margin-top: 8px;
-      }
-      #camera {
-        top: 89px;
-      }
-      #scene .row small {
-        font-size: 10px;
-      }
-    }
-    .wide #scene {
-      grid-column: 1/-1;
-    }
-    .wide #map {
-      height: 64vh;
-    }
-    .wide #editor {
-      grid-row: 2;
-      grid-column: 1;
-    }
-    .wide #comparePanel {
-      grid-row: 2;
-      grid-column: 2;
-    }
-    .wide #comparePanel + section {
-      grid-column: 1/-1;
-    }
-    #camera button {
-      border-radius: 11px;
-      box-shadow: 0 3px 9px #07112320;
-    }
-    #editor h3 {
-      letter-spacing: -0.02em;
-    }
-    #preset {
-      min-width: 145px;
-    }
-    button:focus-visible,
-    select:focus-visible,
-    input:focus-visible,
-    canvas:focus-visible {
-      outline: 3px solid #38b5c7;
-      outline-offset: 3px;
-    }
-    @media (max-width: 980px) {
-      .wide #comparePanel {
-        grid-row: auto;
-        grid-column: auto;
-      }
-      .wide #map {
-        height: 55vh;
-      }
-    }
-    @media (max-width: 550px) {
-      #camera {
-        top: 96px;
-      }
-      .tools {
-        flex-wrap: wrap;
-      }
-      #scene .tools {
-        row-gap: 8px;
-      }
-    }
-    @media (max-width: 620px) {
-      header small {
-        display: none;
-      }
-      header #lang {
-        margin-left: auto;
-      }
-      #editor select {
-        max-width: 113px;
-      }
-      html[lang="en"] #surfaces {
-        grid-template-columns: 1fr;
-      }
-      html[lang="en"] #surfaces select {
-        max-width: none;
-        width: 65%;
-      }
-      #camera {
-        top: 112px;
-      }
-    }
-    html[lang="en"] #surfaces select {
-      font-size: 11px;
-    }
-    html[lang="en"] #scene .tools {
-      flex-wrap: wrap;
-    }
-    #scene #map {
-      flex: none;
-    }
-    .mobile-note {display:none}
-    @media (max-width:620px){
-      .mobile-note {display:inline;color:var(--mint);font-size:11px;letter-spacing:0;white-space:nowrap}
-    }
-    .signal, .gesture {word-break:keep-all}
-    .signal {display:flex;align-items:center;gap:6px 18px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;line-height:1.5;color:var(--muted)}
-    .signal b {color:var(--mint)}
-    #camera .keyName {display:none}
-    .gesture, .gesture span {display:none}
-    #map[data-mode="pan"] {cursor:move}
-    @media (max-width: 760px), (pointer:coarse) {
-      #camera .keyName {display:block;font-size:10px;margin-top:3px}
-      #scene #camera {position:static;display:flex;align-items:center;justify-content:space-between;gap:3px;margin:8px 0}
-      #scene #camera button {min-width:40px;min-height:44px;padding:4px}
-      #scene .tools {flex-wrap:wrap}
-      #scene .tools button, #scene .tools label {min-height:38px;display:inline-flex;align-items:center}
-      #scene #map {height:clamp(265px,38svh,430px);min-height:0}
-      .wide #scene #map {height:58svh}
-      .gesture {display:block;font-size:12px;line-height:1.6;color:var(--muted)}
-      .gesture span:first-child {color:var(--mint)}
-      #map:not([data-mode="pan"]):not([data-view="plan"]) ~ .gesture .orbit,
-      #map:not([data-mode="pan"])[data-view="plan"] ~ .gesture .plan,
-      #map[data-mode="pan"] ~ .gesture .moving {display:block}
-      #scene .mouseHelp {display:none}
-      #chart {touch-action:pan-y}
-    }
-    body:not([data-listen="mono"]) :is(.monoOnly,#ir,#csv,#legend,#speaker label:nth-child(-n+2)),
-    body[data-listen="mono"] :is(.stageOnly,.lab),
+    .button { display: inline-flex; align-items: center; text-decoration: none; }
+    button:hover, select:hover, .button:hover { background: var(--wash); }
+    button.on, button[aria-pressed="true"], button.active { background: var(--fill); border-color: var(--fill); color: var(--on); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    :focus-visible { outline: 3px solid #d88a1d; outline-offset: 2px; }
+    input { accent-color: var(--mint); }
+    input[type="range"] { cursor: pointer; }
+    summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; }
+    summary::before { content: "▸"; margin-right: 6px; color: var(--mint); }
+    details[open] > summary::before { content: "▾"; }
+    output { color: var(--mint); }
+    canvas { display: block; width: 100%; touch-action: none; }
+    section, .abGrid, #analytics { min-width: 0; }
+    .row, .tools, .choices, .chips, .ears, .coords { display: flex; align-items: center; gap: 8px; }
+    .row, .coords { justify-content: space-between; flex-wrap: wrap; }
+    .chips { flex-wrap: wrap; margin: 8px 0; }
+
+    /* One-line header */
+    header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 56px; border-bottom: 1px solid var(--line); }
+    #back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; font-size: 14px; line-height: 1.2; text-decoration: none; text-wrap: balance; }
+    #back:hover { text-decoration: underline; }
+    #toolTitle { display: none; }
+    .settings { display: flex; gap: 6px; flex: none; }
+    .settings > * { min-height: 44px; }
+    #lang { width: 86px; padding-inline: 6px; }
+    #theme { width: 44px; padding: 0; font-size: 19px; }
+    #guide { padding-inline: 11px; }
+    #guidePanel { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; width: min(440px, 100%); padding: 16px 18px; background: var(--panel); border: 1px solid var(--edge); border-radius: 8px; }
+    #guidePanel ol { margin: 8px 0 10px; padding-left: 22px; }
+    #guidePanel li { margin: 4px 0; }
+    #guidePanel p { color: var(--muted); font-size: 14px; }
+    #guidePanel nav { display: grid; margin-top: 8px; border-top: 1px solid var(--line); }
+    #guidePanel nav a { display: flex; align-items: center; min-height: 42px; }
+
+    /* Question, drawing, seats */
+    #ask { padding: 12px 0 10px; }
+    #ask p { margin-top: 4px; color: var(--muted); }
+    main { display: flex; flex-direction: column; gap: 10px; }
+    #scene { position: relative; overflow: hidden; background: var(--stage); border: 1px solid var(--line); border-radius: 8px; }
+    #map { height: clamp(236px, 36svh, 520px); cursor: grab; }
+    .ask #map { cursor: default; touch-action: pan-y; }
+    #map:active { cursor: grabbing; }
+    #map[data-mode="pan"] { cursor: move; }
+    #slowClock { position: absolute; left: 8px; top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; pointer-events: none; }
+    .lab, #editor, #comparePanel, #pathsPanel, .panel, #analytics, .abGrid { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+    .lab { display: grid; gap: 10px; }
+    .lab .choices { display: grid; grid-template-columns: 1fr 1fr; }
+    #offset, #align { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 8px 12px; font-size: 16px; text-align: left; border-width: 2px; }
+    #offset b, #align b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--fill); color: var(--on); font-size: 18px; }
+    #offset.on b, #align.on b { background: var(--on); color: var(--fill); }
+    #times { display: grid; gap: 6px; }
+    .arrival { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 14px; }
+    .arrival .bar { grid-column: 1 / -1; height: 10px; background: var(--wash); border-radius: 5px; overflow: hidden; }
+    .arrival .bar span { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); border-radius: 5px; background: var(--mint); }
+    .arrival[data-side="1"] .bar span { background: var(--warm); }
+    .arrival output { font-weight: 700; font-size: 16px; line-height: 1.3; color: var(--ink); }
+    .arrival.first output { color: var(--mint); }
+    .arrival[data-side="1"].first output { color: var(--warm); }
+    .quick { min-height: 68px; }
+    #finding { display: block; font-size: 17px; line-height: 1.35; }
+    #action { display: block; }
+    .player { display: flex; gap: 8px; }
+    #play { flex: 1 1 0; min-width: 104px; min-height: 44px; }
+    #play.sounding { background: var(--fill); border-color: var(--fill); color: var(--on); }
+    #sound { flex: 1.4 1 0; min-width: 0; min-height: 44px; }
+    #loading { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+    #tip { font-size: 14px; color: var(--muted); }
+    #credit { font-size: 14px; color: var(--muted); }
+    #credit:empty, body:not(.ask) #credit { display: none; }
+    #loading progress { width: 100%; height: 8px; accent-color: var(--mint); }
+    #modelNote { font-size: 14px; color: var(--muted); }
+    #openTools { width: 100%; min-height: 44px; color: var(--mint); }
+    body:not(.ask) :is(#modelNote, #openTools, #tip) { display: none; }
+    body.ask :is(#bench, #view, #editor, #analytics, #proposal, #comparePanel, #pathsPanel, .panel, #trackInfo, #deskSide, .stats, body > footer) { display: none !important; }
+    body.ask > footer { display: none; }
+
+    /* Full tool around the drawing */
+    body:not([data-listen="mono"]) :is(.monoOnly, #ir, #csv, #legend, #speaker label:nth-child(-n + 2)),
+    body[data-listen="mono"] :is(.stageOnly, .lab > :not(.player):not(#loading)),
     body:not([data-listen="phones"]) .phones,
     body:not([data-listen="dry"]) .dry,
     body:not([data-listen="room"]) .room,
     body[data-listen="dry"] .ears,
-    #closePanel {display:none!important}
-    #modes,.choices,.lab,.ears,.coords {display:flex;align-items:center;gap:8px}
-    #modes {padding:4px;background:#7692ac18;border:1px solid #8094ab35;border-radius:14px;width:fit-content;margin-bottom:14px}
-    #modes button {background:none;border-color:transparent;color:var(--muted);min-height:40px}
-    #modes button.on,#align:enabled {background:var(--mint);color:#071e27}
-    .light #modes button.on,.light #align:enabled {color:white}
-    .lab,.coords,.ears {justify-content:space-between}
-    .lab {margin:12px 0 18px;line-height:1.6;word-break:keep-all}
-    .hint,.stageHint {color:var(--muted);font-size:13px}
-    #finding {display:block;font-size:clamp(17px,1.6vw,23px);letter-spacing:-.5px;margin:5px 0}
-    #meters {color:var(--mint);white-space:pre;font:600 13px monospace}
-    #action {word-break:keep-all}
-    .ears button {min-height:40px}
-    #align:disabled {opacity:.58}
-    .coords {margin-top:9px;flex-wrap:wrap}
-    .ears {flex-wrap:wrap}
-    .ears label {display:flex;align-items:center;gap:10px;flex:1;min-width:220px}
-    #head {width:auto;min-width:70px;flex:1}
-    #headVal {width:40px;text-align:right}
-    body:not([data-listen="mono"]) #scene #map {height:clamp(340px,32vw,520px)}
-    body:not([data-listen="mono"]).wide #scene #map {height:60svh}
-    body:not([data-listen="mono"]) #scene .row:first-child {display:flex}
-    body:not([data-listen="mono"]) #scene .tools {margin:0}
-    #pairEdit label:nth-child(-n+2) {color:var(--mint)}
-    #pairEdit label:nth-child(n+3) {color:#ffbc85}
-    .light #pairEdit label:nth-child(n+3) {color:#98410c}
-    @media(max-width:980px) {
-      body.panelOpen:not([data-listen="mono"]) #closePanel {display:block!important}
-      #panelToggle {min-height:33px}
-      body:not([data-listen="mono"]) #editor {display:none}
-      body.panelOpen:not([data-listen="mono"]) #editor {display:block;position:fixed;inset:auto 0 0;z-index:12;max-height:62svh;overflow:auto;overscroll-behavior:contain;box-shadow:0 -8px 36px #04091455;padding-top:0}
-      #editor>.row:first-child {position:sticky;top:0;background:inherit;z-index:2;padding:10px 0}
-      #editor input[type="range"] {min-height:34px}
-    }
-    @media(max-width:760px){
-      #modes {width:100%;gap:0;margin:0 0 8px}
-      #modes button {flex:auto;padding:4px;font-size:12px}
-      .lab {display:block;margin:8px 0 10px;line-height:1.4}
-      .hint,.stageHint {font-size:12px}
-      nav {margin:10px 0;gap:8px}
+    body[data-listen="dry"] #times,
+    #closePanel { display: none !important; }
+    #bench { display: grid; gap: 8px; }
+    #labDock, #designNav, #modes { display: grid; gap: 6px; }
+    #labDock { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    #designNav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    :is(#labDock, #designNav, #modes) button { padding: 4px 6px; min-width: 0; }
+    #designNav b { margin-right: 6px; color: var(--mint); }
+    .benchEnd { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .benchEnd > * { flex: auto; }
+    #room { flex-basis: 100%; }
+    .signal { font-size: 14px; color: var(--muted); }
+    #view { display: grid; gap: 8px; min-width: 0; }
+    #view .tools { flex-wrap: wrap; }
+    #view label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+    #legend { display: inline-flex; align-items: center; }
+    #legend i { display: inline-block; width: 90px; height: 8px; margin: 0 8px; border-radius: 4px; background: linear-gradient(90deg, #4c51ae, #397fca, #19b5b2, #8bd7b6, #ffcf72, #f57853); }
+    .stageHint, .gesture { font-size: 14px; color: var(--muted); }
+    .gesture, .gesture span { display: none; }
+    #camera { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+    #camera .keyName { margin-left: 4px; }
+    #zoom { min-width: 44px; text-align: center; }
+    #meters { display: block; text-align: center; white-space: pre-wrap; }
+    .ears { flex-wrap: wrap; justify-content: center; }
+    #head { width: auto; min-width: 70px; flex: 1; }
+    .ears label { flex: 1; min-width: 240px; }
+    #headVal { width: 46px; text-align: right; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+    .stats strong, #insights strong { display: block; font-size: 20px; }
+    #error { color: var(--bad); font-weight: 600; }
+    #error:empty { display: none; }
+    #proposal { display: grid; gap: 8px; }
+    #proposal:has(#abRig[hidden]):has(#noFit:empty):has(#undoOpt[hidden]) { display: none; }
+    .abGrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); font-size: 14px; }
+    #goalChoices { display: flex; gap: 6px; padding-bottom: 6px; }
+    #goalChoices button { flex: 1; }
+    #optStats, #moveList, #clash, #noFit { color: var(--mint); font-size: 14px; }
+    #panelPreview { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 10px; }
+    #panelPreview button { width: 100%; margin-top: 8px; }
+    #analytics { font-size: 14px; }
+    #insights { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-bottom: 10px; }
+    #balance { width: 100%; opacity: 1; }
+    #points { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px; padding: 8px 0; }
+    #freq { flex: 1; min-width: 80px; }
+    #scale { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+    #scale i { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2a35df, #19dfde, #40df35, #ffd625, #e43a26); }
+    #editor h3 { border-top: 1px solid var(--line); padding-top: 12px; margin: 12px 0 6px; }
+    #editor label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+    #editor label input[type="range"] { flex: 1; min-width: 0; margin-left: auto; max-width: 62%; min-height: 40px; }
+    #editor label output { width: 62px; text-align: right; }
+    #editor label select { margin-left: auto; min-width: 0; max-width: 62%; }
+    #surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0 14px; }
+    #pairEdit label:nth-child(-n + 2) { color: var(--mint); }
+    #pairEdit label:nth-child(n + 3) { color: var(--warm); }
+    #snap { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+    #snap small { margin-right: auto; }
+    .pair { display: flex; gap: 8px; margin: 8px 0; }
+    .pair button:first-child { flex: 1; display: flex; justify-content: space-between; }
+    .pair code { font: inherit; }
+    .responseB, #b:not(.on) b { color: var(--warm); }
+    #chart { height: 200px; }
+    #read { display: block; min-height: 22px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    td, th { padding: 7px 4px; text-align: right; font-weight: 400; border-top: 1px solid var(--line); }
+    td:first-child, th:first-child { text-align: left; }
+    #trackInfo { font-size: 14px; color: var(--muted); }
+    #trackInfo label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-left: 10px; }
+    #trackInfo input { width: 18px; height: 18px; margin: 0; }
+    footer { margin-top: 14px; line-height: 1.6; }
 
-      .ears .choices {width:100%}
-      .choices button {flex:1;padding:5px}
-      #scene #camera {margin:4px 0}
-      body:not([data-listen="mono"]) #scene h2 {display:none}
-      #scene .tools {width:100%;justify-content:space-between}
-      .ears label {min-height:38px}
-      header {padding:8px 0}
+    @media (max-width: 760px), (pointer: coarse) {
+      .gesture { display: block; }
+      main:has(#map:not([data-mode="pan"]):not([data-view="plan"])) .gesture .orbit,
+      main:has(#map:not([data-mode="pan"])[data-view="plan"]) .gesture .plan,
+      main:has(#map[data-mode="pan"]) .gesture .moving { display: block; }
+      .mouseHelp { display: none; }
+      #chart { touch-action: pan-y; }
+      button, select, .button { min-height: 44px; }
     }
-    .lab {display:grid;grid-template-columns:1.35fr 1fr auto;border:1px solid #68cab63d;background:linear-gradient(115deg,#3a96862e,#6078ae14);padding:14px 18px;border-radius:16px;gap:16px;line-height:1.45}
-    .quick {border-left:1px solid #81b3c251;padding-left:18px}
-    #finding {font-size:18px;color:var(--mint);margin:0}
-    #meters {display:block;text-align:center;margin:8px auto}
-    #scene .ears {margin-top:auto}
-    .lab button {min-height:43px}
-    .lab button.on {box-shadow:inset 0 -2px var(--mint)}
-    body[data-listen="dry"] .lab {display:block}
-    body[data-listen="dry"] .lab :is(h2,.choices,.quick) {display:none}
-    @media(max-width:1100px){
-      .lab {grid-template-columns:1fr auto;gap:8px}
-      .lab>div:first-child {grid-column:1/-1}
-      .quick {border:0;padding:0}
+    @media (max-width: 760px) {
+      body.ask { padding-bottom: 12px; }
+      .ask #map { height: clamp(220px, 32svh, 340px); }
+      body:not(.ask) #map { height: clamp(220px, 32svh, 340px); }
+      #tip { display: none; }
+      #modelNote { text-align: center; }
+      #ask p { font-size: 14px; line-height: 1.45; }
+      #ask h1 { font-size: 21px; }
+      .wide #map { height: 58svh; }
+      .lab { padding: 10px; gap: 8px; }
+      #camera { justify-content: space-between; }
+      #camera button { flex: 1; padding: 4px 0; }
+      #labDock { grid-template-columns: repeat(5, auto); }
+      #designNav { grid-template-columns: repeat(3, auto); }
+      #modes { grid-template-columns: repeat(4, auto); }
+      #camera .keyName { display: block; margin: 0; font-size: 14px; letter-spacing: -0.03em; white-space: nowrap; }
+      .ears .choices { width: 100%; }
+      .ears .choices button { flex: 1; }
     }
-    @media(max-width:760px){
-      .lab {display:block;padding:10px 12px}
-      .quick {margin:6px 0}
-      .lab button {flex:1;padding:4px}
-      .lab .choices {gap:5px}
-      #finding {font-size:15px}
-      #action {display:block}
-      #scene #camera button {font-size:14px}
-      body:not([data-listen="mono"]) nav {gap:4px}
-      body:not([data-listen="mono"]) h1 {font-size:18px}
-      body:not([data-listen="mono"]) .mobile-note {display:none}
-      body:not([data-listen="mono"]) #play {min-width:68px;padding:10px 6px}
-      body:not([data-listen="mono"]) #sound {padding:10px 4px}
+    @media (max-width: 350px) {
+      header { gap: 4px; }
+      .settings { gap: 4px; }
+      #back { gap: 4px; letter-spacing: -0.03em; }
+      #lang { width: 74px; padding-inline: 4px; }
+      #guide { padding-inline: 7px; }
     }
-    #panelToggle {background:none;border:0;padding:0;color:var(--mint);font-size:12px}
-    #panelToggle:hover {text-decoration:underline}
-    #align.on {outline:2px solid var(--mint);outline-offset:2px}
-    #scene .ears {margin:12px auto;width:min(100%,700px)}
-    body:not([data-listen="mono"]):not(.wide) #scene #map {flex:1}
-    body:not([data-listen="mono"]) #camera {z-index:1}
-    @media(min-width:981px) {
-      body:not([data-listen="mono"]):not(.wide) #scene #map {min-height:385px}
+    @media (min-width: 620px) and (max-width: 980px) {
+      #map { height: clamp(260px, 42svh, 560px); }
     }
-    @media(max-width:760px){
-      body:not([data-listen="mono"]):not(.wide) #scene #map {flex:none;height:clamp(272px,38svh,360px)}
-      #panelToggle {font-size:11px}
-      #roomSize {font-size:11px}
-      #scene .ears {margin:6px 0}
+    /* A phone on its side: drawing and answer next to each other */
+    @media (min-width: 620px) and (max-height: 559px) {
+      .ask main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 44%); align-items: start; }
+      #map { height: max(230px, calc(100svh - 130px)); }
+      #ask p { display: none; }
+      #ask { padding: 6px 0; }
+      .ask #action, .ask #modelNote { display: none; }
+      .ask .quick { min-height: 0; }
     }
-    html[lang=ko] .en, html[lang=en] .ko, [hidden]{display:none!important}
-    #points {display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:4px;padding:10px 0;font-size:12px}
-    #designNav,.abGrid,#insights {display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
-    #designNav {margin:0 0 14px}
-    #designNav button {display:flex;align-items:center;gap:14px;text-align:left;padding:16px;background:linear-gradient(120deg,#4089a326,#537e9b0a);border:1px solid #7bafbe44;font-size:15px;border-radius:15px}
-    #designNav b {font:600 13px monospace;color:var(--mint)}
-    body:not([data-listen="mono"]):not(.wide) #scene #map {max-height:65svh}
-    #designNav button:hover,.chips button:hover {border-color:var(--mint)}
-    #designNav button:after {content:"↗";margin-left:auto;color:var(--mint)}
-    .chips {display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:9px 0}
-    .chips button,#itemTools button {font-size:12px;padding:8px}
-    .abGrid,#analytics {padding:16px;border-radius:16px;border:1px solid #88a7bd35;background:#527d9812;font-size:13px;line-height:1.6}
-    .abGrid {align-items:center;margin-bottom:14px}
-    #moveList {font:13px/1.7 monospace;color:var(--mint)}
-    #goalChoices{display:flex;gap:6px;padding:6px 0}
-    #goalChoices button{flex:1;min-height:44px;padding:6px;font-size:13px}
-    #optStats{color:var(--mint);font-size:13px;margin:4px 0 10px}
-    #panelPreview{grid-column:1/-1;border-top:1px solid #8599aa44;padding-top:10px}
-    #panelPreview p{margin:4px 0}
-    #panelPreview button{display:block;width:100%;margin-top:8px;min-height:44px}
-    #undoOpt[hidden]{display:none}
-    #compareData td,#compareData th {padding:4px;font-size:12px}
-    #analytics {order:3;margin-top:12px}
-    #insights {grid-template-columns:repeat(4,1fr);margin-bottom:12px}
-    #insights strong {display:block;font-size:19px;color:var(--mint)}
-    #balance {width:100%;opacity:1;accent-color:var(--mint)}
-    #scale {display:flex;gap:8px;align-items:center;font-size:11px;margin-bottom:6px}
-    #scale i {width:120px;background:linear-gradient(90deg,#2a35df,#19dfde,#40df35,#ffd625,#e43a26);height:6px}
-    #freq {flex:1;min-width:75px}
-    #clash,#noFit {color:var(--mint);font-size:13px}
-    summary {cursor:pointer}
-    @media(max-width:760px){
-      #scene #map {scroll-margin:8px}
-      #designNav {gap:5px;margin:5px 0 9px}
-      #designNav button {display:block;padding:8px;font-size:12px;text-align:center}
-      #designNav b {display:block;font-size:10px;margin-bottom:4px}
-      #designNav button:after {display:none}
-      .abGrid {grid-template-columns:1fr;gap:4px}
-      #insights {grid-template-columns:1fr 1fr}
-      #analytics {padding:10px}
-      #scene .tools button {padding:6px}
+    @media (max-width: 980px) {
+      body.panelOpen:not([data-listen="mono"]) #closePanel { display: block !important; }
+      body:not([data-listen="mono"]) #editor { display: none; }
+      body.panelOpen:not([data-listen="mono"]) #editor { display: block; position: fixed; inset: auto 0 0; z-index: 12; max-height: 62svh; overflow: auto; overscroll-behavior: contain; padding-top: 0; border-radius: 8px 8px 0 0; border-color: var(--edge); }
+      #editor > .row:first-child { position: sticky; top: 0; background: var(--panel); z-index: 2; padding: 10px 0; }
     }
-    #trackInfo label {display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:6px 0 6px 10px}
-    #trackInfo input {width:16px;height:16px;margin:0}
-    #trackInfo {font-size:12px;color:var(--muted);text-align:right;margin:-8px 0 14px;line-height:1.6}
-    @media(max-width:760px){#trackInfo {margin:3px 0 9px;font-size:11px;text-align:left}}
-    .gesture .direction {float:right;display:flex;align-items:center;gap:4px;padding:4px 0 6px 8px;font-size:11px;accent-color:var(--mint)}
-    .gesture span.orbit {color:var(--mint)}
-    #sound {min-height:38px}
-    @media screen and (min-width:981px) and (min-height:560px){
-      body.consoleView{max-width:2000px;height:100dvh;overflow:hidden;display:grid;padding:0 clamp(12px,1.6vw,32px) 12px;
-        grid-template-columns:minmax(0,1fr) clamp(354px,31vw,490px);grid-template-rows:56px 50px minmax(0,1fr);gap:9px 14px}
-      .consoleView header{grid-area:1/2;padding:0;justify-content:flex-end;gap:6px;border:0}
-      .consoleView header small{display:none}
-      .consoleView header b{margin-right:auto;font-size:12px}
-      .consoleView nav{grid-area:1/1;margin:0;gap:6px;flex-wrap:nowrap}
-      .consoleView h1{margin:0;font-size:clamp(16px,1.5vw,25px)}
-      .consoleView nav>div:first-child{display:flex;align-items:center;gap:14px}
-      .consoleView nav .tools{gap:5px}
-      .consoleView #roomSize{display:none}
-      .consoleView #labDock{grid-area:2/1;margin:0;padding:3px;gap:2px}
-      .consoleView #labDock button{min-height:40px}
-      body.consoleView #labDock button[aria-pressed=true]{background:var(--mint);color:#092535}
-      body.consoleView #labDock button[aria-pressed=false]{background:transparent;color:inherit}
-      body.consoleView.light #labDock button[aria-pressed=true]{color:white}
-      .consoleView #deskScroll #proposal:has(#abRig[hidden]):has(#noFit:empty):has(#undoOpt[hidden]){display:none}
-      .consoleView #deskScroll #proposal:has(#abRig:not([hidden])){margin-bottom:12px}
-      .consoleView #designNav{grid-area:2/2;margin:0;gap:4px}
-      .consoleView #designNav button{font-size:12px;justify-content:center;text-align:center;gap:4px;padding:4px;border-radius:10px}
-      .consoleView #designNav button:after{display:none}
-      .consoleView #designNav b{font-size:10px}
-      .consoleView main{grid-area:3/1/4/3;display:grid;grid-template-columns:inherit;gap:14px;min-height:0;grid-template-rows:minmax(0,1fr)}
-      .consoleView #deskView{display:flex;min-height:0;min-width:0;flex-direction:column;gap:7px}
-      .consoleView #scene{min-height:0;flex:1;padding:12px 16px;grid-area:auto}
-      body.consoleView #scene #map{min-height:0!important;height:0!important;max-height:none!important;flex:1 1 0!important}
-      .consoleView #scene .row:first-child{justify-content:center}
-      .consoleView #scene h2,.consoleView .stageHint,.consoleView #meters,.consoleView #scene .mouseHelp{display:none}
-      .consoleView #scene .tools{flex-wrap:wrap;justify-content:center}
-      .consoleView #camera{position:static;display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0}
-      .consoleView #camera .keyName{display:inline;font-size:11px;margin-left:4px}
-      .consoleView #camera button,.consoleView #scene .tools button{padding:6px 10px;min-height:32px;width:auto;height:auto}
-      .consoleView #scene .ears{margin:4px auto 0}
-      .consoleView .ears button{min-height:32px;padding:6px 10px}
-      .consoleView #modes{margin:0;padding:3px;gap:3px;width:100%}
-      .consoleView #modes button{min-height:32px;flex:1;padding:6px}
-      .consoleView .lab{margin:0;padding:9px 14px;display:flex;gap:9px;flex-wrap:wrap}
-      .consoleView .lab>div:first-child{display:none}
-      .consoleView[data-listen=dry] .lab>div:first-child{display:block}
-      .consoleView #finding{font-size:15px;margin:0}
-      .consoleView .lab button{min-height:36px;padding:7px 10px}
-      .consoleView #deskSide{position:relative;min-height:0;min-width:0;display:flex;flex-direction:column;gap:7px}
-      .consoleView #deskScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#70839a80 transparent}
-      .consoleView #deskScroll>section,.consoleView #deskScroll>#analytics,.consoleView #trackInfo{padding:14px;margin:0 0 10px;max-width:100%;min-width:0;overflow-wrap:anywhere}
-      .consoleView #analytics,.consoleView #trackInfo,.consoleView #proposal:not(:empty){border-radius:14px;background:#819abb10}
-      .consoleView #trackInfo{text-align:left}
-      .consoleView #proposal .abGrid{grid-template-columns:1fr;padding:10px}
-      .consoleView #insights{grid-template-columns:1fr 1fr}
-      .consoleView #deskLinks{display:flex;gap:3px;flex-wrap:wrap}
-      .consoleView #deskLinks button{flex:auto;min-height:38px;padding:5px;font-size:12px}
-      .consoleView #deskLinks button[aria-current=true]{color:var(--mint);border-color:var(--mint)}
-      .consoleView #deskSide #lab[open]{position:absolute;inset:45px 0 0;width:100%;max-width:none;height:calc(100% - 45px);max-height:none;margin:0;z-index:5;overflow:auto;border-radius:15px;box-shadow:none}
-      .consoleView #deskSide:has(#lab[open]) #deskScroll{visibility:hidden}
-      .consoleView #labBody{padding:12px}
-      .consoleView #labTop{padding:9px 12px}
-      .consoleView #labTop strong{font-size:15px}
-      .consoleView #lab button{padding:7px 9px}
-      .consoleView #lab .card{padding:11px}
-      .consoleView #error{position:fixed;bottom:10px;left:20px;z-index:8;background:#391928}
-      .consoleView.wide main #deskView{grid-column:1/-1}
-      .consoleView.wide #deskSide{display:none}
-      .consoleView[data-listen=mono] #designNav,.consoleView[data-listen=mono] #labDock{display:none}
-      .consoleView[data-listen=mono] .signal{grid-area:2/1/3/3;margin:0}
-      .consoleView .stats strong{font-size:17px}
-      .consoleView #editor select{max-width:100%}
-      .consoleView #deskScroll #chart{max-width:100%}
-      @media(max-height:700px){
-        .consoleView #scene{padding:6px 12px}
-        .consoleView #action,.consoleView #scene #legend{display:none}
-        .consoleView .lab{padding:5px 10px}
+
+    /* PC: the question or the tool rows sit in the same strip, so the drawing never moves */
+    @media screen and (min-width: 981px) and (min-height: 560px) {
+      body { height: 100dvh; overflow: hidden; display: grid; grid-template-rows: 56px 104px minmax(0, 1fr); padding-bottom: 14px; }
+      #ask { display: flex; align-items: center; padding: 0; }
+      #ask h1 { text-wrap: nowrap; }
+      main { grid-row: 3; min-height: 0; display: grid; gap: 10px 16px; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 470px); grid-template-rows: minmax(0, 1fr); }
+      #scene { grid-area: 1 / 1; min-height: 0; }
+      #map { height: 100%; }
+      .lab { grid-area: 1 / 2; align-content: start; padding: 18px; gap: 16px; overflow: auto; }
+      .ask .lab { display: flex; flex-direction: column; }
+      .ask .lab > * { flex: none; }
+      .ask #modelNote { margin-top: auto; }
+      .ask :is(#offset, #align) { min-height: 76px; font-size: 17px; }
+      .ask .arrival { font-size: 15px; gap: 4px 8px; }
+      .ask .arrival .bar { height: 14px; border-radius: 7px; }
+      .ask .arrival output { font-size: 22px; }
+      .ask .quick { min-height: 100px; }
+      .ask #finding { font-size: 20px; }
+      .ask #action { font-size: 15px; margin-top: 4px; }
+      body:not(.ask) #ask { display: none; }
+      body:not(.ask) #toolTitle { display: block; margin-right: auto; padding-left: 14px; border-left: 1px solid var(--line); font-size: 17px; }
+      body:not(.ask) main { grid-row: 2 / 4; grid-template-rows: 94px auto minmax(0, 1fr); }
+      body:not(.ask) #bench { grid-area: 1 / 1 / 2 / 3; grid-template-columns: subgrid; grid-template-rows: 40px 40px; gap: 6px 16px; padding-top: 8px; }
+      body:not(.ask) #scene, body:not(.ask) #view { grid-area: 2 / 1 / 4 / 2; }
+      body:not(.ask) .lab { grid-area: 2 / 2; padding: 10px 12px; gap: 8px; }
+      body:not(.ask) :is(#offset, #align) { min-height: 44px; padding: 4px 8px; font-size: 14px; }
+      body:not(.ask) :is(#offset, #align) b { width: 28px; height: 28px; font-size: 15px; }
+      body:not(.ask) .quick { min-height: 0; }
+      body:not(.ask) #finding { font-size: 15px; }
+      body:not(.ask) #action { display: none; }
+      body:not(.ask) .arrival { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 74px; align-items: center; }
+      body:not(.ask) .arrival .bar { grid-column: 2; grid-row: 1; }
+      body:not(.ask) .arrival output { grid-column: 3; font-size: 14px; text-align: right; }
+      #labDock { grid-area: 1 / 1; }
+      #designNav { grid-area: 1 / 2; }
+      #modes { grid-area: 2 / 1; }
+      .benchEnd { grid-area: 2 / 2; flex-wrap: nowrap; }
+      #room { flex-basis: auto; font-size: 13px; line-height: 1.2; }
+      #panelToggle, .signal, .stageHint, .gesture, .meterRow, .mouseHelp { display: none !important; }
+      #view { display: flex; flex-direction: column; padding: 10px; pointer-events: none; z-index: 1; }
+      #view :is(button, label, small, .choices) { pointer-events: auto; }
+      #view > .row { justify-content: center; }
+      #view .tools { justify-content: center; }
+      #camera { margin-top: auto; }
+      #deskSide { grid-area: 3 / 2; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+      #deskLinks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+      #deskLinks button { padding: 4px 2px; }
+      #deskLinks button[aria-current="true"] { color: var(--mint); border-color: var(--mint); }
+      #deskScroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; display: grid; gap: 10px; align-content: start; }
+      #deskScroll > * { min-width: 0; margin: 0; }
+      #deskScroll > :is(#trackInfo, footer) { padding: 0 6px; }
+      main > #lab[open] { grid-area: 2 / 2 / 4 / 3; position: static; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; z-index: 5; overflow: auto; }
+      main:has(> #lab[open]) :is(.lab, #deskSide) { visibility: hidden; }
+      #error { position: fixed; bottom: 18px; left: 40px; z-index: 8; padding: 8px 12px; background: var(--panel); border: 1px solid var(--bad); border-radius: 8px; }
+      .wide #scene, .wide #view { grid-column: 1 / -1 !important; }
+      .wide :is(.lab, #deskSide) { display: none; }
+      [data-listen="mono"] :is(#labDock, #designNav) { display: none; }
+      @media (max-height: 760px) {
+        .lab { padding: 12px 14px; gap: 10px; }
+        .ask :is(#offset, #align) { min-height: 60px; }
+        .ask .quick { min-height: 88px; }
+        .ask #finding { font-size: 18px; }
+        body:not(.ask) #times { display: none; }
       }
-      @media(max-width:1180px){
-        .consoleView #designNav b,.consoleView #camera .keyName,.consoleView nav #room{display:none}
-        .consoleView .lab #action{display:none}
-        .consoleView nav .tools>*{max-width:138px;padding-inline:7px}
-        .consoleView[data-listen=mono] nav h1{display:none}
+      @media (max-height: 650px) {
+        .ask #tip { display: none; }
+        .ask .lab { gap: 8px; }
+        .ask .quick { min-height: 72px; }
+      }
+      @media (max-width: 1180px) {
+        #camera .keyName { display: none; }
+        #ask h1 { font-size: 23px; }
       }
     }
-    body.light .monoOnly .row small span.responseB {color:#974400!important}
-    #chart:focus-visible {outline:3px solid currentColor;outline-offset:2px}
-    @media(pointer:coarse),(max-width:900px){
-      body #spin{min-width:44px!important;min-height:44px!important}
+    @media print {
+      body.ask .lab, header { display: none; }
     }
   </style>
+<body class="light ask">
+  <script>
+    /* Decide the theme and the opening view before the first paint. */
+    (() => {
+      let mode = null;
+      try { mode = localStorage.getItem("mode"); } catch {}
+      if (mode === "dark") document.body.classList.remove("light");
+      const query = new URLSearchParams(location.search);
+      query.delete("lang");
+      if (location.hash.length > 1 || [...query].length) document.body.classList.remove("ask");
+    })();
+  </script>
   <header>
-    <b><em>◢</em> AETHERION</b><small><em>●</em>　공간 시뮬레이션　/　26</small
-    ><button id="lang" aria-label="Language">EN</button
-    ><button id="theme">☀ 라이트</button>
-  </header>
-  <nav>
-    <div>
-      <h1>공간 음향 스튜디오 <span class="mobile-note">공간 시뮬레이션</span></h1>
-      <button id="panelToggle" class="stageOnly" aria-controls="editor" aria-expanded="false"><small id="roomSize" data-local></small>　방 편집 ↗</button><small class="monoOnly" id="room">좌석 데이터 불러오는 중…</small>
+    <a id="back" data-local href="https://labs.atrn.ai/"><span aria-hidden="true">←</span><span class="ko">에테리온 오픈소스</span><span class="en">Aetherion Open Source</span><span class="ja">エテリオンのオープンソース</span></a>
+    <strong id="toolTitle">공간 음향 스튜디오</strong>
+    <div class="settings" data-local>
+      <select id="lang" aria-label="언어 · Language · 言語"><option value="ko" lang="ko">한국어</option><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select>
+      <button id="theme" aria-label="Theme">☾</button>
+      <button id="guide" aria-expanded="false" aria-controls="guidePanel"><span class="ko">안내</span><span class="en">Guide</span><span class="ja">ガイド</span></button>
     </div>
-    <div class="tools">
-      <select id="sound" aria-label="음원">
+    <div id="guidePanel" data-local hidden>
+      <h2><span class="ko">이렇게 비교해 보세요</span><span class="en">How to compare</span><span class="ja">比べ方</span></h2>
+      <ol class="ko"><li>헤드폰을 쓰고 A를 누릅니다.</li><li>소리가 나는 동안 B를 누릅니다. 소리는 끊기지 않고 자리만 바뀝니다.</li><li>그림에서 어느 스피커 소리가 먼저 귀에 닿는지 보세요. 소리를 꺼도 그림과 숫자는 그대로입니다.</li></ol>
+      <ol class="en"><li>Put on headphones and press A.</li><li>Press B while it plays. The sound carries on and only the seat changes.</li><li>Watch which speaker reaches an ear first. The drawing and the numbers work without sound too.</li></ol>
+      <ol class="ja"><li>ヘッドホンを着けてAを押します。</li><li>音が鳴っている間にBを押します。音は途切れず、席だけが変わります。</li><li>どちらのスピーカーの音が先に耳へ届くか、図で確かめてください。音を消しても図と数字は見られます。</li></ol>
+      <p class="ko">도착 시각은 스피커에서 가까운 귀까지의 직선 거리를 음속 343 m/s로 나눈 값입니다. 방에서 실제로 잰 값이 아닙니다.</p>
+      <p class="en">Arrival time is the straight distance from a speaker to the nearer ear divided by 343 m/s. It was not measured in a real room.</p>
+      <p class="ja">到達時刻は、スピーカーから近い方の耳までの直線距離を音速343 m/sで割った値です。実際の部屋で測った値ではありません。</p>
+      <nav><a id="toMeasure" href="#measure"><span class="ko">휴대폰으로 내 방 울림 비교하기</span><span class="en">Compare the echo in your own room by phone</span><span class="ja">スマホで自分の部屋の響きを比べる</span></a>
+        <a id="toRooms" href="https://acoustic.atrn.ai/rooms/?scale=campus&amp;role=desk"><span class="ko">회의실과 층별 소음 비교하기</span><span class="en">Compare noise between rooms and floors</span><span class="ja">会議室と階ごとの騒音を比べる</span></a>
+        <a href="https://atrn.ai/">Aetherion</a></nav>
+    </div>
+  </header>
+  <section id="ask" data-local>
+    <div class="stageOnly">
+      <h1><span class="ko">가운데를 벗어나 앉으면 왜 소리가 한쪽으로 쏠릴까요?</span><span class="en">Why does sound pull to one side when you sit off-centre?</span><span class="ja">真ん中からずれて座ると、なぜ音は片側に寄るのでしょう？</span></h1>
+      <p><span class="ko">두 스피커가 같은 순간에 소리를 냅니다. 자리를 눌러 어느 쪽이 먼저 귀에 닿는지 보세요.</span><span class="en">Both speakers start at the same moment. Pick a seat to see which one reaches an ear first.</span><span class="ja">2つのスピーカーが同じ瞬間に音を出します。席を押して、どちらが先に耳へ届くか見てください。</span></p>
+    </div>
+    <div class="monoOnly">
+      <h1><span class="ko">자리에 따라 벽에서 돌아온 소리가 얼마나 다를까요?</span><span class="en">How much do wall reflections change from seat to seat?</span><span class="ja">席によって、壁からの反射音はどれだけ変わるのでしょう？</span></h1>
+      <p><span class="ko">스피커 한 대의 반사음을 자리마다 비교합니다.</span><span class="en">Compare the reflections of one speaker at each seat.</span><span class="ja">スピーカー1台の反射音を席ごとに比べます。</span></p>
+    </div>
+  </section>
+  <main>
+    <section id="scene" data-local>
+      <canvas id="map" tabindex="0" role="img" aria-label="Room"></canvas>
+      <span id="slowClock"></span>
+    </section>
+    <section class="lab">
+      <div class="choices" data-local>
+        <button id="offset" aria-pressed="false"><b>A</b><span><span class="ko">왼쪽 자리</span><span class="en">Left seat</span><span class="ja">左の席</span></span></button>
+        <button id="align" aria-pressed="false"><b>B</b><span><span class="ko">가운데 자리</span><span class="en">Middle seat</span><span class="ja">真ん中の席</span></span></button>
+      </div>
+      <div id="times" data-local>
+        <div class="arrival" data-side="0"><span></span><output>– ms</output><div class="bar"><span></span></div></div>
+        <div class="arrival" data-side="1"><span></span><output>– ms</output><div class="bar"><span></span></div></div>
+      </div>
+      <div class="quick" data-local aria-live="polite"><strong id="finding"></strong><small id="action"></small></div>
+      <div class="player"><button id="play" data-local>▶ 재생</button><select id="sound" aria-label="음원">
+        <option value="clap">박수</option>
         <option value="canon">쇼팽 · 실연</option>
         <option value="jazz">재즈 · 색소폰</option>
         <option value="voice">여성 보컬</option>
@@ -925,66 +418,55 @@
         <option value="snare">타악 · 스네어</option>
         <option value="trio">트리오 · 합성</option>
         <option value="prism">유리 종 · 합성</option>
-        <option value="guitar">기타 현</option>
-        <option value="clap">박수</option></select
-      ><button id="play">▶　재생</button><a id="ir" download>IR WAV ↓</a
-      ><button id="csv">CSV ↓</button>
+        <option value="guitar">기타 현</option></select></div>
+      <div id="loading" data-local hidden><span></span><progress max="1"></progress></div>
+      <p id="credit" data-local></p>
+      <p id="tip" data-local><span class="ko">헤드폰을 쓰면 차이가 더 잘 들립니다.</span><span class="en">The difference is clearer on headphones.</span><span class="ja">ヘッドホンを使うと違いがよく分かります。</span></p>
+      <p id="modelNote" data-local><span class="ko">직선 거리로만 계산한 단순 모델 · 실측값 아님</span><span class="en">Simplified model · straight paths · not measured</span><span class="ja">直線距離だけの簡易モデル · 実測値ではありません</span></p>
+      <button id="openTools" data-local><span class="ko">전체 도구 열기</span><span class="en">Open the full tool</span><span class="ja">すべてのツールを開く</span></button>
+    </section>
+    <div id="trackInfo" data-local></div>
+    <div id="bench">
+      <div id="labDock" class="stageOnly" data-local></div>
+      <div id="designNav" class="stageOnly" data-local></div>
+      <div id="modes">
+        <button data-mode-btn="dry">원음</button>
+        <button data-mode-btn="room">스테레오</button>
+        <button data-mode-btn="phones" class="on">헤드폰 3D</button>
+        <button data-mode-btn="mono" id="mono" disabled>모노 분석</button>
+      </div>
+      <div class="benchEnd">
+        <button id="closeTools" data-local><span class="ko">첫 화면</span><span class="en">First screen</span><span class="ja">最初の画面</span></button>
+        <button id="panelToggle" class="stageOnly" aria-controls="editor" aria-expanded="false">방 편집 · <span id="roomSize" data-local></span></button>
+        <small class="monoOnly" id="room">좌석 데이터 불러오는 중…</small>
+        <a id="ir" class="button" download>IR WAV ↓</a><button id="csv">CSV ↓</button>
+      </div>
+      <p class="signal phones">헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.</p>
+      <p class="signal room">좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.</p>
+      <p class="signal dry">공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.</p>
+      <p class="signal monoOnly">재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</p>
     </div>
-  </nav>
-  <div id="labDock" class="stageOnly" data-local></div>
-  <div id="trackInfo" data-local></div>
-  <div class="stageOnly" id="designNav" data-local></div>
-  <div id="modes">
-    <button data-mode-btn="dry">원음</button>
-    <button data-mode-btn="room">스테레오</button>
-    <button data-mode-btn="phones" class="on">헤드폰 3D</button>
-    <button data-mode-btn="mono" id="mono" disabled>모노 분석</button>
-  </div>
-  <div class="lab">
-    <div><h2>어디에 앉으면 좌우 소리가 동시에 도착할까요?</h2>
-      <span class="hint phones">헤드폰으로 재생하고 두 자리를 번갈아 들어보세요.</span>
-      <span class="hint room">좌우 스피커의 직접음과 1차 반사를 각각 왼쪽·오른쪽 채널로 듣습니다.</span>
-      <span class="hint dry">공간 효과 없는 원음입니다. 위치와 벽 재질은 재생에 영향을 주지 않습니다.</span>
-    </div>
-    <div class="quick" data-local><strong id="finding" aria-live="polite"></strong><small id="action"></small></div>
-    <div class="choices"><button id="offset">왼쪽 자리 듣기</button><button id="align">같은 거리로 이동</button></div>
-  </div>
-    <div class="signal monoOnly"><b>모노 · 스피커 1대 → 청취점 1곳</b><span>재생 후 바닥을 눌러 자리를 바꿔 보세요. 이 모드에서는 스피커 한 대의 반사음을 분석합니다.</span></div>
-  <div id="proposal" class="stageOnly" data-local>
-    <div id="noFit"></div>
-    <button id="undoOpt" hidden><span class="ko">↶ 배치와 패널 복원</span><span class="en">↶ Undo layout and panel</span></button>
-    <div id="abRig" hidden>
-      <div id="goalChoices"></div><p id="optStats"></p>
-      <div class="abGrid">
-      <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">Move from A to B</span></h2>
-        <div class="chips"><button id="exitAB" aria-label="Close A/B">×</button><button id="rigA">A · <span class="ko">현재 배치</span><span class="en">Original</span></button><button id="rigB">B · <span class="ko">추천 배치</span><span class="en">Suggested</span></button></div>
-        <small class="ko">좌우 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small></div>
-      <div id="moveList"></div><table id="compareData"></table>
-      <div id="panelPreview"></div>
-    </div></div>
-  </div>
-  <div id="error"></div>
-  <main>
-    <section id="scene">
+    <div id="view">
       <div class="row">
-        <h2>공간 모델</h2>
         <div class="tools">
           <button id="pan" title="화면 이동 · Shift 드래그">이동</button
           ><button id="pulse" title="90배 슬로 모션">파동</button
           ><button id="iso" class="on">입체</button
           ><button id="plan">평면</button
-          ><button class="stageOnly" id="pov" data-local><span class="ko">내 시점</span><span class="en">My view</span></button><label><input id="rays" type="checkbox" checked />경로</label
+          ><button class="stageOnly" id="pov" data-local><span class="ko">내 시점</span><span class="en">My view</span><span class="ja">自分の視点</span></button><label><input id="rays" type="checkbox" checked />경로</label
           ><label class="monoOnly"><input id="heat" type="checkbox" checked />분포</label>
         </div>
       </div>
-      <canvas
-        id="map"
-        tabindex="0"
-        aria-label="좌석 선택, 화살표 키로 이동"
-      ></canvas>
-      <div class="row">
+      <div class="row monoOnly">
         <small id="legend"></small
         ><small class="mouseHelp monoOnly">드래그 회전 · 휠 확대 · S 이동 · 바닥 클릭</small>
+      </div>
+      <div id="camera">
+        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶<span class="keyName">집중</span></button
+        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻<span class="keyName">회전</span></button
+        ><button id="plus" aria-label="확대">＋<span class="keyName">확대</span></button><small id="zoom"></small
+        ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
+        ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
       </div>
       <div class="stageOnly stageHint">바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동</div>
       <div class="gesture">
@@ -994,45 +476,38 @@
         <span class="plan monoOnly">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
         <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
       </div>
-      <div id="camera">
-        <button id="focus" aria-label="집중 보기" title="집중 보기">⛶<span class="keyName">집중</span></button
-        ><button id="spin" aria-label="자동 회전" title="자동 회전">↻<span class="keyName">회전</span></button
-        ><button id="plus" aria-label="확대">＋<span class="keyName">확대</span></button><small id="zoom"></small
-        ><button id="minus" aria-label="축소">−<span class="keyName">축소</span></button
-        ><button id="home" aria-label="시점 복원">⌂<span class="keyName">복원</span></button>
-      </div>
-      <div class="stageOnly" data-local><small id="meters"></small></div>
-      <div id="analytics" class="stageOnly" data-local>
-        <div id="insights"></div>
-        <div id="axis"></div><input type="range" id="balance" disabled min="-9" max="9" step=".01" aria-label="L R">
-        <details><summary id="early"></summary><div id="points"></div></details>
-        <div class="chips"><button id="field"><span class="ko">주파수 지도</span><span class="en">Frequency map</span></button><input aria-label="Hz" id="freq" type="range" min="15" max="500" step="0.1" value="125"><output id="hz">125 Hz</output></div>
-        <div id="scale">−24 dB <i></i> +6 dB</div>
-        <details><summary><span class="ko">축 모드 목록 · 지도 해석</span><span class="en">Axial modes · Reading the map</span></summary>
-        <p class="ko">주파수를 누르면 귀 높이에서 직접음과 1차 반사를 합산한 상대 음압이 표시됩니다. 축 모드 주파수는 별도 예측입니다. 색상은 실측 음압이나 정상파 해석이 아닙니다. 잔향과 간섭은 근사치입니다.</p>
-        <p class="en">Select a frequency for relative pressure at ear height from direct sound and first reflections. Axial modes are separate predictions. The map omits standing waves. Decay and interference are estimates.</p>
-        <div class="chips" id="modesList"></div></details>
-      </div>
+      <div class="stageOnly meterRow" data-local><small id="meters"></small></div>
       <div class="stageOnly ears">
         <div class="choices"><button data-solo="L">L만</button><button data-solo="both">양쪽</button><button data-solo="R">R만</button></div>
         <label class="phones">고개 돌리기<input type="range" id="head" min="-180" max="180" value="0"><output id="headVal"></output></label>
       </div>
-
-      <div class="stats monoOnly">
-        <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
-        <div><small>첫 반사 지연 (ms)</small><strong id="delay"></strong></div>
-        <div><small>직접음 거리 (m)</small><strong id="distance"></strong></div>
-        <div><small>직접음 도달 (ms)</small><strong id="arrival"></strong></div>
-      </div>
-    </section>
+    </div>
+    <div class="stats monoOnly">
+      <div><small>반사 / 직접음 (dB)</small><strong id="ratio"></strong></div>
+      <div><small>첫 반사 지연 (ms)</small><strong id="delay"></strong></div>
+      <div><small>직접음 거리 (m)</small><strong id="distance"></strong></div>
+      <div><small>직접음 도달 (ms)</small><strong id="arrival"></strong></div>
+    </div>
+    <div id="proposal" class="stageOnly" data-local>
+      <div id="noFit"></div>
+      <button id="undoOpt" hidden><span class="ko">↶ 배치와 패널 복원</span><span class="en">↶ Undo layout and panel</span><span class="ja">↶ 配置とパネルを元に戻す</span></button>
+      <div id="abRig" hidden>
+        <div id="goalChoices"></div><p id="optStats"></p>
+        <div class="abGrid">
+        <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">Move from A to B</span><span class="ja">AからBへの動かし方</span></h2>
+          <div class="chips"><button id="exitAB" aria-label="Close A/B">×</button><button id="rigA">A · <span class="ko">현재 배치</span><span class="en">Original</span><span class="ja">今の配置</span></button><button id="rigB">B · <span class="ko">추천 배치</span><span class="en">Suggested</span><span class="ja">おすすめの配置</span></button></div>
+          <small class="ko">좌우 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small><small class="ja">左右対称 · 60°の三角形 · 点線は比較する配置</small></div>
+        <div id="moveList"></div><table id="compareData"></table>
+        <div id="panelPreview"></div>
+      </div></div>
+    </div>
     <section id="editor" tabindex="-1">
       <div class="row">
         <h2>공간 편집</h2><button id="closePanel">닫기</button>
         <output id="status">기본 모델</output
         ><button id="restore">초기화</button>
       </div>
-      <h3>
-        방 크기　<select id="preset" aria-label="공간 프리셋">
+      <h3 class="row"><span>방 크기</span><select id="preset" aria-label="공간 프리셋">
           <option value="0">기본 리스닝 룸</option>
           <option value="1">흡음 스튜디오</option>
           <option value="2">오픈 갤러리</option>
@@ -1059,6 +534,18 @@
         ><button disabled id="swap">이전 방과 교체</button>
       </div>
     </section>
+    <div id="analytics" class="stageOnly" data-local>
+      <div id="insights"></div>
+      <div id="axis"></div><input type="range" id="balance" disabled min="-9" max="9" step=".01" aria-label="L R">
+      <details><summary id="early"></summary><div id="points"></div></details>
+      <div class="chips"><button id="field"><span class="ko">주파수 지도</span><span class="en">Frequency map</span><span class="ja">周波数マップ</span></button><input aria-label="Hz" id="freq" type="range" min="15" max="500" step="0.1" value="125"><output id="hz">125 Hz</output></div>
+      <div id="scale">−24 dB <i></i> +6 dB</div>
+      <details><summary><span class="ko">축 모드 목록 · 지도 해석</span><span class="en">Axial modes · Reading the map</span><span class="ja">軸モード一覧 · マップの読み方</span></summary>
+      <p class="ko">주파수를 누르면 귀 높이에서 직접음과 1차 반사를 합산한 상대 음압이 표시됩니다. 축 모드 주파수는 별도 예측입니다. 색상은 실측 음압이나 정상파 해석이 아닙니다. 잔향과 간섭은 근사치입니다.</p>
+      <p class="en">Select a frequency for relative pressure at ear height from direct sound and first reflections. Axial modes are separate predictions. The map omits standing waves. Decay and interference are estimates.</p>
+      <p class="ja">周波数を押すと、耳の高さで直接音と1次反射を合計した相対音圧を表示します。軸モードの周波数は別の予測です。色は実測の音圧や定在波の解析ではありません。残響と干渉は近似値です。</p>
+      <div class="chips" id="modesList"></div></details>
+    </div>
     <section class="monoOnly" id="comparePanel">
       <div class="row">
         <h2>청취 위치</h2>
@@ -1078,11 +565,11 @@
       <div id="compare"></div>
       <small>RMS 정규화 · 24 kHz 모노 · 6차 반사 합성</small>
     </section>
-    <section class="monoOnly">
+    <section class="monoOnly panel">
       <div class="row">
         <h2>주파수 응답</h2>
         <small
-          ><em>━ A</em>　<span class="responseB" style="color: #ffc277">━ B</span>　┄ 현재</small
+          ><em>━ A</em>　<span class="responseB">━ B</span>　┄ 현재</small
         >
       </div>
       <canvas id="chart" tabindex="0" role="slider" aria-label="주파수 / Frequency / 周波数" aria-valuemin="0" aria-valuemax="180" aria-valuenow="94"></canvas><output id="read"></output>
@@ -1106,12 +593,14 @@
       </table>
     </section>
   </main>
-  <footer class="stageOnly">공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.</footer>
+  <div id="error" role="alert"></div>
+  <footer class="stageOnly">공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.</footer>
   <footer class="monoOnly">
     지도는 6개 면의 1차 반사 에너지 합과 직접음의 비율입니다. 실선은 직접음,
     점선은 반사음입니다. 평면에서는 네 벽만 표시합니다.<br />합성 결과이며
     실측값이 아닙니다. 저역 방 모드와 개인별 청감은 반영하지 않습니다.
   </footer>
+  <script src="ja.js"></script>
   <script src="editor.js"></script>
   <script src="spatial.js"></script>
   <script src="three.min.js"></script>
@@ -1123,4 +612,5 @@
   <script src="quick.js"></script>
   <script src="floor.js"></script>
   <script src="studio.js"></script>
-</html>
+  <script src="first.js"></script>
+</body></html>

@@ -1,61 +1,38 @@
 // Listening workspace. The dialog owns no audio context or persistent files.
 const lab={tabs:[],saved:[],loop:null,tab:0,file:"",x:null};
-const W=(ko,en)=>words(ko,en);
+const W=words;
 document.head.insertAdjacentHTML("beforeend",`<style>
-#labDock{display:flex;gap:6px;align-items:center;margin:-8px 0 16px;flex-wrap:wrap}
-#labDock button,#lab button,#lab select{min-height:44px;touch-action:manipulation}
-#labDock button:first-child,#lab button.active{background:var(--mint);color:#082629}
-#labDock button{flex:auto;padding:8px;font-size:13px}
-#lab{color:inherit;background:#111b2b;width:min(780px,96vw);border:1px solid #839bb54d;border-radius:22px;padding:0;max-height:90dvh;overscroll-behavior:contain;box-shadow:0 32px 100px #0006}
-.light #lab{background:#f5f9fd}
-#lab::backdrop{background:#030912b8;backdrop-filter:blur(5px)}
-body:has(#lab[open]){overflow:hidden}
+#lab{color:var(--ink);background:var(--panel);width:min(780px,96vw);border:1px solid var(--edge);border-radius:8px;padding:0;max-height:90dvh;overscroll-behavior:contain}
+#lab::backdrop{background:#0b1a20a6}
+body:has(#lab[open]:modal){overflow:hidden}
 #labTop,#lab .line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-#labTop{position:sticky;top:0;background:inherit;z-index:2;padding:12px 16px;border-bottom:1px solid #809abb44}
-#labTop strong{flex:1;font-size:17px;letter-spacing:-.5px}
-#labBody{padding:16px 18px max(24px,env(safe-area-inset-bottom));line-height:1.55}
-#lab .card{background:#849fc012;border:1px solid #809abb38;border-radius:16px;padding:14px;margin:12px 0}
-#lab h3{margin:0 0 8px;letter-spacing:.3px;color:var(--mint);font-size:14px}
-#lab p{margin:6px 0 12px;color:var(--muted);font-size:13px}
-#lab canvas{width:100%;display:block;background:#091426;border-radius:12px;height:auto;touch-action:pan-y}
-#lab .line>*{flex:1;min-width:0}
-#lab input[type=range]{width:100%;height:40px;accent-color:var(--mint);margin:0}
-#lab input[type=file]{display:block;max-width:100%;font-size:14px;padding:10px 0}
-#lab input::file-selector-button{border:0;border-radius:8px;padding:13px}
-#lab label{display:block;font-size:14px}
-#lab output{color:var(--mint);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#lab button:disabled{opacity:.45}
-@media(max-width:650px){
-#labDock{margin:0 0 8px;gap:4px}
-#labDock button{font-size:12px;padding:6px 4px}
-#lab{margin:auto 0 0;max-width:100vw;width:100%;border-radius:20px 20px 0 0;max-height:92dvh}
-#labBody{padding:12px 12px max(25px,env(safe-area-inset-bottom))}
-#lab button{padding:8px;font-size:13px}
-#lab .card{padding:11px}
-#labTop strong{font-size:15px}
-}
-#labDock{display:grid;grid-template-columns:1.35fr repeat(4,1fr);background:#7797c012;padding:5px;border:1px solid #869cc12e;border-radius:14px}
-#labDock button{font-weight:650;white-space:nowrap;padding-inline:2px}
-#labDock button:not(:first-child){background:transparent;border-color:transparent}
-#labDock button:hover{border-color:var(--mint)}
-#lab .line button{margin:3px 0}
-#lab canvas{margin:7px 0}
-#lab .card input[type=file]{min-width:0;width:100%}
-#lab #labClose{min-width:44px}
-#labTop strong{color:var(--mint)}
+#labTop{position:sticky;top:0;background:var(--panel);z-index:2;padding:10px 14px;border-bottom:1px solid var(--line)}
+#labTop strong{flex:1;font-size:17px}
+#labBody{padding:14px 14px max(24px,env(safe-area-inset-bottom))}
+#lab .card{background:var(--wash);border:1px solid var(--line);border-radius:8px;padding:14px;margin:12px 0}
+#lab h3{margin:0 0 8px;color:var(--mint);font-size:15px}
+#lab p{margin:6px 0 12px;color:var(--muted);font-size:14px}
 #labBody>p:first-child{margin-top:0}
-#lab button[hidden],body[data-listen="mono"] #labDock{display:none}
-@media(max-width:500px){
-#labDock{grid-template-columns:1.22fr 1.12fr 1fr .88fr 1fr;gap:0;padding:3px}
-#labDock button{font-size:clamp(10px,3vw,13px);min-width:0}
-#labDock button:first-child{white-space:normal}
-#trackInfo a{display:inline-block;max-width:100%;padding:4px 7px;font-size:11px}
+#lab canvas{width:100%;display:block;background:#0f2229;border-radius:8px;height:auto;margin:8px 0;touch-action:pan-y}
+#lab .line>*{flex:1;min-width:0}
+#lab .line button{margin:3px 0}
+#lab input[type=range]{width:100%;height:40px;margin:0}
+#lab input[type=file]{display:block;width:100%;min-width:0;font-size:14px;padding:10px 0;color:var(--ink)}
+#lab input::file-selector-button{min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);font:600 14px system-ui}
+#lab output{overflow-wrap:anywhere}
+#lab #labClose{min-width:44px;flex:none}
+#lab a{min-height:40px;display:inline-flex;align-items:center}
+@media(max-width:650px){
+#lab{margin:auto 0 0;max-width:100vw;width:100%;border-radius:8px 8px 0 0;max-height:92dvh}
+#labBody{padding:12px 12px max(25px,env(safe-area-inset-bottom))}
+#lab button{padding:6px 8px}
+#lab .card{padding:12px}
 }
 @media print{
-body:has(#lab[open])>*:not(#lab):not(main),body:has(#lab[open]):not(.consoleView)>main,
-body.consoleView:has(#lab[open]) main>*:not(#deskSide),body.consoleView:has(#lab[open]) #deskSide>*:not(#lab),#labTop button,#lab .noPrint{display:none!important}
-body.consoleView:has(#lab[open]) main,body:has(#lab[open]),#lab[open]{color:#132337!important;background:white!important;--mint:#136355;--muted:#324059;display:block;position:static!important;width:100%;max-width:none;height:auto;max-height:none;overflow:visible!important;margin:0;padding:0;border:0;box-shadow:none}
-#lab::backdrop{background:white}
+body:has(#lab[open]){--mint:#136355;--muted:#324059;--panel:#fff;--wash:#fff;--ink:#132337;--line:#b8c4cc;color:#132337;background:white;display:block;height:auto;overflow:visible;max-width:none;padding:0}
+body:has(#lab[open])>:not(#lab):not(main),body:has(#lab[open]) main>:not(#lab),body:has(#lab[open]):not(:has(main>#lab)) main,#labTop button,#lab .noPrint{display:none!important}
+body:has(#lab[open]) main{display:block}
+#lab[open]{position:static;width:100%;max-width:none;height:auto;max-height:none;overflow:visible;margin:0;padding:0;border:0;color:#132337;background:white}
 #labTop{position:static}
 #lab canvas{width:94%;print-color-adjust:exact}
 }
@@ -65,7 +42,7 @@ document.body.insertAdjacentHTML("beforeend",`<dialog data-local id="lab" aria-l
 <div id="labBody"></div></dialog>`);
 function labDock(){
   if($("lab").open)$("lab").close();
-  $("labDock").innerHTML=lab.tabs.map(([title],i)=>`<button data-tab="${i}">${i?"":"◈ PRO　"}${title()}</button>`).join("");
+  $("labDock").innerHTML=lab.tabs.map(([title],i)=>`<button data-tab="${i}">${title()}</button>`).join("");
   $("labDock").onclick=e=>{
     const i=e.target.dataset.tab;
     if(i==null||!data)return;
@@ -93,7 +70,7 @@ document.addEventListener("keydown",e=>{
 });
 function labFrame(){
   if(!$("lab").open)return;
-  const title=playing?W("Ⅱ 정지","Ⅱ Stop"):W("▶ 재생","▶ Play");
+  const title=playing?W("■ 정지","■ Stop"):W("▶ 재생","▶ Play");
   if($("labPlay").textContent!==title)$("labPlay").textContent=title;
   if(lab.tab===0)drawScope();
   lab.raf=requestAnimationFrame(labFrame);
@@ -823,21 +800,6 @@ function measureLab(){
 }
 lab.tabs.push([()=>W("측정","Measure"),measureLab]);
 
-// Keep the room in the first phone viewport with the controls immediately below it.
-const compactStudio=matchMedia("(max-width:760px)");
-function arrangeStudio(){
-  const find=id=>document.getElementById(id);
-  const guide=document.querySelector(".lab"),credit=find("trackInfo");
-  if(compactStudio.matches){
-    find("camera").after(guide,credit);
-  }else{
-    find("labDock").after(credit);
-    find("modes").after(guide);
-  }
-}
-compactStudio.addEventListener("change",arrangeStudio);
-arrangeStudio();
-
 // Desktop keeps the stage mounted while only the inspector scrolls.
 const desktopView=matchMedia("(min-width:981px) and (min-height:560px)");
 const deskOrigins=new Map();
@@ -861,27 +823,28 @@ function deskMenu(){
     return b;
   }));
 }
+// The drawing, the seat card and the tool rows never leave their place in the page.
+// A wide window only gathers the long panels into one scrolling column.
 function desktopLayout(){
   if(matchMedia("print").matches || desktopView.matches===document.body.classList.contains("consoleView"))return;
   const main=document.querySelector("main");
   if($("lab").open)$("lab").close();
-  if(desktopView.matches&&!$("deskView")){
+  if(desktopView.matches){
     document.body.classList.add("consoleView");
-    main.insertAdjacentHTML("beforeend",'<div id="deskView"></div><aside id="deskSide"><div id="deskLinks" data-local></div><div id="deskScroll"></div></aside>');
+    main.insertAdjacentHTML("beforeend",'<aside id="deskSide"><div id="deskLinks" data-local></div><div id="deskScroll"></div></aside>');
     function move(dest,...elements){
       for(const el of elements){
         const mark=document.createComment("return");
-        el.before(mark);deskOrigins.set(el,mark);$(dest).append(el);
+        el.before(mark);deskOrigins.set(el,mark);dest.append(el);
       }
     }
-    move("deskView",$("modes"),$("scene"),document.querySelector(".lab"));
-    move("deskScroll",$("proposal"),$("editor"),$("analytics"),$("comparePanel"),$("chart").closest("section"),$("pathsPanel"),$("trackInfo"),...document.querySelectorAll("body>footer"));
-    move("deskSide",$("lab"));
+    move($("deskScroll"),$("proposal"),document.querySelector(".stats"),$("editor"),$("analytics"),$("comparePanel"),$("chart").closest("section"),$("pathsPanel"),$("trackInfo"),...document.querySelectorAll("body>footer"));
+    move(main,$("lab"));
     deskMenu();
-  }else if(!desktopView.matches&&$("deskView")){
+  }else{
     document.body.classList.remove("consoleView");
     for(const [el,mark] of deskOrigins)mark.replaceWith(el);
-    deskOrigins.clear();$("deskView").remove();$("deskSide").remove();arrangeStudio();
+    deskOrigins.clear();$("deskSide").remove();
   }
   if(seat!=null){mapView();chart()}
 }

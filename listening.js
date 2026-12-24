@@ -106,8 +106,50 @@ const recordings={
     title:"Snare",artist:"San Antonio Regional Band Tryouts 2004",url:"https://archive.org/details/2004SanAntonioRegionalBandPercussionTryouts-Snare",
     cue:["타격 직후의 반사음","Hear reflections after each strike"]}
 };
-let studioChoice="canon",monoChoice="guitar",matchLevel=true;
+let studioChoice="clap",monoChoice="guitar",matchLevel=true;
+// Recordings are large. Fetch one only after it is chosen, and say how far it is.
+const recordingJobs=new Map();
+function loadRecording(name){
+  if(recordingJobs.has(name))return recordingJobs.get(name);
+  const job=(async()=>{
+    showLoading(name,0,0);
+    const response=await fetch(recordings[name].file);
+    if(!response.ok)throw Error("Recording unavailable");
+    const total=+response.headers.get("Content-Length")||0;
+    if(!response.body?.getReader)return response.arrayBuffer();
+    const reader=response.body.getReader(),parts=[];
+    let size=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      parts.push(value);size+=value.length;showLoading(name,size,total);
+    }
+    return new Blob(parts).arrayBuffer();
+  })();
+  recordingJobs.set(name,job);
+  job.catch(()=>recordingJobs.delete(name)).finally(()=>showLoading(null));
+  return job;
+}
+function showLoading(name,size,total){
+  const box=$("loading"),bar=box.querySelector("progress");
+  box.hidden=!name||name!==$("sound").value;
+  if(box.hidden)return;
+  const mb=n=>(n/1e6).toFixed(1);
+  box.firstElementChild.textContent=words("녹음 불러오는 중","Loading the recording","録音を読み込み中")+(total?" · "+mb(size)+" / "+mb(total)+" MB":" …");
+  if(total)bar.value=size/total;else bar.removeAttribute("value");
+}
+// The first screen has no room for the full source line, but always names the player.
+function credit(){
+  const track=recordings[$("sound").value],link=(href,text)=>{
+    const a=document.createElement("a");
+    a.href=href;a.rel="noopener noreferrer";a.target="_blank";a.textContent=text+" ↗";
+    return a;
+  };
+  $("credit").replaceChildren(...track?[track.title+" · ",link(track.url,track.artist),
+    ...track===recordings.snare?[" · ",link("https://creativecommons.org/licenses/by/4.0/","CC BY 4.0")]:[]]:[]);
+}
 function trackInfo(){
+  credit();
   if($("sound").value==="local"){
     $("trackInfo").textContent=lab.file;
     return;

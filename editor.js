@@ -19,7 +19,7 @@ let panX = 0,
 let az = 0.58,
   tilt = 0.58,
   zoom = 1,
-  light = false,
+  light = document.body.classList.contains("light"),
   sourceXY,
   base,
   edited = typeof offlineData !== "undefined",
@@ -68,6 +68,7 @@ function camera() {
     scale(1);
   };
   el.onwheel = (e) => {
+    if (asking()) return;
     e.preventDefault();
     scale(zoom * Math.exp(-e.deltaY * 0.001));
   };
@@ -82,6 +83,7 @@ function camera() {
   }
   el.oncontextmenu = (e) => { if (iso) e.preventDefault(); };
   el.onpointerdown = (e) => {
+    if (asking()) return;
     if (!sourceXY || touches.size >= 2 || e.button>2 || (!iso && e.button!==0)) return;
     $("spin").classList.remove("on");
     el.setPointerCapture(e.pointerId);
@@ -170,13 +172,14 @@ function mapView(time = -1) {
   const { w, h, g, path, text } = frame("map"),
     { rows, cfg, ab } = data,
     [X, Y, Z] = cfg.size;
+  if (asking()) frameQuestion(w, h);
   const { p, s, paths } = geometry(seat);
   const c = iso ? Math.cos(az) : 1,
     b = iso ? Math.sin(az) : 0,
     v = iso ? Math.sin(tilt) : 1,
     u = iso ? Math.cos(tilt) : 0;
   // Use a fixed fit for every bearing, including a desktop mouse orbit.
-  const k = zoom * Math.min((w - 46) / (iso ? Math.hypot(X,Y) : X),
+  const k = zoom * Math.min((w - (iso ? 46 : 80)) / (iso ? Math.hypot(X,Y) : X),
     (h - (iso ? 34 : 64)) / (iso ? Math.hypot(X,Y,Z) : Y));
   const P = ([x, y, z = 0]) => [
     panX + w / 2 + k * ((x - X / 2) * c - (y - Y / 2) * b),
@@ -556,12 +559,14 @@ function mapView(time = -1) {
   }
   }
   if (time >= 0) text(time.toFixed(1) + " ms", 12, 22, ink, "left");
-  for (const [pt, value] of [
-    [[X / 2, c >= 0 ? Y : 0], X],
-    [[b >= 0 ? X : 0, Y / 2], Y],
+  if (!asking()) for (const [pt, value] of [
+    [[X / 2, iso && c >= 0 ? Y : 0], X],
+    [[!iso || b >= 0 ? X : 0, Y / 2], Y],
   ]) {
-    const [x, y] = P(pt);
-    text(value + " m", x, y + 18, ink);
+    // Just outside the edge, clear of the floor and of the camera buttons.
+    const [x, y] = P(pt), [mx, my] = P([X / 2, Y / 2]), far = Math.hypot(x - mx, y - my) || 1,
+      dx = (x - mx) / far, dy = (y - my) / far;
+    text(value + " m", clamp(x + dx * (iso ? 28 : 20), 20, w - 20), clamp(y + dy * (iso ? 28 : 11) + (iso ? 8 : 5), 14, h - 6), ink);
   }
 }
 const ids = ["widthM", "depthM", "heightM", "sx", "sy", "sz", "ear"];
@@ -663,19 +668,22 @@ function controls() {
     sync(old.cfg);
     edit(old.coords);
   };
-  $("theme").onclick = () => theme(!light);
-  theme(preferences.getItem("mode") === "light");
+  $("theme").onclick = () => {
+    theme(!light);
+    preferences.setItem("mode", light ? "light" : "dark");
+  };
+  theme(preferences.getItem("mode") !== "dark");
   camera();
   sync(data.cfg);
 }
 function theme(value) {
   light = value;
   document.body.classList.toggle("light", light);
-  preferences.setItem("mode", light ? "light" : "dark");
-  $("theme").textContent = light ? "☾ 다크" : "☀ 라이트";
-  mint = light ? "#007f74" : "#82f2d5";
-  gold = light ? "#bc5700" : "#ffc277";
-  gray = light ? "#405a73" : "#9eafc8";
+  $("theme").textContent = light ? "☾" : "☀";
+  $("theme").setAttribute("aria-label", light ? words("어두운 화면으로", "Switch to dark", "ダーク表示にする") : words("밝은 화면으로", "Switch to light", "ライト表示にする"));
+  mint = light ? "#00675f" : "#87e0c0";
+  gold = light ? "#98410c" : "#ffbe85";
+  gray = light ? "#485c70" : "#b3c6c6";
   if (seat != null) {
     mapView();
     chart();

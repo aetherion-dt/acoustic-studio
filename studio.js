@@ -8,10 +8,17 @@ let data,
   epoch,
   playing = false,
   ticket = 0;
+// Say "Stop" only when something is sounding or about to.
+function paintPlay(waiting = false) {
+  $("play").textContent = waiting ? words("불러오는 중… 취소", "Loading… Cancel", "読み込み中… 中止")
+    : playing ? words("■ 정지", "■ Stop") : words("▶ 재생", "▶ Play");
+  $("play").classList.toggle("sounding", playing);
+  $("play").setAttribute("aria-busy", String(waiting));
+}
 async function audio() {
   const id = ++ticket;
   try {
-  $("play").textContent = playing ? "Ⅱ　정지" : "▶　재생";
+  paintPlay();
   if (!playing) {
     node?.stop();
     node = null;
@@ -25,6 +32,7 @@ async function audio() {
   }
   await ctx.resume();
   if (!spatial() && edited && !preview) return;
+  paintPlay(!node);
   const buf = spatial() ? await dryLoop($("sound").value) : await ctx.decodeAudioData(
     await (
       await fetch(
@@ -55,6 +63,7 @@ async function audio() {
     currentTrack=$("sound").value;
   }
   startClip(node,t);
+  paintPlay();
   $("error").textContent="";
   } catch (err) {
     if(id!==ticket) return;
@@ -62,7 +71,7 @@ async function audio() {
     stage.routes=[];
     try {node?.stop()} catch {}
     node=null;
-    $("play").textContent="▶　재생";
+    paintPlay();
     $("error").textContent=words("재생할 수 없습니다. 최신 브라우저에서 다시 시도하세요.","Audio unavailable. Try a current browser.");
   }
 }
@@ -74,6 +83,9 @@ $("sound").onchange = () => {
   if(spatial())studioChoice=$("sound").value;
   else monoChoice=$("sound").value;
   trackInfo();
+  // Get a chosen recording ready, but stay silent until someone presses play.
+  if(!playing && recordings[$("sound").value] && !stage.buffers.has($("sound").value))
+    loadRecording($("sound").value).catch(()=>{});
   if(!spatial() && edited)update();
   else audio();
 };
@@ -108,7 +120,7 @@ function frame(id) {
   }
   function text(str, x, y, color = gray, align = "center") {
     g.fillStyle = color;
-    g.font = "11px monospace";
+    g.font = "500 14px system-ui";
     g.textAlign = align;
     g.fillText(str, x, y);
   }
@@ -424,7 +436,8 @@ function init(d) {
     chart();
   };
 }
-(typeof offlineData === "undefined"
+// Called at the end of first.js, once every part of the page is ready.
+const start = () => (typeof offlineData === "undefined"
   ? fetch("output/map.json")
   : Promise.resolve({ json: () => offlineData })
 )
@@ -460,7 +473,7 @@ const labels = {
   "배치 복원": "Reset layout",
   "안쪽 각도": "Toe-in",
   "스피커와 귀 높이": "Speaker and ear height",
-  "공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 차이는 머리 중심 기준이며 실측값이 아닙니다.": "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival differences are modelled at the head centre.",
+  "공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.": "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival times use the straight distance to the nearer ear and were not measured.",
 
   집중: "Focus", 회전: "Spin", 복원: "Reset",
   "모노 · 스피커 1대 → 청취점 1곳": "Mono \u00b7 1 speaker \u2192 1 listening point",
@@ -584,15 +597,16 @@ const labels = {
 };
 const originals = new WeakMap(),
   keys = Object.keys(labels).sort((a, b) => b.length - a.length);
-let english = preferences.getItem("language") === "en";
+const page = document.documentElement;
+const translated = (key) => page.lang === "ja" ? japanese(labels[key]) : labels[key];
 function translate(root) {
   if (root.nodeType === 3) {
-    if (root.parentElement?.closest("[data-local]")) return;
+    if (root.parentElement?.closest("[data-local],script,style")) return;
     if (!originals.has(root)) originals.set(root, root.data);
     let str = originals.get(root);
-    if (english && /[가-힣]/.test(str)) {
+    if (page.lang !== "ko" && /[가-힣]/.test(str)) {
       str = str.replace(/\s+/g, " ");
-      for (const key of keys) str = str.replaceAll(key, labels[key]);
+      for (const key of keys) str = str.replaceAll(key, () => translated(key));
     }
     if (root.data !== str) root.data = str;
     return;
@@ -603,26 +617,39 @@ function translate(root) {
     if (v) {
       const saved = root.dataset[key === "title" ? "tip" : "aria"] ?? v;
       root.dataset[key === "title" ? "tip" : "aria"] = saved;
-      root.setAttribute(key, english ? (labels[saved] ?? saved) : saved);
+      root.setAttribute(key, page.lang !== "ko" && labels[saved] ? translated(saved) : saved);
     }
   }
   root.childNodes.forEach(translate);
 }
+// Redraw every text in the page language without resetting playback.
 function language() {
-  document.documentElement.lang = english ? "en" : "ko";
-  $("lang").textContent = english ? "한국어" : "EN";
+  $("lang").value = page.lang;
   translate(document.body);
+  $("map").setAttribute("aria-label", words("위에서 비스듬히 본 방. 스피커 두 대와 앉은 자리", "The room seen from above with two speakers and your seat", "斜め上から見た部屋。スピーカー2台と自分の席"));
+  // The site this Studio belongs to opens in the same language.
+  for (const link of document.querySelectorAll('a[href^="https://labs.atrn.ai/"],#toRooms')) {
+    const url = new URL(link.href);
+    url.searchParams.set("lang", page.lang);
+    link.href = url;
+  }
   labDock();deskMenu();
-  trackInfo();
+  trackInfo();paintPlay();theme(light);
   if(seat!=null && spatial()) refreshStage();
-  preferences.setItem("language", english ? "en" : "ko");
 }
-$("lang").onclick = () => {
-  english = !english;
+// Only a choice made here is remembered. An address that names a language is kept in step.
+function setLanguage(value) {
+  page.lang = value;
+  preferences.setItem("language", value);
+  const url = new URL(location.href);
+  if (url.searchParams.has("lang")) {
+    url.searchParams.set("lang", value);
+    history.replaceState(null, "", url);
+  }
   language();
-};
-language();
-desktopLayout();desktopView.addEventListener("change",desktopLayout);
+}
+$("lang").onchange = () => setLanguage($("lang").value);
 new MutationObserver((events) => {
-  if (english) for (const e of events) e.addedNodes.forEach(translate);
+  if (page.lang !== "ko") for (const e of events) e.addedNodes.forEach(translate);
 }).observe(document.body, { childList: true, subtree: true });
+desktopLayout();desktopView.addEventListener("change",desktopLayout);

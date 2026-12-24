@@ -119,12 +119,12 @@ function phoneSetup(){
     $("phoneResult").replaceChildren();
     lab.pendingSpot=null;lab.twin=null;designReport();lab.phone=null;measureSweep("phone");
   };
-  $("phoneLang").textContent=["한국어","English","日本語"][lab.locale??(english?1:0)]+" ⌄";
+  // The panel can open straight from a link, so it carries its own switch for the page language.
+  $("phoneLang").textContent={ko:"English",en:"日本語",ja:"한국어"}[document.documentElement.lang];
   $("phoneLang").onclick=()=>{
     if(lab.measuring)return;
-    lab.locale=((lab.locale??(english?1:0))+1)%3;
-    preferences.setItem("phoneLocale",String(lab.locale));
-    $("phonePanel").remove();phoneSetup();
+    setLanguage({ko:"en",en:"ja",ja:"ko"}[document.documentElement.lang]);
+    document.querySelector('[data-tab="4"]').click();
   };
   const opt=$("motionOpt");
   if(typeof window.DeviceMotionEvent?.requestPermission==="function"&&!lab.motionAllowed){
@@ -222,25 +222,56 @@ function phoneReport(result){
 }
 document.head.insertAdjacentHTML("beforeend",`<style>
 #labBody.phoneOnly>:not(#phonePanel):not(#autoPanel),#labBody.phoneOnly #autoPanel>:not(#micStatus):not(#abortSweep):not(#runProgress){display:none!important}
-#lab #phoneCard[hidden],#lab #phonePanel[hidden]{display:none!important}
-#lab #phoneCard{margin-top:12px;background:linear-gradient(145deg,#42cab217,transparent)}
-#lab #phoneCard small{color:var(--mint);font-weight:700;letter-spacing:2px}
-#lab #phoneCard h2{font-size:21px;letter-spacing:-.6px;margin:6px 0}
-#lab #twinFit{border:1px solid #819ab544;border-radius:10px;padding:10px;margin:12px 0}
-#lab #spotMap{margin:8px 0;padding:7px;background:#7f9cbe12;border-radius:12px}
-#lab #spotMap summary{color:var(--mint);padding:6px;cursor:pointer}
-#lab #quickStart{width:100%;font-size:16px;min-height:50px}
-#lab #phoneResult:not(:empty){margin-top:12px;border-top:1px solid #809abb55;padding-top:10px}
+#lab #phoneCard small{color:var(--mint);font-weight:700}
+#lab #phoneCard h2{font-size:clamp(20px,5vw,26px);line-height:1.25;margin:8px 0}
+#lab #twinFit{border:1px solid var(--line);border-radius:8px;padding:10px;margin:12px 0}
+#lab #spotMap{margin:8px 0;padding:4px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+#lab #spotMap summary,#lab #viewSpots{color:var(--mint)}
+#lab #quickStart,#lab #scanSpot{background:var(--fill);border-color:var(--fill);color:var(--on);width:100%;font-size:16px;min-height:52px}
+#lab #phonePanel button{min-height:44px}
+#phonePanel progress{width:100%;height:9px;accent-color:var(--mint)}
+#lab #phoneResult:not(:empty){margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+#lab #phonePanel:has(#phoneResult:not(:empty)) #quickStart,#lab #phonePanel:has(#phoneResult h2) .intro{display:none}
+#lab #phonePanel:has(#phoneResult:not(:empty):not(:has(h2))) #quickStart{display:block}
+#lab #phoneCard .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:12px 0}
+#lab .steps span{padding:10px 2px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:14px}
+#lab .steps b{display:block;font-size:16px;color:var(--mint)}
+#lab .phoneLang{float:right}
 #labBody.phoneOnly #runProgress{display:none!important}
-#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){position:sticky;bottom:0;background:#102038;color:white;z-index:1}
-#labBody.phoneOnly:has(#spotMap[open]) #quickStart{display:none}
+#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){position:sticky;bottom:0;z-index:1;background:var(--panel);border-color:var(--edge)}
+#labBody.phoneOnly #autoPanel #micStatus{color:inherit}
 #labBody.phoneOnly #autoPanel:has(#micStatus:empty){display:none}
-.tailRow{display:grid;grid-template-columns:50px 1fr 80px;align-items:center;margin:10px 0;font-size:13px}
-.tailRow div{background:#8398ba33;border-radius:12px}
-.tailRow i{display:block;height:12px;border-radius:12px;background:#32b49b}
-.tailRow:has(+.tailRow) i{background:#e49c4a}
+#labBody.phoneOnly:has(#spotMap[open]) #quickStart,#labBody.phoneOnly:has(#abortSweep:not([hidden])) #quickStart{display:none}
+.tailRow{display:grid;grid-template-columns:50px 1fr 80px;gap:6px;align-items:center;margin:10px 0;font-size:14px}
+#spotMap .tailRow{grid-template-columns:74px 1fr 74px}
+.tailRow div{background:var(--line);border-radius:6px}
+.tailRow i{display:block;height:12px;border-radius:6px;background:var(--mint)}
+.tailRow:has(+.tailRow) i{background:var(--warm)}
 .tailRow b{text-align:right}
-.nextTry{background:#3bc9a417;border-left:3px solid var(--mint);padding:10px;margin:10px 0;border-radius:6px}
+.nextTry,#coach .experiment{background:var(--panel);border-left:3px solid var(--mint);padding:10px;margin:10px 0}
+#quality:not(:empty){padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;line-height:1.8}
+#quality div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#coach{display:grid;grid-template-columns:80px 1fr;gap:12px;align-items:center;font-size:14px;margin:14px 0}
+#coach .gauge{display:grid;place-items:center;border-radius:50%;height:80px;background:conic-gradient(var(--mint) var(--amount),var(--line) 0)}
+#coach .gauge b{display:grid;place-content:center;border-radius:50%;width:66px;height:66px;background:var(--panel);color:var(--ink);text-align:center;font:700 15px/1.3 system-ui}
+#coach strong{display:block;font-size:16px}
+#coach .experiment,#coach .goalList{grid-column:1/-1}
+#coach .goalList{display:flex;flex-wrap:wrap;gap:6px}
+#coach button{flex:auto}
+.guideRow{display:flex;gap:6px;margin:8px 0}
+.guideRow button{flex:1}
+#archive{padding:10px 0}
+#phoneResult,#spotMap{scroll-margin-top:76px}
+#lab .phoneOnly:has(#abortSweep:not([hidden])) :is(#archive,#motionOpt){display:none}
+.savedCheck,#storeCheck{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.savedCheck span{flex:1}
+#storeCheck select{font-size:16px}
+@media print{
+#lab #phonePanel button,#lab #phonePanel details,#phonePanel .intro,#lab #storeCheck select,#phoneCard>p,#lab .goalList,#autoPanel{display:none!important}
+#lab #phoneCard{background:white!important;color:#152640;print-color-adjust:exact}
+#lab #phoneCard p{color:#27374a}
+#lab #phoneCard:before{content:"Aetherion   /   Acoustic Studio   ·   Relative decay";display:block}
+}
 </style>`);
 
 // Relative digital levels only. No absolute microphone calibration.
@@ -264,11 +295,6 @@ function showCheck(q,processing){
     ${processing.includes("?")?W("? = 기기 미보고","? = unreported"):""}`;
   box.style.borderColor=q.reason?"#e49744":"#35bba5";
 }
-document.head.insertAdjacentHTML("beforeend",`<style>
-#quality:not(:empty){padding:10px 12px;border:1px solid #7496ac55;border-radius:14px;font-size:12px;line-height:1.8;background:#5683ad0b}
-#quality div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
-#quality b{font-variant-numeric:tabular-nums}
-</style>`);
 
 // Require a strict majority of attempts. Never calibrate on a selected holdout.
 function consensus(runs){
@@ -301,40 +327,7 @@ function sweepCoverage(x,y,fs,lag,quality){
   return out;
 }
 
-document.head.insertAdjacentHTML("beforeend",`<style>
-#lab #phoneCard{position:relative;overflow:visible;border:1px solid #4cc6ad55;border-radius:22px;padding:18px;background:radial-gradient(ellipse at 100% 0%,#37caba24,transparent 68%),linear-gradient(150deg,#89c6df0c,#5194af08)}
-#lab #phonePanel button{min-height:46px;border-radius:14px;touch-action:manipulation}
-#phonePanel>.line>button{flex:1}
-#lab #phoneCard h2{line-height:1.24;font-size:clamp(21px,5vw,28px);letter-spacing:-.04em;margin:10px 0}
-#lab #quickStart,#lab #scanSpot{background:linear-gradient(115deg,#73f5ce,#44d3d7);color:#052734;font-weight:800;box-shadow:0 6px 20px #13b49d23;border:0;width:100%;font-size:16px;min-height:54px}
-#lab #phoneCard p{font-size:14px;line-height:1.55}
-#lab #quickStart:disabled{opacity:.55}
-#phonePanel progress{width:100%;height:9px;accent-color:#23b9aa}
-#lab #phonePanel:has(#phoneResult:not(:empty)) #quickStart,#lab #phonePanel:has(#phoneResult h2) .intro{display:none}
-#lab #phonePanel:has(#phoneResult:not(:empty):not(:has(h2))) #quickStart{display:block}
-#lab #phoneCard .steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:12px 0}
-#lab .steps span{padding:12px 2px;text-align:center;background:#549dba15;border-radius:11px;font-size:12px}
-#lab .steps b{display:block;font-size:17px;color:var(--mint);margin-bottom:4px}
-#lab .phoneLang{float:right;font-size:12px;min-height:34px;padding:4px 10px}
-#labBody.phoneOnly:has(#abortSweep:not([hidden])) #quickStart{display:none}
-#labBody.phoneOnly #autoPanel:has(#abortSweep:not([hidden])){border-radius:16px;padding:12px;box-shadow:0 -6px 28px #08243130}
-#labBody.phoneOnly #autoPanel #micStatus{color:inherit}
-#labBody.phoneOnly #abortSweep{width:100%;min-height:46px}
-</style>`);
-window.addEventListener("load",()=>{
-  if(location.hash!=="#measure")return;
-  let attempts=0;
-  const timer=setInterval(()=>{
-    const button=document.querySelector('[data-tab="4"]');
-    if(++attempts>150||$("lab").open)return clearInterval(timer);
-    if(button&&data){clearInterval(timer);button.click()}
-  },100);
-});
-
-function Q(ko,en,ja){
-  if(lab.locale==null&&/^[012]$/.test(preferences.getItem("phoneLocale")))lab.locale=+preferences.getItem("phoneLocale");
-  return [ko,en,ja][lab.locale??(english?1:0)];
-}
+const Q=(ko,en,ja)=>words(ko,en,ja);
 
 function roomCoach(result){
   const goals=[
@@ -358,17 +351,6 @@ function roomCoach(result){
     host.querySelector('[aria-pressed=true]').focus({preventScroll:true});
   });
 }
-document.head.insertAdjacentHTML("beforeend",`<style>
-#coach{display:grid;grid-template-columns:80px 1fr;gap:13px;align-items:center;font-size:13px;line-height:1.55;margin:14px 0}
-#coach .gauge{display:grid;place-items:center;border-radius:50%;height:80px;background:conic-gradient(#3bd4bc var(--amount),#779abe38 0)}
-#coach .gauge b{display:grid;place-content:center;border-radius:50%;width:70px;height:70px;background:#102338;color:#efffff;text-align:center;font:700 15px/1.3 system-ui}
-#coach strong{display:block;font-size:16px}
-#coach .experiment,#coach .goalList{grid-column:1/-1}
-#coach .goalList{display:flex;flex-wrap:wrap;gap:5px}
-#coach button{font-size:12px;padding:4px 8px;flex:auto}
-#coach button[aria-pressed=true]{background:#58dec2;color:#092b35}
-#coach .experiment{border-left:3px solid #46c6af;background:#61b3bb15;padding:10px 12px;border-radius:0 10px 10px 0}
-</style>`);
 
 function suggestedPositions(g,w,h,count){
   const targets=count===3?[[.5,.5],[.23,.5],[.77,.5]]:
@@ -403,13 +385,6 @@ function plotChecks(P,g,text){
   g.restore();
 }
 
-document.head.insertAdjacentHTML("beforeend",`<style>
-.guideRow{display:flex;gap:6px;margin:8px 0}
-.guideRow button{flex:1}
-#lab .guideRow [aria-pressed=true]{background:#59e3c1;color:#0e2635}
-#spotMap .tailRow{grid-template-columns:74px 1fr 74px}
-#lab #viewSpots{color:var(--mint)}
-</style>`);
 
 const historyKey="acoustic.phone.v32";
 function readHistory(){
@@ -471,20 +446,3 @@ function savePanel(result){
     }catch{$("saveState").textContent=Q("저장 불가 · PDF로 보관하세요.","Storage unavailable. Print to PDF.","保存できません。PDFを利用してください。")}
   };
 }
-document.head.insertAdjacentHTML("beforeend",`<style>
-#archive{padding:10px 0}
-#phoneResult,#spotMap{scroll-margin-top:76px}
-#lab .phoneOnly:has(#abortSweep:not([hidden])) #archive,#lab .phoneOnly:has(#abortSweep:not([hidden])) #motionOpt{display:none}
-#lab #motionOpt{font-size:12px}
-#lab #motionOpt[hidden]{display:none!important}
-#archive summary{cursor:pointer;line-height:44px}
-.savedCheck,#storeCheck{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:9px 0;border-top:1px solid #829ab944;font-size:13px}
-.savedCheck span{flex:1}
-#storeCheck select{color:inherit;background:#7c98bf15;font-size:16px;border-radius:12px}
-@media print{
-#lab #phonePanel button,#lab #phonePanel details,#phonePanel .intro,#lab #storeCheck select,#phoneCard>p,#lab .goalList,#autoPanel{display:none!important}
-#lab #phoneCard{background:white!important;color:#152640;print-color-adjust:exact}
-#lab #phoneCard p{color:#27374a}
-#lab #phoneCard:before{content:"Aetherion   /   Acoustic Studio   ·   Relative decay";display:block}
-}
-</style>`);
