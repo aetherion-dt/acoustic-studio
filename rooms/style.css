@@ -97,7 +97,7 @@ main{padding-bottom:28px}
 #inputs input::-moz-range-progress{background:var(--mint);height:5px}
 #inputs input::-moz-range-thumb{background:var(--ink)}
 #plan{position:relative;background:var(--stage);border:1px solid var(--line);isolation:isolate}
-#space{display:block;touch-action:none;width:100%;height:clamp(355px,45vh,560px);cursor:grab}
+#space{display:block;touch-action:pan-y;width:100%;height:clamp(355px,45vh,560px);cursor:grab}
 #space:active{cursor:grabbing}
 #plan button{min-height:40px;padding:7px 12px}
 #plan button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:var(--card)}
@@ -105,7 +105,7 @@ main{padding-bottom:28px}
 .tools{left:10px;top:10px}
 #zoom{right:9px;bottom:10px}
 #zoom button{font-size:19px;min-width:40px;padding:3px}
-#hint{bottom:15px;left:12px;color:var(--muted);font-size:14px;pointer-events:none;max-width:58%}
+#hint{white-space:pre-line;bottom:15px;left:12px;color:var(--muted);font-size:14px;pointer-events:none;max-width:58%}
 @media(max-width:600px){#space{height:clamp(200px,27svh,300px)}#jumpBands{display:none}#plan button{padding:6px 9px}#hint{max-width:48%}}
 dialog{width:min(920px,97vw);max-height:94dvh;overflow:auto;padding:18px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);overscroll-behavior:contain}
 dialog::backdrop{background:#0b171cb8}

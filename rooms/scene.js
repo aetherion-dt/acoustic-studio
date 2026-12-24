@@ -222,9 +222,11 @@ const Scene=(()=>{
      }
    }
    el("views").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===camera.mode));
-   el("hint").textContent=camera.mode==="top"?Words.pick("드래그 이동 · 두 손 확대","Drag to pan · Pinch to zoom"):eye?Words.pick("드래그로 둘러보기","Drag to look around"):Words.pick("한 손 회전 · 두 손 이동/확대","Drag · Pinch to zoom");
+   el("hint").textContent=matchMedia("(pointer:coarse)").matches?
+     camera.mode==="top"?Words.pick("옆으로 밀어 이동\n두 손가락 확대","Swipe sideways to pan\nPinch to zoom","横にスワイプで移動\n2本指で拡大"):eye?Words.pick("옆으로 밀어 둘러보기","Swipe sideways to look around","横にスワイプで見回す"):Words.pick("옆으로 밀어 회전\n두 손가락 확대","Swipe sideways to turn\nPinch to zoom","横にスワイプで回転\n2本指で拡大"):
+     camera.mode==="top"?Words.pick("드래그 이동 · 휠 확대","Drag to pan · Scroll to zoom","ドラッグで移動 · ホイールで拡大"):eye?Words.pick("드래그로 둘러보기","Drag to look around"):Words.pick("드래그 회전 · 휠 확대","Drag to turn · Scroll to zoom","ドラッグで回転 · ホイールで拡大");
  }
- const points=new Map();let start,travel=0;
+ const points=new Map();let start,travel=0,wait=null;
  function pos(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
  function gesture(){
    const [a,b=a]=points.values();
@@ -236,12 +238,22 @@ const Scene=(()=>{
    c.zoom=z;queue();
  }
  canvas.oncontextmenu=e=>e.preventDefault();
+ // One finger moving up or down scrolls the page (touch-action: pan-y). Two fingers always belong to the drawing.
+ canvas.addEventListener("touchmove",e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
  canvas.onpointerdown=e=>{
    if(points.size>=2||e.button>2)return;
    canvas.setPointerCapture(e.pointerId);points.set(e.pointerId,pos(e));start=gesture();travel=points.size>1||e.button!==0||e.shiftKey?100:0;
+   wait=e.pointerType==="touch"&&points.size<2?pos(e):null;
  };
  canvas.onpointermove=e=>{
    if(!points.has(e.pointerId))return;
+   if(wait){
+     // Until the finger goes sideways it may be scrolling past, so the view stays as it is.
+     const [x,y]=pos(e),dx=Math.abs(x-wait[0]),dy=Math.abs(y-wait[1]);
+     travel=Math.max(travel,dx+dy);
+     if(dx<=dy)return;
+     wait=null;
+   }
    points.set(e.pointerId,pos(e));const next=gesture(),dx=next[0]-start[0],dy=next[1]-start[1];
    travel+=Math.hypot(dx,dy);
    if(points.size>1||e.shiftKey||(e.buttons&6)||camera.mode==="top"){

@@ -31,7 +31,7 @@ function setup(){
   $("method").textContent=L("계산 가정과 대역별 수치","Assumptions and octave data");
   $("notes").textContent=L("모든 방은 공용 라운지 출입구를 하나씩 가진다고 가정합니다. 도면은 크기와 인접 관계만 정하며 문과 자재는 가정값입니다. 직접 맞닿은 벽과 선택한 우회 유입을 합산합니다. 500 Hz와 1 kHz의 사빈식 잔향 시간 평균과 좌석의 직접음 대비 배경 소음을 비교합니다. 실측, 명료도 시험, 방음 인증이 아닙니다.","Each room has one assumed lounge entrance. Imported geometry defines dimensions and adjacency, not actual doors or finishes. Direct paths and optional flanking are summed. RT averages Sabine estimates at 500 Hz and 1 kHz. Speech margin compares the direct voice at a seat with background. These are synthetic estimates, not measurements or certification.");
   $("tune").textContent=L("3D 보며 조절","Adjust with 3D");
-  $("presets").innerHTML=[L("팀 미팅","Team sync"),L("혼잡 시간","Rush hour"),L("워크숍","Workshop"),L("옆방 회의","Loud neighbors")].map((name,i)=>'<button data-preset="'+i+'">'+name+'</button>').join("");
+  $("presets").innerHTML=[L("팀 미팅","Team sync"),L("혼잡 시간","Rush hour"),L("워크숍","Workshop"),L("옆방 회의","Next room")].map((name,i)=>'<button data-preset="'+i+'">'+name+'</button>').join("");
   $("inputs").innerHTML=fields().map(([id,name,min,max])=>'<div><label for="'+id+'">'+name+'<output id="'+id+'Val"></output></label><input type="range" min="'+min+'" max="'+max+'" id="'+id+'"></div>').join("");
   $("rooms").innerHTML=M.rooms.map((r,i)=>'<button data-room="'+i+'"></button>').join("");
   render();

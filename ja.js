@@ -14,7 +14,7 @@ const JA = {
   "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival times use the straight distance to the nearer ear and were not measured.":
     "空間シミュレーション · ステレオは左右を別々に、モノラルは両方に同じ信号を送ります。ヘッドホン3Dはブラウザの一般的なHRTFと1次反射を使います。直接音の到達時刻は近い方の耳までの直線距離によるもので、実測値ではありません。",
   "Focus": "集中", "Spin": "回転", "Reset": "リセット",
-  "Drag to rotate · Pinch to zoom · Two fingers to pan": "1本指で回転 · 2本指で拡大と移動",
+  "Swipe sideways to rotate · Pinch to zoom · Two fingers to pan": "横にスワイプで回転 · 2本指で拡大と移動",
   "Tap the floor to listen · Move S in Plan view": "床を押して席を選択 · スピーカーは平面図で移動",
   "Drag S to move the speaker · Tap the floor to listen": "Sをドラッグしてスピーカーを移動 · 床を押して席を選択",
   "Panning · Tap Pan again to exit": "画面を移動中 · もう一度「移動」を押すと終了",
@@ -30,7 +30,7 @@ const JA = {
   "Room": "部屋", "Pan · Shift drag": "画面移動 · Shift＋ドラッグ", "Pan": "移動", "90× slow motion": "90倍スロー", "Pulse": "波動",
   "3D": "立体", "Plan": "平面図", "Paths": "経路", "Map": "分布",
   "Orbit · Scroll to zoom · Drag S · Click floor": "ドラッグで回転 · ホイールで拡大 · Sを移動 · 床をクリック",
-  "Orbit": "自動回転", "Zoom in": "拡大", "Zoom out": "縮小", "Reset view": "視点を戻す",
+  "Orbit": "自動回転", "Larger": "拡大", "Smaller": "縮小", "Reset view": "視点を戻す",
   "Reflected / direct": "反射音 / 直接音", "First delay": "最初の反射の遅れ", "Distance": "直接音の距離", "Arrival": "直接音の到達",
   "Default": "基本モデル", "Dimensions": "部屋の大きさ", "Room preset": "部屋のプリセット",
   "Listening room": "基本リスニングルーム", "Treated studio": "吸音スタジオ", "Open gallery": "オープンギャラリー",

@@ -350,6 +350,35 @@ with sync_playwright() as pw:
             if width == 390:
                 inside(page, "#offset", "#align", "#times", "#finding", "#action", "#play", "#openTools")
             page.context.close()
+    # A finger over the drawing: up scrolls the page, sideways turns the room, and a speaker follows it any way.
+    page = opened(browser, site, 390, 844, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    page.click("#openTools")
+    page.wait_for_timeout(600)
+    hand = page.context.new_cdp_session(page)
+    def swipe(dx, dy, at=None):
+        page.evaluate("$('map').scrollIntoView({block: 'center', behavior: 'instant'})")
+        page.wait_for_timeout(150)
+        box = page.locator("#map").bounding_box()
+        x, y = at or (box["width"] / 2 + 60, box["height"] / 2)
+        x, y = x + box["x"], y + box["y"]
+        before = page.evaluate("[scrollY, az, tilt, stage.pair[0][1]]")
+        hand.send("Input.dispatchTouchEvent", dict(type="touchStart", touchPoints=[dict(x=x, y=y)]))
+        for i in range(1, 11):
+            hand.send("Input.dispatchTouchEvent", dict(type="touchMove", touchPoints=[dict(x=x + dx * i / 10, y=y + dy * i / 10)]))
+        hand.send("Input.dispatchTouchEvent", dict(type="touchEnd", touchPoints=[]))
+        page.wait_for_timeout(400)
+        return [abs(b - a) for a, b in zip(before, page.evaluate("[scrollY, az, tilt, stage.pair[0][1]]"))]
+    scrolled, *still = swipe(0, -110)
+    assert scrolled > 60 and still == [0, 0, 0], (scrolled, still)
+    scrolled, turned, _, speaker = swipe(-90, 6)
+    assert scrolled == 0 and turned > .5 and speaker == 0, (scrolled, turned, speaker)
+    page.click("#plan")
+    page.wait_for_timeout(300)
+    scrolled, _, _, speaker = swipe(0, -50, page.evaluate("[...stage.view[0]]"))
+    assert scrolled == 0 and speaker > .1, (scrolled, speaker)
+    assert not page.problems, page.problems
+    page.context.close()
+    print("Finger over the drawing: passed")
     browser.close()
 server.shutdown()
 print("First screen passed")

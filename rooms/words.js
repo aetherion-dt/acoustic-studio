@@ -14,7 +14,7 @@ const Words=(()=>{
     "Assumptions and octave data":"計算の前提と帯域ごとの数値",
     "Each room has one assumed lounge entrance. Imported geometry defines dimensions and adjacency, not actual doors or finishes. Direct paths and optional flanking are summed. RT averages Sabine estimates at 500 Hz and 1 kHz. Speech margin compares the direct voice at a seat with background. These are synthetic estimates, not measurements or certification.":
       "どの部屋にも共用ラウンジへの出入口が1つあると仮定しています。図面で決まるのは寸法と隣り合う関係だけで、ドアと材料は仮定の値です。直接接する壁と、選んだ回り込みの音を合計します。残響時間は500 Hzと1 kHzのセイビン式の平均、話し声の余裕は席に直接届く声と背景騒音の差です。実測、明瞭度の試験、防音の認証ではありません。",
-    "Adjust with 3D":"3Dを見ながら調整","Team sync":"チーム会議","Rush hour":"混雑時","Workshop":"研修","Loud neighbors":"隣が会議中",
+    "Adjust with 3D":"3Dを見ながら調整","Team sync":"チーム会議","Rush hour":"混雑時","Workshop":"研修","Next room":"隣が会議中",
     "Compare representative seats · speech margin":"代表席の比較 · 帯域ごとの話し声の余裕","Two rooms required.":"会議室が2つ以上必要です。","No shared bands":"比べられる帯域がありません",
     "Largest gap ":"最大の差 ","No difference at displayed precision":"表示の桁では差がありません"," · Missing bands excluded":" · 値のない帯域は除外"," · Positive favors the selected room":" · プラスなら選んだ部屋が有利",
     "Comparison room":"比べる部屋","Room layout":"会議室の配置","Background noise":"背景騒音","Transmission":"音の伝わり方","Speech exposure":"室外への声の漏れ","Numbers · speech minus background noise":"数値 · 話し声から背景騒音を引いた値",
@@ -87,7 +87,7 @@ const Words=(()=>{
     "Difference = entry − current model. Center is zero, ends are ±10 dB or ±0.5 s. Values update with settings. Entries are unverified.":"差 = 入力 − 今の予測。棒の中央が0、両端が±10 dBまたは±0.5秒です。設定を変えると計算し直します。入力値は検証していません。","Clear all comparisons?":"比較の記録をすべて消しますか？",
     " · File not imported":" · ファイルは読み込んでいません","Phone · late/early":"スマホ測定 · 後半/前半","Mid-band RT":"中音域の残響時間",
     // Drawing
-    "Plan":"平面","Seat":"席から","Drag to pan · Pinch to zoom":"ドラッグで移動 · 2本指で拡大","Drag to look around":"ドラッグで見回す","Drag · Pinch to zoom":"1本指で回転 · 2本指で移動と拡大",
+    "Plan":"平面","Seat":"席から","Drag to look around":"ドラッグで見回す",
     // Guide
     "Noise summary":"騒音のまとめ","Select a building. Louder floors appear first.":"棟を選んでください。上にある階ほど平均の騒音が大きくなります。","Compare the bars. Taller bars mean louder peak rooms.":"時間ごとの棒を比べてください。高いほど、その時間に最も騒がしい部屋の騒音が大きくなります。",
     "Demo check":"模擬点検","Select a zone to see the range. Higher dBA means louder.":"区画を押すと予測の範囲が出ます。dBAが高いほど騒がしくなります。","Choose a location and check it against the example 40 dBA limit.":"1か所を選び、例の基準40 dBAを超えるか確認してください。",

@@ -159,7 +159,7 @@ function openDraft(){
   $("labBody").innerHTML=`<div class="line" id="footChoices">${W(["직사각형","ㄱ자형","개방형","자유형"],["Box","L room","Open","Custom"]).map((t,i)=>`<button data-shape="${i}">${t}</button>`).join("")}</div>
     <div id="traceSlot" style="margin-top:3px"></div>
     <div class="line" id="planSize"></div>
-    <canvas width="800" height="620" id="floorPad" style="touch-action:none"></canvas>
+    <canvas width="800" height="620" id="floorPad"></canvas>
     <output id="planInfo" aria-live="polite"></output>
     <p id="planHint"></p>
     <div class="line" id="toolsPlan">${W(["꼭짓점","벽 추가","개방","기둥"],["Drag","Split","Open","Post"]).map((s,i)=>`<button data-tool="${i}">${s}</button>`).join("")}</div>
@@ -365,6 +365,8 @@ function openDraft(){
     if(e.pointerId===drag){plan[selection.list][selection.i]=snap(pos(e));draw()}
   };
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+  // A finger beside the corners and posts scrolls past the plan.
+  canvas.addEventListener("touchstart",e=>{if((drag!==null||mode||photo)&&e.cancelable)e.preventDefault()},{passive:false});
   $("undoPlan").onclick=()=>{
     if(!history.length)return;
     ({plan,size}=history.pop());fields.forEach((el,i)=>el.value=size[i]);selection=null;draw();

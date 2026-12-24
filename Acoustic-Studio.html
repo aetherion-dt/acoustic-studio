@@ -99,7 +99,7 @@ SOFTWARE.
     summary::before { content: "▸"; margin-right: 6px; color: var(--mint); }
     details[open] > summary::before { content: "▾"; }
     output { color: var(--mint); }
-    canvas { display: block; width: 100%; touch-action: none; }
+    canvas { display: block; width: 100%; touch-action: pan-y; }
     section, .abGrid, #analytics { min-width: 0; }
     .row, .tools, .choices, .chips, .ears, .coords { display: flex; align-items: center; gap: 8px; }
     .row, .coords { justify-content: space-between; flex-wrap: wrap; }
@@ -129,7 +129,7 @@ SOFTWARE.
     main { display: flex; flex-direction: column; gap: 10px; }
     #scene { position: relative; overflow: hidden; background: var(--stage); border: 1px solid var(--line); border-radius: 8px; }
     #map { height: clamp(236px, 36svh, 520px); cursor: grab; }
-    .ask #map { cursor: default; touch-action: pan-y; }
+    .ask #map { cursor: default; touch-action: pan-y pinch-zoom; }
     #map:active { cursor: grabbing; }
     #map[data-mode="pan"] { cursor: move; }
     #slowClock { position: absolute; left: 6px; top: 6px; padding: 2px 8px; border-radius: 6px; background: var(--panel); font-size: 14px; font-weight: 600; pointer-events: none; }
@@ -249,7 +249,6 @@ SOFTWARE.
       main:has(#map:not([data-mode="pan"])[data-view="plan"]) .gesture .plan,
       main:has(#map[data-mode="pan"]) .gesture .moving { display: block; }
       .mouseHelp { display: none; }
-      #chart { touch-action: pan-y; }
       button, select, .button { min-height: 44px; }
     }
     @media (max-width: 760px) {
@@ -279,6 +278,10 @@ SOFTWARE.
     }
     @media (max-width: 619px) and (max-height: 650px) {
       #ask p { display: none; }
+    }
+    @media (max-width: 370px) {
+      #offset, #align { gap: 8px; padding: 8px 9px; }
+      #modelNote { letter-spacing: -0.03em; }
     }
     @media (max-width: 350px) {
       header { gap: 4px; }
@@ -550,7 +553,7 @@ SOFTWARE.
       <div class="stageOnly stageHint">바닥을 눌러 자리 이동 · 평면에서 L / R과 내 자리를 끌어 이동</div>
       <div class="gesture">
         <label class="direction"><input id="reverseTouch" type="checkbox">가로 회전 반전</label>
-        <span class="orbit">한 손가락 회전 · 두 손가락 확대 및 이동</span>
+        <span class="orbit">옆으로 밀어 회전 · 두 손가락 확대 및 이동</span>
         <span class="orbit monoOnly">바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동</span>
         <span class="plan monoOnly">S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택</span>
         <span class="moving">화면 이동 중 · 이동 버튼을 다시 눌러 종료</span>
@@ -694,7 +697,7 @@ const JA = {
   "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival times use the straight distance to the nearer ear and were not measured.":
     "空間シミュレーション · ステレオは左右を別々に、モノラルは両方に同じ信号を送ります。ヘッドホン3Dはブラウザの一般的なHRTFと1次反射を使います。直接音の到達時刻は近い方の耳までの直線距離によるもので、実測値ではありません。",
   "Focus": "集中", "Spin": "回転", "Reset": "リセット",
-  "Drag to rotate · Pinch to zoom · Two fingers to pan": "1本指で回転 · 2本指で拡大と移動",
+  "Swipe sideways to rotate · Pinch to zoom · Two fingers to pan": "横にスワイプで回転 · 2本指で拡大と移動",
   "Tap the floor to listen · Move S in Plan view": "床を押して席を選択 · スピーカーは平面図で移動",
   "Drag S to move the speaker · Tap the floor to listen": "Sをドラッグしてスピーカーを移動 · 床を押して席を選択",
   "Panning · Tap Pan again to exit": "画面を移動中 · もう一度「移動」を押すと終了",
@@ -710,7 +713,7 @@ const JA = {
   "Room": "部屋", "Pan · Shift drag": "画面移動 · Shift＋ドラッグ", "Pan": "移動", "90× slow motion": "90倍スロー", "Pulse": "波動",
   "3D": "立体", "Plan": "平面図", "Paths": "経路", "Map": "分布",
   "Orbit · Scroll to zoom · Drag S · Click floor": "ドラッグで回転 · ホイールで拡大 · Sを移動 · 床をクリック",
-  "Orbit": "自動回転", "Zoom in": "拡大", "Zoom out": "縮小", "Reset view": "視点を戻す",
+  "Orbit": "自動回転", "Larger": "拡大", "Smaller": "縮小", "Reset view": "視点を戻す",
   "Reflected / direct": "反射音 / 直接音", "First delay": "最初の反射の遅れ", "Distance": "直接音の距離", "Arrival": "直接音の到達",
   "Default": "基本モデル", "Dimensions": "部屋の大きさ", "Room preset": "部屋のプリセット",
   "Listening room": "基本リスニングルーム", "Treated studio": "吸音スタジオ", "Open gallery": "オープンギャラリー",
@@ -980,6 +983,13 @@ function camera() {
     };
   }
   el.oncontextmenu = (e) => { if (iso) e.preventDefault(); };
+  // One finger moving up or down scrolls the page. Two fingers, and a finger on
+  // something that can be moved, belong to the drawing.
+  const held = () => start && !start.wait;
+  for (const type of ["touchstart", "touchmove"])
+    el.addEventListener(type, (e) => {
+      if (!asking() && (e.touches.length > 1 || held()) && e.cancelable) e.preventDefault();
+    }, { passive: false });
   el.onpointerdown = (e) => {
     if (asking()) return;
     if (!sourceXY || touches.size >= 2 || e.button>2 || (!iso && e.button!==0)) return;
@@ -1009,7 +1019,8 @@ function camera() {
     }
     const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey || e.button!==0 ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
-    start = { mode, dx, dy, sign:touch && reverse.checked ? 1 : -1, threshold: touch ? 8 : 3 };
+    start = { mode, dx, dy, sign:touch && reverse.checked ? 1 : -1, threshold: touch ? 8 : 3,
+      wait: touch && ["orbit","seat"].includes(mode) };
     last = e;
     moved = false;
   };
@@ -1028,6 +1039,7 @@ function camera() {
     if (!start) return;
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
     if (!moved && Math.hypot(dx, dy) < start.threshold) return;
+    if (!moved && start.wait && Math.abs(dx) <= Math.abs(dy)) return;
     moved = true;
     last = e;
     if(start.mode==="item"){
@@ -4769,7 +4781,7 @@ function openDraft(){
   $("labBody").innerHTML=`<div class="line" id="footChoices">${W(["직사각형","ㄱ자형","개방형","자유형"],["Box","L room","Open","Custom"]).map((t,i)=>`<button data-shape="${i}">${t}</button>`).join("")}</div>
     <div id="traceSlot" style="margin-top:3px"></div>
     <div class="line" id="planSize"></div>
-    <canvas width="800" height="620" id="floorPad" style="touch-action:none"></canvas>
+    <canvas width="800" height="620" id="floorPad"></canvas>
     <output id="planInfo" aria-live="polite"></output>
     <p id="planHint"></p>
     <div class="line" id="toolsPlan">${W(["꼭짓점","벽 추가","개방","기둥"],["Drag","Split","Open","Post"]).map((s,i)=>`<button data-tool="${i}">${s}</button>`).join("")}</div>
@@ -4975,6 +4987,8 @@ function openDraft(){
     if(e.pointerId===drag){plan[selection.list][selection.i]=snap(pos(e));draw()}
   };
   canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=()=>{drag=null};
+  // A finger beside the corners and posts scrolls past the plan.
+  canvas.addEventListener("touchstart",e=>{if((drag!==null||mode||photo)&&e.cancelable)e.preventDefault()},{passive:false});
   $("undoPlan").onclick=()=>{
     if(!history.length)return;
     ({plan,size}=history.pop());fields.forEach((el,i)=>el.value=size[i]);selection=null;draw();
@@ -5540,7 +5554,7 @@ const labels = {
   "공간 시뮬레이션 · 스테레오는 좌우 독립, 모노는 양쪽에 같은 신호를 보냅니다. 헤드폰 3D는 브라우저의 일반 HRTF와 1차 반사를 사용합니다. 직접음 도착 시각은 가까운 귀까지의 직선 거리 기준이며 실측값이 아닙니다.": "Simulation · Stereo channels feed separate speakers. Mono feeds both. 3D headphones use the browser HRTF and first reflections. Arrival times use the straight distance to the nearer ear and were not measured.",
 
   집중: "Focus", 회전: "Spin", 복원: "Reset",
-  "한 손가락 회전 · 두 손가락 확대 및 이동": "Drag to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
+  "옆으로 밀어 회전 · 두 손가락 확대 및 이동": "Swipe sideways to rotate \u00b7 Pinch to zoom \u00b7 Two fingers to pan",
   "바닥 탭으로 좌석 선택 · 스피커는 평면에서 이동": "Tap the floor to listen \u00b7 Move S in Plan view",
   "S를 끌어 스피커 이동 · 바닥 탭으로 좌석 선택": "Drag S to move the speaker \u00b7 Tap the floor to listen",
   "화면 이동 중 · 이동 버튼을 다시 눌러 종료": "Panning \u00b7 Tap Pan again to exit",
@@ -5574,8 +5588,8 @@ const labels = {
     "Orbit · Scroll to zoom · Drag S · Click floor",
   "집중 보기": "Focus",
   "자동 회전": "Orbit",
-  확대: "Zoom in",
-  축소: "Zoom out",
+  확대: "Larger",
+  축소: "Smaller",
   "시점 복원": "Reset view",
   "반사 / 직접음": "Reflected / direct",
   "첫 반사 지연": "First delay",

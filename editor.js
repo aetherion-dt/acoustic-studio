@@ -82,6 +82,13 @@ function camera() {
     };
   }
   el.oncontextmenu = (e) => { if (iso) e.preventDefault(); };
+  // One finger moving up or down scrolls the page. Two fingers, and a finger on
+  // something that can be moved, belong to the drawing.
+  const held = () => start && !start.wait;
+  for (const type of ["touchstart", "touchmove"])
+    el.addEventListener(type, (e) => {
+      if (!asking() && (e.touches.length > 1 || held()) && e.cancelable) e.preventDefault();
+    }, { passive: false });
   el.onpointerdown = (e) => {
     if (asking()) return;
     if (!sourceXY || touches.size >= 2 || e.button>2 || (!iso && e.button!==0)) return;
@@ -111,7 +118,8 @@ function camera() {
     }
     const speaker = !spatial() && (!touch || !iso) && Math.hypot(dx,dy) < (touch ? 24 : 19);
     const mode = panning || e.shiftKey || e.button!==0 ? "pan" : speaker ? "speaker" : iso ? "orbit" : "seat";
-    start = { mode, dx, dy, sign:touch && reverse.checked ? 1 : -1, threshold: touch ? 8 : 3 };
+    start = { mode, dx, dy, sign:touch && reverse.checked ? 1 : -1, threshold: touch ? 8 : 3,
+      wait: touch && ["orbit","seat"].includes(mode) };
     last = e;
     moved = false;
   };
@@ -130,6 +138,7 @@ function camera() {
     if (!start) return;
     const dx = e.clientX - last.clientX, dy = e.clientY - last.clientY;
     if (!moved && Math.hypot(dx, dy) < start.threshold) return;
+    if (!moved && start.wait && Math.abs(dx) <= Math.abs(dy)) return;
     moved = true;
     last = e;
     if(start.mode==="item"){
