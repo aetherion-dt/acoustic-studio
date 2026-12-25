@@ -379,6 +379,36 @@ with sync_playwright() as pw:
     assert not page.problems, page.problems
     page.context.close()
     print("Finger over the drawing: passed")
+
+    # On a phone the drawing stays in view while the tools below it change it, and the plan opens with the whole room.
+    for width, height in ((390, 844), (320, 640)):
+        page = opened(browser, site, width, height, is_mobile=True, has_touch=True, reduced_motion="reduce")
+        page.tap("#openTools")
+        page.locator("#panelToggle").scroll_into_view_if_needed()
+        page.tap("#panelToggle")
+        page.tap("[data-add='1']")
+        assert page.evaluate("design.items.length === 1 && !iso && zoom === 1")
+        inside(page, "#map")
+        for view in ("#pov", "#plus", "#iso", "#plan"):
+            page.tap(view)
+            inside(page, "#map", view)
+        # The dashed lines show the suggested layout before it is chosen, and only that.
+        page.evaluate("""() => {
+          const dash = CanvasRenderingContext2D.prototype.setLineDash;
+          window.dashes = [];
+          CanvasRenderingContext2D.prototype.setLineDash = function (list) { if (list.length) dashes.push(list.join()); return dash.call(this, list); };
+        }""")
+        page.tap("#task02")
+        inside(page, "#map", "#goalChoices", "#rigB")
+        assert "4,5" in page.evaluate("dashes")
+        assert page.evaluate("dashes.length = 0, mapView(), dashes") == ["4,5"]
+        # A and B name the two seats, never the two layouts.
+        assert page.locator("#rigA").inner_text() == "현재 배치" and page.locator("#rigB").inner_text() == "추천 배치"
+        page.tap("#rigB")
+        inside(page, "#map", "#rigB")
+        assert not page.problems, page.problems
+        page.context.close()
+    print("Drawing stays in view: passed")
     browser.close()
 server.shutdown()
 print("First screen passed")

@@ -68,9 +68,9 @@ const JA = {
   "Bass trap": "ベーストラップ", "Bookshelf": "本棚", "Rug": "ラグ",
   "Balanced": "バランス", "Less moving": "移動を少なく", "Less reflection": "反射を弱く",
   "layouts · total move": "通りの配置を比較 · 合計移動", "No clear panel placement on supported walls.": "空いた壁に合うパネルの候補が見つかりませんでした。",
-  "Panel to try in B": "Bで試す吸音パネル", "Decay estimate": "残響の予測",
+  "Panel to try in the suggested layout": "おすすめの配置で試す吸音パネル", "Decay estimate": "残響の予測",
   "Wall-average absorption. Check windows and access before installation.": "壁全体の平均吸音による計算です。実際に取り付ける前に窓と通路を確認してください。",
-  "Apply B with panel": "Bの配置とパネルを適用", "Estimated RT60": "予想残響 RT60", "Phone fit · estimate": "簡易補正 · 推定",
+  "Apply suggested layout and panel": "おすすめの配置とパネルを適用", "Estimated RT60": "予想残響 RT60", "Phone fit · estimate": "簡易補正 · 推定",
   "Sabine · broadband": "セービン式 · 広帯域", "Axial fundamentals": "低音の軸モード", "Lowest resonance": "最も低い共振の候補",
   "Boundary interference": "境界干渉 SBIR", "First opposition": "最も強い反射と逆位相", "Direct L − R": "直接音 L − R", "At head centre": "頭の中心が基準",
   "No valid reflection": "有効な反射なし", "Strongest first reflection ·": "強い初期反射 ·", "Direct image bias": "音像の寄り", "Centre": "中央",
@@ -112,7 +112,7 @@ const JA = {
   "Listen": "聴取", "Imaging & height": "定位と高さ", "Apply suggested symmetry": "おすすめの対称配置を適用", "Crossover": "低音の分離",
   "Direct path only · bypassed in Dry, muted in solo": "直接音だけに適用 · 原音モードと片側だけの再生では無効", "Seat comparison": "席の比較",
   "Move in Plan and save each seat. Smaller differences indicate better symmetry.": "平面図で席を動かして保存してください。差が小さいほど左右のバランスが取れています。",
-  "Omni → cardioid": "指向性 · 無指向 → カーディオイド", "Applied · compare A/B in Studio": "適用しました · メイン画面でA/Bを比較", "Speakers": "スピーカー",
+  "Omni → cardioid": "指向性 · 無指向 → カーディオイド", "Applied · compare both layouts in Studio": "適用しました · メイン画面で2つの配置を比較", "Speakers": "スピーカー",
 
   // Analysis and treatment
   "Custom · first reflections · modes use bounding dimensions": "自由形 · 1次反射 · モードは外形寸法が基準",

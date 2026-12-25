@@ -242,7 +242,7 @@ function speakersLab(){
   $("bestPair").onclick=()=>{
     recommend();
     if(design.compare){compareSide(1);$("toeLab").value=stage.toe;$("toeLab").oninput()}
-    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 A/B 비교","Applied · compare A/B in Studio");
+    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 두 배치 비교","Applied · compare both layouts in Studio");
     update();
   };
   $("subOn").onclick=()=>{s.on=!s.on;update();if(playing)audio()};

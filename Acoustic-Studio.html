@@ -128,7 +128,8 @@ SOFTWARE.
     #ask p { margin-top: 4px; color: var(--muted); }
     main { display: flex; flex-direction: column; gap: 10px; }
     #scene { position: relative; overflow: hidden; background: var(--stage); border: 1px solid var(--line); border-radius: 8px; }
-    #map { height: clamp(236px, 36svh, 520px); cursor: grab; }
+    main { --map: clamp(236px, 36svh, 520px); }
+    #map { height: var(--map); cursor: grab; }
     .ask #map { cursor: default; touch-action: pan-y pinch-zoom; }
     #map:active { cursor: grabbing; }
     #map[data-mode="pan"] { cursor: move; }
@@ -253,7 +254,7 @@ SOFTWARE.
     }
     @media (max-width: 760px) {
       body.ask { padding-bottom: 12px; }
-      #map { height: clamp(200px, 32svh, 340px); }
+      main { --map: clamp(200px, 32svh, 340px); }
       #tip { display: none; }
       #modelNote { text-align: center; }
       #ask p { font-size: 14px; line-height: 1.45; }
@@ -291,7 +292,7 @@ SOFTWARE.
       #guide { padding-inline: 7px; }
     }
     @media (min-width: 620px) and (max-width: 980px) {
-      #map { height: clamp(260px, max(42svh, 100svh - 596px), 640px); }
+      main { --map: clamp(260px, max(42svh, 100svh - 596px), 640px); }
     }
     /* A phone on its side: drawing and answer next to each other */
     @media (min-width: 620px) and (max-height: 559px) {
@@ -306,6 +307,11 @@ SOFTWARE.
       /* While two layouts are compared, or one can be undone, that card follows the drawing it changes */
       main:has(:is(#abRig, #undoOpt):not([hidden])) #scene { order: -2; }
       main:has(:is(#abRig, #undoOpt):not([hidden])) #proposal { order: -1; }
+    }
+    /* The tools below the drawing change it, so it stays in view while they are used */
+    @media screen and (max-width: 980px) and (min-height: 560px) {
+      body:not(.ask, .wide) #scene { position: sticky; top: 0; z-index: 3; }
+      body:not(.ask, .wide) main > :not(#scene) :is(button, input, select, summary, #error) { scroll-margin-top: calc(var(--map) + 14px); }
     }
     @media (max-width: 980px) {
       body.panelOpen:not([data-listen="mono"]) #closePanel { display: block !important; }
@@ -576,8 +582,8 @@ SOFTWARE.
       <div id="abRig" hidden>
         <div id="goalChoices"></div><p id="optStats"></p>
         <div class="abGrid">
-        <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">Move from A to B</span><span class="ja">AからBへの動かし方</span></h2>
-          <div class="chips"><button id="exitAB" aria-label="Close A/B">×</button><button id="rigA">A · <span class="ko">현재 배치</span><span class="en">Original</span><span class="ja">今の配置</span></button><button id="rigB">B · <span class="ko">추천 배치</span><span class="en">Suggested</span><span class="ja">おすすめの配置</span></button></div>
+        <div><h2><span class="ko">어떻게 옮기면 될까요?</span><span class="en">How to move there</span><span class="ja">どう動かすか</span></h2>
+          <div class="chips"><button id="exitAB" aria-label="Close">×</button><button id="rigA"><span class="ko">현재 배치</span><span class="en">Original</span><span class="ja">今の配置</span></button><button id="rigB"><span class="ko">추천 배치</span><span class="en">Suggested</span><span class="ja">おすすめの配置</span></button></div>
           <small class="ko">좌우 대칭 · 60° 삼각형 · 점선은 비교 배치</small><small class="en">Symmetric 60° triangle · dashed alternative</small><small class="ja">左右対称 · 60°の三角形 · 点線は比較する配置</small></div>
         <div id="moveList"></div><table id="compareData"></table>
         <div id="panelPreview"></div>
@@ -751,9 +757,9 @@ const JA = {
   "Bass trap": "ベーストラップ", "Bookshelf": "本棚", "Rug": "ラグ",
   "Balanced": "バランス", "Less moving": "移動を少なく", "Less reflection": "反射を弱く",
   "layouts · total move": "通りの配置を比較 · 合計移動", "No clear panel placement on supported walls.": "空いた壁に合うパネルの候補が見つかりませんでした。",
-  "Panel to try in B": "Bで試す吸音パネル", "Decay estimate": "残響の予測",
+  "Panel to try in the suggested layout": "おすすめの配置で試す吸音パネル", "Decay estimate": "残響の予測",
   "Wall-average absorption. Check windows and access before installation.": "壁全体の平均吸音による計算です。実際に取り付ける前に窓と通路を確認してください。",
-  "Apply B with panel": "Bの配置とパネルを適用", "Estimated RT60": "予想残響 RT60", "Phone fit · estimate": "簡易補正 · 推定",
+  "Apply suggested layout and panel": "おすすめの配置とパネルを適用", "Estimated RT60": "予想残響 RT60", "Phone fit · estimate": "簡易補正 · 推定",
   "Sabine · broadband": "セービン式 · 広帯域", "Axial fundamentals": "低音の軸モード", "Lowest resonance": "最も低い共振の候補",
   "Boundary interference": "境界干渉 SBIR", "First opposition": "最も強い反射と逆位相", "Direct L − R": "直接音 L − R", "At head centre": "頭の中心が基準",
   "No valid reflection": "有効な反射なし", "Strongest first reflection ·": "強い初期反射 ·", "Direct image bias": "音像の寄り", "Centre": "中央",
@@ -795,7 +801,7 @@ const JA = {
   "Listen": "聴取", "Imaging & height": "定位と高さ", "Apply suggested symmetry": "おすすめの対称配置を適用", "Crossover": "低音の分離",
   "Direct path only · bypassed in Dry, muted in solo": "直接音だけに適用 · 原音モードと片側だけの再生では無効", "Seat comparison": "席の比較",
   "Move in Plan and save each seat. Smaller differences indicate better symmetry.": "平面図で席を動かして保存してください。差が小さいほど左右のバランスが取れています。",
-  "Omni → cardioid": "指向性 · 無指向 → カーディオイド", "Applied · compare A/B in Studio": "適用しました · メイン画面でA/Bを比較", "Speakers": "スピーカー",
+  "Omni → cardioid": "指向性 · 無指向 → カーディオイド", "Applied · compare both layouts in Studio": "適用しました · メイン画面で2つの配置を比較", "Speakers": "スピーカー",
 
   // Analysis and treatment
   "Custom · first reflections · modes use bounding dimensions": "自由形 · 1次反射 · モードは外形寸法が基準",
@@ -2154,7 +2160,8 @@ function drawStage({g,P,face,dot,text,ray,furniture}) {
     const [x,y]=P(pos);
     text(str,x,y+4,light?"white":"#081423");
   };
-  if(q && Math.hypot(q[0]-p[0],q[1]-p[1])>.04){
+  // While two layouts are compared, the only dashed marks are the other layout.
+  if(q && !design.compare && Math.hypot(q[0]-p[0],q[1]-p[1])>.04){
     face([p.slice(0,2),q],mint,false,2,[4,4]);
     g.beginPath();g.arc(...P(q),11,0,Math.PI*2);
     g.setLineDash([3,3]);g.strokeStyle=mint;g.lineWidth=2;g.stroke();g.setLineDash([]);
@@ -2564,17 +2571,17 @@ function optimizerReport(A,B){
   const now=adjustedDecay(roomEstimates(treatedAlpha(true)).rt);
   const alpha=treatedAlpha(true,[...design.items,item]);
   const after=adjustedDecay(roomEstimates(alpha).rt);
-  preview.innerHTML=`<strong>${W("B에서 시도할 흡음 패널","Panel to try in B")} · 120 × 130 cm</strong>
+  preview.innerHTML=`<strong>${W("추천 배치에서 시도할 흡음 패널","Panel to try in the suggested layout")} · 120 × 130 cm</strong>
     <p>${wallNames()[wall]+W(" 벽"," wall","の壁")} · ${wall<2?W("오른쪽 벽에서 "+fixed(along)+" m",fixed(along)+" m from the right wall","右の壁から "+fixed(along)+" m")
       :W("스피커 뒤 벽에서 "+fixed(along)+" m",fixed(along)+" m from the wall behind the speakers","スピーカーの後ろの壁から "+fixed(along)+" m")}　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
     <small>${W("벽 전체 평균 흡음 기준입니다. 패널을 실제로 설치하기 전에 창문과 통로를 확인하세요.","Wall-average absorption. Check windows and access before installation.")}</small>
-    <button id="tryPanel">${W("B 배치와 패널 적용","Apply B with panel")}</button>`;
+    <button id="tryPanel">${W("추천 배치와 패널 적용","Apply suggested layout and panel")}</button>`;
   $("tryPanel").onclick=()=>{
     design.optUndo={rig:structuredClone(A),treated:design.treated,item};
     Object.assign(stage,structuredClone(B));design.compare=null;
     design.items.push(item);design.treated=true;design.selected=design.items.length-1;
     refreshStage();$("iso").click();
-    if(!desktopView.matches)$("scene").scrollIntoView({block:"start"});
+    if(!desktopView.matches)document.querySelector("main").scrollIntoView({block:"start"});
   };
 }
 
@@ -2652,7 +2659,7 @@ function designReport(){
       return w(way+" "+cm,cm+" "+way,way+" "+cm);
     }).join(" · ")||w("그대로","no move","そのまま");
   const row=(label,x,y,unit)=>'<tr><th>'+label+'</th><td>'+fixed(x)+'</td><td>'+fixed(y)+' '+unit+'</td></tr>';
-  $("compareData").innerHTML='<tr><th></th><th>A</th><th>B</th></tr>'+
+  $("compareData").innerHTML='<tr><th></th><th>'+w("현재","Original","今")+'</th><th>'+w("추천","Suggested","おすすめ")+'</th></tr>'+
     row(w("도착 차이","Arrival gap"),a.ms,b.ms,"ms")+
     row(w("간격","Spacing"),a.width,b.width,"m")+
     row(w("반사 / 직접","Reflected / direct"),a.energy,b.energy,"dB")+
@@ -2681,6 +2688,7 @@ function initDesign(){
     else if(b.id==="deleteItem"){design.items.splice(design.selected,1);design.selected=-1}
     design.compare=null;design.blocked=false;design.matched=false;
     $("closePanel").click();$("plan").click();refreshStage();
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("task01").onclick=openDraft;
   $("undoOpt").onclick=()=>{
@@ -2693,8 +2701,8 @@ function initDesign(){
   };
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
-    $("closePanel").click();$("home").click();$("plan").click();recommend();
-    if(desktopView.matches)deskJump("proposal");else $("scene").scrollIntoView({block:"start"});
+    $("closePanel").click();$("home").click();$("plan").click();recommend();refreshStage();
+    if(desktopView.matches)deskJump("proposal");else document.querySelector("main").scrollIntoView({block:"start"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();
@@ -3243,7 +3251,7 @@ function speakersLab(){
   $("bestPair").onclick=()=>{
     recommend();
     if(design.compare){compareSide(1);$("toeLab").value=stage.toe;$("toeLab").oninput()}
-    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 A/B 비교","Applied · compare A/B in Studio");
+    $("bestMsg").textContent=$("noFit").textContent||W("적용됨 · 메인 화면에서 두 배치 비교","Applied · compare both layouts in Studio");
     update();
   };
   $("subOn").onclick=()=>{s.on=!s.on;update();if(playing)audio()};
@@ -5425,6 +5433,11 @@ function init(d) {
     $(k).onclick = () => {
       if (panning) $("pan").click();
       design.pov=false;$("pov").classList.remove("on");
+      // Each view fits the room on its own, so a zoom made for one would cut the other.
+      if (iso !== (k === "iso")) {
+        zoom = 1;
+        panX = panY = 0;
+      }
       iso = k === "iso";
       $("field").classList.toggle("on",!iso&&design.heat);
       $("map").dataset.view = k;

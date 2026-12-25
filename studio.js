@@ -343,6 +343,11 @@ function init(d) {
     $(k).onclick = () => {
       if (panning) $("pan").click();
       design.pov=false;$("pov").classList.remove("on");
+      // Each view fits the room on its own, so a zoom made for one would cut the other.
+      if (iso !== (k === "iso")) {
+        zoom = 1;
+        panX = panY = 0;
+      }
       iso = k === "iso";
       $("field").classList.toggle("on",!iso&&design.heat);
       $("map").dataset.view = k;

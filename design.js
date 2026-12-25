@@ -118,17 +118,17 @@ function optimizerReport(A,B){
   const now=adjustedDecay(roomEstimates(treatedAlpha(true)).rt);
   const alpha=treatedAlpha(true,[...design.items,item]);
   const after=adjustedDecay(roomEstimates(alpha).rt);
-  preview.innerHTML=`<strong>${W("B에서 시도할 흡음 패널","Panel to try in B")} · 120 × 130 cm</strong>
+  preview.innerHTML=`<strong>${W("추천 배치에서 시도할 흡음 패널","Panel to try in the suggested layout")} · 120 × 130 cm</strong>
     <p>${wallNames()[wall]+W(" 벽"," wall","の壁")} · ${wall<2?W("오른쪽 벽에서 "+fixed(along)+" m",fixed(along)+" m from the right wall","右の壁から "+fixed(along)+" m")
       :W("스피커 뒤 벽에서 "+fixed(along)+" m",fixed(along)+" m from the wall behind the speakers","スピーカーの後ろの壁から "+fixed(along)+" m")}　/　${W("잔향 예측","Decay estimate")} ${fixed(now,3)} → ${fixed(after,3)} s</p>
     <small>${W("벽 전체 평균 흡음 기준입니다. 패널을 실제로 설치하기 전에 창문과 통로를 확인하세요.","Wall-average absorption. Check windows and access before installation.")}</small>
-    <button id="tryPanel">${W("B 배치와 패널 적용","Apply B with panel")}</button>`;
+    <button id="tryPanel">${W("추천 배치와 패널 적용","Apply suggested layout and panel")}</button>`;
   $("tryPanel").onclick=()=>{
     design.optUndo={rig:structuredClone(A),treated:design.treated,item};
     Object.assign(stage,structuredClone(B));design.compare=null;
     design.items.push(item);design.treated=true;design.selected=design.items.length-1;
     refreshStage();$("iso").click();
-    if(!desktopView.matches)$("scene").scrollIntoView({block:"start"});
+    if(!desktopView.matches)document.querySelector("main").scrollIntoView({block:"start"});
   };
 }
 
@@ -206,7 +206,7 @@ function designReport(){
       return w(way+" "+cm,cm+" "+way,way+" "+cm);
     }).join(" · ")||w("그대로","no move","そのまま");
   const row=(label,x,y,unit)=>'<tr><th>'+label+'</th><td>'+fixed(x)+'</td><td>'+fixed(y)+' '+unit+'</td></tr>';
-  $("compareData").innerHTML='<tr><th></th><th>A</th><th>B</th></tr>'+
+  $("compareData").innerHTML='<tr><th></th><th>'+w("현재","Original","今")+'</th><th>'+w("추천","Suggested","おすすめ")+'</th></tr>'+
     row(w("도착 차이","Arrival gap"),a.ms,b.ms,"ms")+
     row(w("간격","Spacing"),a.width,b.width,"m")+
     row(w("반사 / 직접","Reflected / direct"),a.energy,b.energy,"dB")+
@@ -235,6 +235,7 @@ function initDesign(){
     else if(b.id==="deleteItem"){design.items.splice(design.selected,1);design.selected=-1}
     design.compare=null;design.blocked=false;design.matched=false;
     $("closePanel").click();$("plan").click();refreshStage();
+    if(!desktopView.matches)$("map").scrollIntoView({block:"nearest"});
   };
   $("task01").onclick=openDraft;
   $("undoOpt").onclick=()=>{
@@ -247,8 +248,8 @@ function initDesign(){
   };
   $("task02").onclick=()=>{
     if(stage.mode==="dry")modeChange("phones");
-    $("closePanel").click();$("home").click();$("plan").click();recommend();
-    if(desktopView.matches)deskJump("proposal");else $("scene").scrollIntoView({block:"start"});
+    $("closePanel").click();$("home").click();$("plan").click();recommend();refreshStage();
+    if(desktopView.matches)deskJump("proposal");else document.querySelector("main").scrollIntoView({block:"start"});
   };
   $("task03").onclick=()=>{
     $("closePanel").click();modeChange("phones");$("iso").click();

@@ -352,7 +352,8 @@ function drawStage({g,P,face,dot,text,ray,furniture}) {
     const [x,y]=P(pos);
     text(str,x,y+4,light?"white":"#081423");
   };
-  if(q && Math.hypot(q[0]-p[0],q[1]-p[1])>.04){
+  // While two layouts are compared, the only dashed marks are the other layout.
+  if(q && !design.compare && Math.hypot(q[0]-p[0],q[1]-p[1])>.04){
     face([p.slice(0,2),q],mint,false,2,[4,4]);
     g.beginPath();g.arc(...P(q),11,0,Math.PI*2);
     g.setLineDash([3,3]);g.strokeStyle=mint;g.lineWidth=2;g.stroke();g.setLineDash([]);
