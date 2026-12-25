@@ -26,8 +26,18 @@ with sync_playwright() as pw:
       return !detectFloor(c,[160,180]);
     }""")
     p.tap('#theme')
+    p.evaluate("""()=>{
+      const write=CanvasRenderingContext2D.prototype.fillText;window.lengths=[];
+      CanvasRenderingContext2D.prototype.fillText=function(text,x,y){
+        if(this.canvas.id==='floorPad'&&/ m$/.test(text))lengths.push([text,x,this.measureText(text).width/2]);
+        return write.apply(this,arguments);
+      };
+    }""")
     p.tap('#task01')
     p.wait_for_timeout(300)
+    # The length of every wall is written whole inside the sheet.
+    sides=p.evaluate("lengths")
+    assert len(sides)>=4 and all(x-half>=0 and x+half<=800 for _,x,half in sides),sides
     assert not errors
     p.tap('#browsePlans')
     assert p.locator('[data-template]').count()==10

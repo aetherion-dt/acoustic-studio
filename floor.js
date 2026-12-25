@@ -266,7 +266,7 @@ function openDraft(){
     $("useTrace").disabled=corners.length<3;
   }
   function coords(){
-    const s=Math.min(680/size[0],490/size[1]);
+    const s=Math.min(590/size[0],490/size[1]);
     return {s,x:(800-s*size[0])/2,y:(620-s*size[1])/2};
   }
   function draw(){
@@ -285,7 +285,7 @@ function openDraft(){
       c.strokeStyle=e.open?"#ffb975":"#71e4c8";c.lineWidth=5;c.setLineDash(e.open?[12,10]:[]);
       c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();c.setLineDash([]);
       if(!e.post&&e.len*s>110){
-        c.fillStyle="#e3eef8";c.fillText(fixed(e.len,1)+" m",(a[0]+b[0])/2-e.normal[0]*31,(a[1]+b[1])/2-e.normal[1]*31+8);
+        c.fillStyle="#e3eef8";c.fillText(fixed(e.len,1)+" m",(a[0]+b[0])/2-e.normal[0]*52,(a[1]+b[1])/2-e.normal[1]*31+8);
       }
     }
     // The drawing lies on its side: the speaker wall is on the left.
